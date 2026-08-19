@@ -1,0 +1,42 @@
+{
+  "provenance": {
+    "source": "GRE Prep Deterministic Fixture",
+    "source_version": "fixture-2026.01-duplicate",
+    "canonical_url": "https://example.invalid/gre-prep/fixtures/duplicate",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved_at": "2026-01-01T00:00:00+00:00",
+    "source_revision": "1",
+    "normalizer_version": "fixture-normalizer-1"
+  },
+  "words": [
+    {
+      "word": "abate",
+      "slug": "abate",
+      "group": 1,
+      "pronunciation_url": null,
+      "definitions": [
+        {
+          "part_of_speech": "verb",
+          "definition": "to become less intense",
+          "example": "The pain will abate.",
+          "synonyms": ["subside"]
+        }
+      ]
+    },
+    {
+      "word": "Abate",
+      "slug": "abate",
+      "group": 3,
+      "pronunciation_url": null,
+      "definitions": [
+        {
+          "part_of_speech": "verb",
+          "definition": "a colliding record that reuses the same slug",
+          "example": "This entry duplicates the slug abate.",
+          "synonyms": ["reduce"]
+        }
+      ]
+    }
+  ]
+}

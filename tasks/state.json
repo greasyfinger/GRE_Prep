@@ -1,13 +1,20 @@
 {
   "tasks": {
     "P0-001": {
-      "notes": [],
+      "completed_at": "2026-08-19T23:53:13.547832+00:00",
+      "notes": [
+        {
+          "at": "2026-08-19T23:53:13.476946+00:00",
+          "text": "git status --short --branch: clean on main after initial commit bec3eb9. python3 scripts/taskctl.py validate: OK 31 tasks acyclic. Pinned Python 3.12 (.python-version, pyproject requires-python) + Node 22 (.nvmrc, engines). Backend config: ruff/mypy-strict/pytest in backend/pyproject.toml. Frontend config: eslint.config.js, tsconfig*, vite/vitest configs. .gitignore verified via git check-ignore to exclude .venv, egg-info, *.db, models/*.safetensors, .env, artifacts/* while allowing .env.example. uv venv + pip install -e backend[dev] succeeded (fsrs 4.1.2, fastapi 0.141.1, sqlalchemy 2.0.52, pydantic 2.13.4)."
+        }
+      ],
       "started_at": "2026-08-19T23:49:32.240814+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P0-002": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-19T23:54:10.631730+00:00",
+      "status": "in_progress"
     },
     "P1-001": {
       "notes": [],
@@ -126,6 +133,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-19T23:52:51.038555+00:00",
+  "updated_at": "2026-08-19T23:54:10.631854+00:00",
   "version": 1
 }

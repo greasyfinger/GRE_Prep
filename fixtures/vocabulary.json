@@ -1,0 +1,126 @@
+{
+  "provenance": {
+    "source": "GRE Prep Deterministic Fixture",
+    "source_version": "fixture-2026.01",
+    "canonical_url": "https://example.invalid/gre-prep/fixtures/vocabulary",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved_at": "2026-01-01T00:00:00+00:00",
+    "source_revision": "1",
+    "normalizer_version": "fixture-normalizer-1"
+  },
+  "words": [
+    {
+      "word": "abate",
+      "slug": "abate",
+      "group": 1,
+      "pronunciation_url": "https://example.invalid/audio/abate.mp3",
+      "definitions": [
+        {
+          "part_of_speech": "verb",
+          "definition": "to become less intense or widespread; to reduce in degree",
+          "example": "The storm finally began to abate after midnight.",
+          "synonyms": ["subside", "diminish", "wane"]
+        }
+      ]
+    },
+    {
+      "word": "cogent",
+      "slug": "cogent",
+      "group": 1,
+      "pronunciation_url": "https://example.invalid/audio/cogent.mp3",
+      "definitions": [
+        {
+          "part_of_speech": "adjective",
+          "definition": "clear, logical, and convincing",
+          "example": "She made a cogent argument for revising the policy.",
+          "synonyms": ["compelling", "persuasive"]
+        }
+      ]
+    },
+    {
+      "word": "candor",
+      "slug": "candor",
+      "group": 1,
+      "pronunciation_url": null,
+      "definitions": [
+        {
+          "part_of_speech": "noun",
+          "definition": "the quality of being open, honest, and sincere",
+          "example": "He answered the difficult question with surprising candor.",
+          "synonyms": ["frankness", "openness"]
+        }
+      ]
+    },
+    {
+      "word": "prudent",
+      "slug": "prudent",
+      "group": 1,
+      "pronunciation_url": "https://example.invalid/audio/prudent.mp3",
+      "definitions": [
+        {
+          "part_of_speech": "adjective",
+          "definition": "acting with or showing care and thought for the future",
+          "example": "It was prudent to save part of every paycheck.",
+          "synonyms": ["sensible", "judicious"]
+        }
+      ]
+    },
+    {
+      "word": "gregarious",
+      "slug": "gregarious",
+      "group": 2,
+      "pronunciation_url": "https://example.invalid/audio/gregarious.mp3",
+      "definitions": [
+        {
+          "part_of_speech": "adjective",
+          "definition": "fond of the company of others; sociable",
+          "example": "The gregarious host moved easily between the tables.",
+          "synonyms": ["sociable", "outgoing", "convivial"]
+        }
+      ]
+    },
+    {
+      "word": "laconic",
+      "slug": "laconic",
+      "group": 2,
+      "pronunciation_url": null,
+      "definitions": [
+        {
+          "part_of_speech": "adjective",
+          "definition": "using very few words; terse to the point of seeming rude",
+          "example": "His laconic reply was simply \"Fine.\"",
+          "synonyms": ["terse", "curt", "succinct"]
+        }
+      ]
+    },
+    {
+      "word": "quell",
+      "slug": "quell",
+      "group": 2,
+      "pronunciation_url": "https://example.invalid/audio/quell.mp3",
+      "definitions": [
+        {
+          "part_of_speech": "verb",
+          "definition": "to put an end to, typically by force; to calm or subdue",
+          "example": "The mediator managed to quell the rising tension.",
+          "synonyms": ["suppress", "subdue", "pacify"]
+        }
+      ]
+    },
+    {
+      "word": "abate",
+      "slug": "abate-2",
+      "group": 2,
+      "pronunciation_url": "https://example.invalid/audio/abate.mp3",
+      "definitions": [
+        {
+          "part_of_speech": "verb",
+          "definition": "in law, to put a stop to a nuisance or to reduce a legacy",
+          "example": "The court ordered that the nuisance be abated within thirty days.",
+          "synonyms": ["nullify", "annul"]
+        }
+      ]
+    }
+  ]
+}

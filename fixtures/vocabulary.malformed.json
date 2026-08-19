@@ -1,0 +1,31 @@
+{
+  "provenance": {
+    "source": "GRE Prep Deterministic Fixture",
+    "source_version": "fixture-2026.01-malformed",
+    "canonical_url": "https://example.invalid/gre-prep/fixtures/malformed",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "retrieved_at": "2026-01-01T00:00:00+00:00",
+    "normalizer_version": "fixture-normalizer-1"
+  },
+  "words": [
+    {
+      "word": "",
+      "slug": "blank-word",
+      "group": 1,
+      "pronunciation_url": "not-a-url",
+      "definitions": []
+    },
+    {
+      "word": "spurious",
+      "slug": "spurious",
+      "group": 0,
+      "definitions": [
+        {
+          "part_of_speech": "gerund",
+          "definition": "not genuine; false"
+        }
+      ]
+    }
+  ]
+}
