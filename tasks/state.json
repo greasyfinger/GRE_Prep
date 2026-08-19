@@ -1,0 +1,131 @@
+{
+  "tasks": {
+    "P0-001": {
+      "notes": [],
+      "started_at": "2026-08-19T23:49:32.240814+00:00",
+      "status": "in_progress"
+    },
+    "P0-002": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P1-001": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P1-002": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P1-003": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P1-004": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P1-005": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P2-001": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P2-002": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P2-003": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P2-004": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P2-005": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P2-006": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P3-001": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P3-002": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P3-003": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P3-004": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P4-001": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P4-002": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P4-003": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P4-004": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P4-005": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P4-006": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P4-007": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P5-001": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P5-002": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P5-003": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P6-001": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P6-002": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P6-003": {
+      "notes": [],
+      "status": "pending"
+    },
+    "P6-004": {
+      "notes": [],
+      "status": "pending"
+    }
+  },
+  "updated_at": "2026-08-19T23:52:51.038555+00:00",
+  "version": 1
+}
