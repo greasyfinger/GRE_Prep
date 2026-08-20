@@ -20,7 +20,6 @@ import enum
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -31,7 +30,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.db.mixins import ProvenanceMixin, TimestampMixin, utcnow
+from app.db.mixins import ProvenanceMixin, TimestampMixin, UtcDateTime, utcnow
 
 
 class Source(Base, TimestampMixin):
@@ -68,11 +67,9 @@ class CatalogImport(Base, TimestampMixin):
     source_version: Mapped[str] = mapped_column(String(100), nullable=False)
     content_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     normalizer_version: Mapped[str] = mapped_column(String(100), nullable=False)
-    retrieved_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    started_at: Mapped[dt.datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, nullable=False
-    )
-    completed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    retrieved_at: Mapped[dt.datetime] = mapped_column(UtcDateTime(), nullable=False)
+    started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+    completed_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     word_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="completed", nullable=False)
 

@@ -111,13 +111,20 @@
       "status": "completed"
     },
     "P2-004": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:28:44.373519+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:28:44.328941+00:00",
+          "text": "cd backend && pytest tests/learning/test_scheduler.py -q -> 12 passed. Wraps fsrs 4.1.2 behind FsrsSchedulerAdapter + Clock protocol (SystemClock/FixedClock). Acceptance: (1) Again/Hard/Good/Easy transitions frozen-clock tested (parametrized) - each schedules future due, records algorithm=fsrs + version; again interval < easy; good>=hard. (2) Incorrect (Again) review of a graduated Review card enters relearning and increments lapses. (3) Timezone: same instant expressed UTC vs America/New_York -> identical UTC due; Asia/Tokyo input -> due stored with utcoffset 0. (4) algorithm/algorithm_version persisted on state (=importlib.metadata.version('fsrs')). Card serialized to card_json and round-trips. Full suite 52 passed. ruff/format/mypy(26 strict) clean."
+        }
+      ],
       "started_at": "2026-08-20T00:26:26.540669+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P2-005": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:28:50.279228+00:00",
+      "status": "in_progress"
     },
     "P2-006": {
       "notes": [],
@@ -196,6 +203,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:26:26.540798+00:00",
+  "updated_at": "2026-08-20T00:28:50.279357+00:00",
   "version": 1
 }

@@ -17,7 +17,6 @@ import enum
 
 from sqlalchemy import (
     CheckConstraint,
-    DateTime,
     Float,
     ForeignKey,
     Integer,
@@ -28,7 +27,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.db.mixins import TimestampMixin, utcnow
+from app.db.mixins import TimestampMixin, UtcDateTime, utcnow
 
 
 class Rating(enum.IntEnum):
@@ -86,20 +85,18 @@ class SchedulerState(Base, TimestampMixin):
         ForeignKey("words.id", ondelete="RESTRICT"), nullable=False, unique=True
     )
     state: Mapped[str] = mapped_column(String(20), default=CardState.new.value, nullable=False)
-    due: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     stability: Mapped[float | None] = mapped_column(Float, nullable=True)
     difficulty: Mapped[float | None] = mapped_column(Float, nullable=True)
     step: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    last_review: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_review: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     reps: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     lapses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     # Full serialized FSRS card (JSON) so we can reconstruct exact algorithm state.
     card_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     algorithm: Mapped[str] = mapped_column(String(50), default="fsrs", nullable=False)
     algorithm_version: Mapped[str] = mapped_column(String(50), default="", nullable=False)
-    introduced_at: Mapped[dt.datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    introduced_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
     reviews: Mapped[list[ReviewEvent]] = relationship(back_populates="scheduler_state")
 
@@ -111,10 +108,8 @@ class StudySession(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[str] = mapped_column(String(20), nullable=False)  # learn | review
-    started_at: Mapped[dt.datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, nullable=False
-    )
-    ended_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[dt.datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+    ended_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
     reviews: Mapped[list[ReviewEvent]] = relationship(back_populates="session")
 
@@ -143,14 +138,12 @@ class ReviewEvent(Base):
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
     mode: Mapped[str] = mapped_column(String(30), nullable=False)  # learn|recall|mcq|...
     is_correct: Mapped[bool | None] = mapped_column(nullable=True)
-    reviewed_at: Mapped[dt.datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, nullable=False
-    )
+    reviewed_at: Mapped[dt.datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
     # Scheduler transition captured for audit/replay.
     state_before: Mapped[str | None] = mapped_column(String(20), nullable=True)
     state_after: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    due_before: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    due_after: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_before: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    due_after: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
     scheduler_state: Mapped[SchedulerState | None] = relationship(back_populates="reviews")
     session: Mapped[StudySession | None] = relationship(back_populates="reviews")
