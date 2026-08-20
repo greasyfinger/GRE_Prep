@@ -155,13 +155,20 @@
       "status": "completed"
     },
     "P3-002": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:47:20.320181+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:47:20.258443+00:00",
+          "text": "cd frontend && npm run test -- --run src/features/learn -> 5 passed (recall prompt before reveal; reveal shows definition + 'Imported \u00b7 <source>' label + rating group; keyboard completion: click Reveal then press '3' -> exactly 1 /study/reviews call then resets; double-click Good -> still exactly 1 review call; empty state when no new words). npm run build -> tsc+vite OK. Full suite 26 passed, lint clean. Double-submit prevented by mutation.isPending guard + useAttemptKey (sessionStorage-persisted idempotency key, reload-safe). RatingControls keyboard 1-4 + aria-keyshortcuts, disabled while submitting."
+        }
+      ],
       "started_at": "2026-08-20T00:43:55.427258+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P3-003": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:47:26.107772+00:00",
+      "status": "in_progress"
     },
     "P3-004": {
       "notes": [],
@@ -224,6 +231,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:43:55.427397+00:00",
+  "updated_at": "2026-08-20T00:47:26.107895+00:00",
   "version": 1
 }
