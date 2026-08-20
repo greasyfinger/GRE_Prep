@@ -25,7 +25,13 @@ from app.db.session import get_session
 from app.learning.clock import Clock
 from app.learning.models import StudySession
 from app.learning.queue import QueueService
-from app.learning.service import InactiveWordError, StudyService, WordNotFoundError
+from app.learning.service import (
+    IdempotencyConflictError,
+    InactiveWordError,
+    SessionNotFoundError,
+    StudyService,
+    WordNotFoundError,
+)
 
 router = APIRouter(prefix="/study", tags=["study"])
 
@@ -92,11 +98,15 @@ def submit_review(
             mode=body.mode,
             session_id=body.session_id,
         )
-    except WordNotFoundError as exc:
+    except (WordNotFoundError, SessionNotFoundError) as exc:
         raise ProblemException(status_code=404, title="Not found", detail=str(exc)) from exc
     except InactiveWordError as exc:
         raise ProblemException(
             status_code=409, title="Conflict", detail=str(exc), type_="inactive-word"
+        ) from exc
+    except IdempotencyConflictError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="idempotency-key-conflict"
         ) from exc
 
     return ReviewSubmitResponse(

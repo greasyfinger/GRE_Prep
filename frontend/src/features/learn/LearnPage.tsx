@@ -38,7 +38,9 @@ export function LearnPage() {
 
   // A stable idempotency key per (word) attempt, persisted so a reload during
   // an in-flight rating cannot cause a double submission.
-  const attemptKey = useAttemptKey(nextNew ? `learn:${nextNew.word_id}` : null);
+  const { key: attemptKey, reset: resetAttemptKey } = useAttemptKey(
+    nextNew ? `learn:${nextNew.word_id}` : null,
+  );
 
   const mutation = useMutation({
     mutationFn: (rating: RatingValue) =>
@@ -49,6 +51,9 @@ export function LearnPage() {
         mode: 'learn',
       }),
     onSuccess: () => {
+      // The rating landed: rotate the key so a later attempt of the same word
+      // is a fresh review, not an idempotent replay of this one.
+      resetAttemptKey();
       // Move to the next word: reset local state and refetch the queue.
       setRevealed(false);
       setRecall('');
@@ -60,9 +65,10 @@ export function LearnPage() {
   const handleRate = useCallback(
     (rating: RatingValue) => {
       if (mutation.isPending) return; // guard double submission
+      if (!attemptKey) return; // key not minted yet; avoid a keyless submit
       mutation.mutate(rating);
     },
-    [mutation],
+    [mutation, attemptKey],
   );
 
   if (queueQuery.isPending) {

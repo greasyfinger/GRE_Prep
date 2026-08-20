@@ -1,4 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+export interface AttemptKey {
+  /** Stable idempotency key for the current attempt, or null when inactive. */
+  key: string | null;
+  /**
+   * Rotate to a fresh key for the current attempt id.
+   *
+   * Call this once a submission has *succeeded*, so the next attempt of the
+   * same word (e.g. a relearning card that comes due again in the same tab)
+   * gets a new key instead of replaying the just-recorded review.
+   */
+  reset: () => void;
+}
 
 /**
  * A stable idempotency key for a study attempt.
@@ -6,11 +19,16 @@ import { useEffect, useState } from 'react';
  * The key is persisted in sessionStorage under the attempt id, so a page
  * reload mid-attempt reuses the same key: resubmitting the rating is then a
  * no-op on the backend (idempotent), which is how we "safely resume" an
- * interrupted session without double-counting a review.
+ * interrupted attempt without double-counting a review.
  *
- * Returns null while no attempt is active.
+ * A key must dedupe the retries of a *single* submission, not permanently bind
+ * a word to one review. After a rating succeeds, callers invoke `reset()` to
+ * mint a fresh key, so the same word recurring later in the queue advances
+ * normally instead of being treated as a duplicate.
+ *
+ * `key` is null while no attempt is active.
  */
-export function useAttemptKey(attemptId: string | null): string | null {
+export function useAttemptKey(attemptId: string | null): AttemptKey {
   const [key, setKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,7 +45,15 @@ export function useAttemptKey(attemptId: string | null): string | null {
     setKey(existing);
   }, [attemptId]);
 
-  return key;
+  const reset = useCallback(() => {
+    if (attemptId == null) return;
+    const storageKey = `attempt-key:${attemptId}`;
+    const fresh = `${attemptId}:${generateId()}`;
+    safeSet(storageKey, fresh);
+    setKey(fresh);
+  }, [attemptId]);
+
+  return { key, reset };
 }
 
 function generateId(): string {

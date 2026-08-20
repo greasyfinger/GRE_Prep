@@ -16,11 +16,12 @@ import datetime as dt
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.catalog.models import Word
 from app.learning.clock import Clock, SystemClock
-from app.learning.models import CardState, Rating, ReviewEvent, SchedulerState
+from app.learning.models import CardState, Rating, ReviewEvent, SchedulerState, StudySession
 from app.learning.scheduler import FsrsSchedulerAdapter
 
 
@@ -30,6 +31,20 @@ class WordNotFoundError(LookupError):
 
 class InactiveWordError(ValueError):
     pass
+
+
+class SessionNotFoundError(LookupError):
+    """Raised when a review references a study session that does not exist."""
+
+
+class IdempotencyConflictError(ValueError):
+    """Raised when an idempotency key is reused for a different word.
+
+    An idempotency key deduplicates retries of a *single* submission, so the
+    same key resurfacing for a different word is a client mistake, not a
+    replay. Surfacing it as a conflict keeps a stray/colliding key from either
+    crashing the request or silently returning some other word's result.
+    """
 
 
 @dataclass(frozen=True)
@@ -65,22 +80,25 @@ class StudyService:
     ) -> ReviewSubmission:
         """Apply a rating and append a review event (idempotent).
 
-        A repeated ``idempotency_key`` returns the original event without
-        re-applying the schedule change.
+        A repeated ``idempotency_key`` for the *same word* returns the original
+        event without re-applying the schedule change. The same key reused for
+        a *different* word raises :class:`IdempotencyConflictError` rather than
+        crashing or silently returning the other word's result.
         """
         existing = self._session.scalars(
             select(ReviewEvent).where(ReviewEvent.idempotency_key == idempotency_key)
         ).one_or_none()
         if existing is not None:
-            state = self.get_state(word_id)
-            assert state is not None  # a recorded review implies a state exists
-            return ReviewSubmission(event=existing, state=state, created=False)
+            return self._replay(existing, word_id)
 
         word = self._session.get(Word, word_id)
         if word is None:
             raise WordNotFoundError(f"word {word_id} not found")
         if not word.is_active:
             raise InactiveWordError(f"word {word_id} is inactive")
+
+        if session_id is not None and self._session.get(StudySession, session_id) is None:
+            raise SessionNotFoundError(f"study session {session_id} not found")
 
         instant = (reviewed_at or self._now()).astimezone(dt.UTC)
 
@@ -116,5 +134,35 @@ class StudyService:
             due_after=outcome.due,
         )
         self._session.add(event)
-        self._session.flush()
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            # A concurrent request inserted the same key between our SELECT and
+            # this flush. Recover the winning event and replay it so the
+            # duplicate submission stays a no-op instead of a 500.
+            self._session.rollback()
+            winner = self._session.scalars(
+                select(ReviewEvent).where(ReviewEvent.idempotency_key == idempotency_key)
+            ).one_or_none()
+            if winner is None:
+                raise
+            return self._replay(winner, word_id, error=exc)
         return ReviewSubmission(event=event, state=state, created=True)
+
+    def _replay(
+        self, event: ReviewEvent, word_id: int, *, error: Exception | None = None
+    ) -> ReviewSubmission:
+        """Return an existing event as an idempotent replay for ``word_id``.
+
+        Rejects a key that already belongs to a different word instead of
+        returning that word's state (which would silently drop the caller's
+        genuine review, or crash if the caller's word had no state yet).
+        """
+        if event.word_id != word_id:
+            raise IdempotencyConflictError(
+                f"idempotency key already used for word {event.word_id}, "
+                f"cannot reuse for word {word_id}"
+            ) from error
+        state = self.get_state(event.word_id)
+        assert state is not None  # a recorded review always has a scheduler state
+        return ReviewSubmission(event=event, state=state, created=False)

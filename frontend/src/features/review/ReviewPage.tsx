@@ -38,7 +38,9 @@ export function ReviewPage() {
     enabled: nextDue != null && revealed,
   });
 
-  const attemptKey = useAttemptKey(nextDue ? `review:${nextDue.word_id}` : null);
+  const { key: attemptKey, reset: resetAttemptKey } = useAttemptKey(
+    nextDue ? `review:${nextDue.word_id}` : null,
+  );
 
   const mutation = useMutation({
     mutationFn: (rating: RatingValue) =>
@@ -49,6 +51,9 @@ export function ReviewPage() {
         mode: 'recall',
       }),
     onSuccess: (result) => {
+      // Rotate the key so this word coming due again (e.g. relearning) is a
+      // fresh review rather than a replay that would stall its schedule.
+      resetAttemptKey();
       setLastResult(result);
       setRevealed(false);
       void queryClient.invalidateQueries({ queryKey: ['queue'] });
@@ -59,9 +64,10 @@ export function ReviewPage() {
   const handleRate = useCallback(
     (rating: RatingValue) => {
       if (mutation.isPending) return;
+      if (!attemptKey) return; // key not minted yet; avoid a keyless submit
       mutation.mutate(rating);
     },
-    [mutation],
+    [mutation, attemptKey],
   );
 
   if (queueQuery.isPending) {

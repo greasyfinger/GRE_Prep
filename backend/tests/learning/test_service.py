@@ -15,6 +15,7 @@ from app.learning.clock import FixedClock
 from app.learning.models import Rating, ReviewEvent
 from app.learning.service import (
     IdempotencyConflictError,
+    SessionNotFoundError,
     StudyService,
     WordNotFoundError,
 )
@@ -109,7 +110,7 @@ def test_unknown_session_id_raises_conflict(populated: Session) -> None:
     IntegrityError (HTTP 500) instead of a handled domain error."""
     words = words_by_slug(populated)
     svc = _service(populated)
-    with pytest.raises(IdempotencyConflictError):
+    with pytest.raises(SessionNotFoundError):
         svc.submit_review(
             word_id=words["abate"].id,
             rating=Rating.good,

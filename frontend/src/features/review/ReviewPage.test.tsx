@@ -146,6 +146,50 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('group', { name: /rate your recall/i })).toBeInTheDocument();
   });
 
+  it('uses a fresh idempotency key when the same word is reviewed again', async () => {
+    // Regression: the key used to be pinned to word_id forever, so a word
+    // recurring in the queue (e.g. relearning) reused the same key and the
+    // backend replayed the old event — the schedule silently stalled.
+    const bodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/study/queue')) return Promise.resolve(json(DUE_QUEUE));
+        if (url.includes('/catalog/words/abate')) return Promise.resolve(json(WORD));
+        if (url.includes('/study/reviews')) {
+          bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return Promise.resolve(json(reviewResponse('relearning', false)));
+        }
+        if (url.includes('/catalog/piles')) {
+          return Promise.resolve(json({ not_done: 0, revision: 1, done: 0, overdue: 1, total: 8 }));
+        }
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ReviewPage />);
+
+    // First review of the (same) due word.
+    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
+    await user.click(screen.getByTestId('reveal-button'));
+    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
+    await user.keyboard('1'); // Again -> relearning, comes back due
+    await screen.findByTestId('result-feedback');
+
+    // The same word is still due (queue unchanged); review it again.
+    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
+    await user.click(screen.getByTestId('reveal-button'));
+    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
+    await user.keyboard('1');
+    await waitFor(() => expect(bodies).toHaveLength(2));
+
+    const [firstBody, secondBody] = bodies;
+    expect(firstBody?.idempotency_key).toBeTruthy();
+    expect(secondBody?.idempotency_key).toBeTruthy();
+    expect(secondBody?.idempotency_key).not.toBe(firstBody?.idempotency_key);
+  });
+
   it('shows an empty state when nothing is due', async () => {
     vi.stubGlobal(
       'fetch',

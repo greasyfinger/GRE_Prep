@@ -180,3 +180,53 @@ def test_review_validation_error_uses_problem_contract(client: TestClient, seede
     assert resp.status_code == 422
     assert resp.headers["content-type"].startswith("application/problem+json")
     assert resp.json()["title"] == "Request validation failed"
+
+
+def test_reused_key_for_different_word_returns_conflict_not_500(
+    client: TestClient, seeded: Session
+) -> None:
+    """Regression: reusing an idempotency key for a second word must be a
+    handled 409 problem, never an HTTP 500 crash or a silent cross-word swap."""
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    cogent = client.get("/api/v1/catalog/words/cogent").json()
+
+    first = client.post(
+        "/api/v1/study/reviews",
+        json={"word_id": abate["id"], "rating": 3, "idempotency_key": "shared", "mode": "learn"},
+    )
+    assert first.status_code == 200
+
+    # Same key, different word (which has no scheduler state yet).
+    conflict = client.post(
+        "/api/v1/study/reviews",
+        json={"word_id": cogent["id"], "rating": 3, "idempotency_key": "shared", "mode": "learn"},
+    )
+    assert conflict.status_code == 409
+    assert conflict.headers["content-type"].startswith("application/problem+json")
+    assert conflict.json()["type"] == "idempotency-key-conflict"
+
+    # The second word still has no recorded review (nothing was swapped in).
+    reveal = client.get(f"/api/v1/study/reveal/{cogent['slug']}").json()
+    assert reveal["scheduler_state"] is None
+
+
+def test_review_with_unknown_session_id_uses_problem_contract(
+    client: TestClient, seeded: Session
+) -> None:
+    """Regression: a nonexistent session_id used to raise a raw FK error (500)."""
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    resp = client.post(
+        "/api/v1/study/reviews",
+        json={
+            "word_id": abate["id"],
+            "rating": 3,
+            "idempotency_key": "with-bad-session",
+            "mode": "learn",
+            "session_id": 999999,
+        },
+    )
+    assert resp.status_code == 404
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    # The failed submission left no review or scheduler state behind.
+    reveal = client.get(f"/api/v1/study/reveal/{abate['slug']}").json()
+    assert reveal["scheduler_state"] is None
