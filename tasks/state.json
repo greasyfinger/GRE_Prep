@@ -298,8 +298,15 @@
       "status": "completed"
     },
     "P6-001": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T03:10:44.901885+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T03:10:44.870631+00:00",
+          "text": "pytest tests/operations/test_backup_restore.py -q -> 10 passed. SQLite online-backup snapshot (consistent under concurrent writes - proven with a background writer thread), zip archive w/ manifest (schema revision + SHA-256 + row counts) + JSON export. Restore validates (zip/manifest/schema-revision/checksum/integrity_check) BEFORE atomic replace; corrupt, non-zip, missing-manifest, and incompatible-revision archives all fail safely leaving the live DB untouched (asserted). Restore reproduces catalog links (no orphan states) + progress + append-only history. CLI: python -m app.cli backup|restore|export verified end-to-end. Full backend 233 passed; ruff+mypy clean."
+        }
+      ],
+      "started_at": "2026-08-20T03:04:25.307793+00:00",
+      "status": "completed"
     },
     "P6-002": {
       "notes": [],
@@ -314,6 +321,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T03:04:02.805146+00:00",
+  "updated_at": "2026-08-20T03:10:44.901991+00:00",
   "version": 1
 }
