@@ -331,11 +331,17 @@
       "status": "completed"
     },
     "P6-004": {
-      "notes": [],
+      "completed_at": "2026-08-20T03:31:04.254662+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T03:31:04.196462+00:00",
+          "text": "./scripts/validate-all.sh -> OVERALL: PASS (exit 0). 13 gates PASS: backend ruff/ruff-format/mypy/pytest (247 passed), frontend lint/test(64)/build, openapi drift in-sync, security-check, offline-smoke, e2e critical journeys + a11y(22) + responsive(18) at desktop+mobile. Reports+screenshots archived under artifacts/P6-004/ (summary.txt, per-gate logs, playwright/ screenshots+report). README updated: backup/restore/export CLI, security/offline/validate-all commands, and Known limitations section. Production-like Docker stack: docker compose up -d --build -> backend+frontend both healthy; fixture seeded; HTTP-verified health(:8000 direct), version(env=production)/piles/analytics-plan/motivation via frontend proxy(:8080); browser-verified via Playwright MCP at http://127.0.0.1:8080 (dashboard 8 words + plan status + motivation card; /progress full render: charts w/ tables, group completion, plan settings form) -> artifacts/P6-004/docker/."
+        }
+      ],
       "started_at": "2026-08-20T03:23:01.892550+00:00",
-      "status": "in_progress"
+      "status": "completed"
     }
   },
-  "updated_at": "2026-08-20T03:23:01.892673+00:00",
+  "updated_at": "2026-08-20T03:31:11.435834+00:00",
   "version": 1
 }

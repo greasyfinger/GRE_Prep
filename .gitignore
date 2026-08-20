@@ -48,3 +48,6 @@ artifacts/*
 
 # Logs
 *.log
+
+# Playwright MCP exploratory snapshots
+.playwright-mcp/
