@@ -12,13 +12,20 @@
       "status": "completed"
     },
     "P0-002": {
-      "notes": [],
+      "completed_at": "2026-08-19T23:57:13.155519+00:00",
+      "notes": [
+        {
+          "at": "2026-08-19T23:57:13.103264+00:00",
+          "text": "python -m pytest backend/tests/contracts -q: 6 passed. Gates: ruff check (all passed), ruff format --check (clean), mypy app/catalog/source_schema.py (Success, strict). Fixtures: vocabulary.json (valid, 2 groups, defs/examples/synonyms/pronunciation/provenance, cross-group abate/abate-2), vocabulary.duplicate.json (dup-slug rejected), vocabulary.malformed.json (>=3 contract errors). All original CC0 content, <=30 words each; no third-party dataset committed."
+        }
+      ],
       "started_at": "2026-08-19T23:54:10.631730+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P1-001": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-19T23:57:18.629147+00:00",
+      "status": "in_progress"
     },
     "P1-002": {
       "notes": [],
@@ -133,6 +140,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-19T23:54:10.631854+00:00",
+  "updated_at": "2026-08-19T23:57:18.629276+00:00",
   "version": 1
 }
