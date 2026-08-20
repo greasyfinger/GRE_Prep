@@ -34,13 +34,20 @@
       "status": "completed"
     },
     "P1-002": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:06:58.710290+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:06:58.655593+00:00",
+          "text": "cd frontend && npm run lint -> 0 problems (max-warnings 0). npm run test -- --run -> 3 files, 12 passed (AppShell renders Spectrum shell w/ primary nav; desktop 1440x900 + mobile 390x844; backend online status after version resolves; backend offline status on fetch reject; shared states loading/empty/error/backend-unavailable; api client success/NetworkError/ApiError). npm run build -> tsc -b + vite build OK, 2552 modules, dist emitted. Added @types/node for vite.config. React Spectrum Provider(defaultTheme), React Query, router bridge."
+        }
+      ],
       "started_at": "2026-08-20T00:01:38.746178+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P1-003": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:07:06.524989+00:00",
+      "status": "in_progress"
     },
     "P1-004": {
       "notes": [],
@@ -147,6 +154,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:01:38.746299+00:00",
+  "updated_at": "2026-08-20T00:07:06.525117+00:00",
   "version": 1
 }
