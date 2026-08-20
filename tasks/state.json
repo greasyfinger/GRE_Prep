@@ -122,13 +122,20 @@
       "status": "completed"
     },
     "P2-005": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:34:52.392246+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:34:52.336060+00:00",
+          "text": "cd backend && pytest tests/learning/test_piles.py tests/learning/test_queue.py -q -> 13 passed. PileService: Not Done (new/no-state), Revision (learning/relearning OR due/overdue review), Done (introduced review not due) as derived views. Tests: all-new->not_done=8; piles mutually exclusive & exhaustive (sum==8, list==count); learning item in revision; overdue review moves done->revision + overdue count; display limit(2) never changes overdue count(4). QueueService tiers: learning->overdue(most-late-first)->due_today->new(limit). Tests: only-new when none introduced; new_limit bounds only new slice (0/5/8-cap); learning+overdue precede due_today+new; most-overdue-first; due work never dropped at new_limit=0; next_item prefers learning; introduced not double-counted; future review excluded. Added UtcDateTime type (SQLite tz round-trip). Full suite 65 passed. ruff/format/mypy(28 strict) clean."
+        }
+      ],
       "started_at": "2026-08-20T00:28:50.279228+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P2-006": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:34:57.102441+00:00",
+      "status": "in_progress"
     },
     "P3-001": {
       "notes": [],
@@ -203,6 +210,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:28:50.279357+00:00",
+  "updated_at": "2026-08-20T00:34:57.102566+00:00",
   "version": 1
 }

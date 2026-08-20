@@ -7,9 +7,11 @@ database URL takes effect.
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from app.config import Settings, get_settings
@@ -20,6 +22,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
+
+if TYPE_CHECKING:
+    from app.learning.clock import FixedClock
 
 
 @pytest.fixture
@@ -66,7 +71,16 @@ def db(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def app(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[FastAPI]:
+def frozen_clock() -> FixedClock:
+    from app.learning.clock import FixedClock
+
+    return FixedClock(dt.datetime(2026, 1, 1, 12, 0, tzinfo=dt.UTC))
+
+
+@pytest.fixture
+def app(
+    settings: Settings, frozen_clock: FixedClock, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[FastAPI]:
     # Point global settings at the per-test database.
     monkeypatch.setenv("GRE_ENV", "test")
     monkeypatch.setenv("GRE_DATABASE_URL", settings.database_url)
@@ -77,9 +91,12 @@ def app(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[FastAPI
     engine = db_session.get_engine()
     Base.metadata.create_all(engine)
 
+    from app.api.deps import get_clock
     from app.main import create_app
 
     application = create_app(get_settings())
+    # Freeze time for scheduling/pile/queue determinism in API tests.
+    application.dependency_overrides[get_clock] = lambda: frozen_clock
     yield application
 
     Base.metadata.drop_all(engine)

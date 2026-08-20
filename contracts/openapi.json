@@ -1,6 +1,77 @@
 {
   "components": {
     "schemas": {
+      "DefinitionOut": {
+        "properties": {
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "part_of_speech": {
+            "title": "Part Of Speech",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "synonyms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Synonyms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "part_of_speech",
+          "definition",
+          "source_name",
+          "license"
+        ],
+        "title": "DefinitionOut",
+        "type": "object"
+      },
+      "ExampleOut": {
+        "properties": {
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "source_name",
+          "license"
+        ],
+        "title": "ExampleOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -13,6 +84,144 @@
         ],
         "title": "HealthResponse",
         "type": "object"
+      },
+      "Pile": {
+        "enum": [
+          "not_done",
+          "revision",
+          "done"
+        ],
+        "title": "Pile",
+        "type": "string"
+      },
+      "PileCountsOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "not_done": {
+            "title": "Not Done",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "not_done",
+          "revision",
+          "done",
+          "overdue",
+          "total"
+        ],
+        "title": "PileCountsOut",
+        "type": "object"
+      },
+      "PileListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WordSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pile": {
+            "$ref": "#/components/schemas/Pile"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pile",
+          "total",
+          "items"
+        ],
+        "title": "PileListOut",
+        "type": "object"
+      },
+      "QueueItemOut": {
+        "properties": {
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/QueueReason"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "slug",
+          "reason"
+        ],
+        "title": "QueueItemOut",
+        "type": "object"
+      },
+      "QueueOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "QueueOut",
+        "type": "object"
+      },
+      "QueueReason": {
+        "enum": [
+          "learning",
+          "overdue",
+          "due_today",
+          "new"
+        ],
+        "title": "QueueReason",
+        "type": "string"
+      },
+      "Rating": {
+        "description": "Learner self-rating, matching FSRS grades.",
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "title": "Rating",
+        "type": "integer"
       },
       "ReadinessResponse": {
         "properties": {
@@ -30,6 +239,272 @@
           "database"
         ],
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "RevealOut": {
+        "description": "The revealed answer for a word during learn/review.",
+        "properties": {
+          "scheduler_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SchedulerStateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "word": {
+            "$ref": "#/components/schemas/WordDetail"
+          }
+        },
+        "required": [
+          "word"
+        ],
+        "title": "RevealOut",
+        "type": "object"
+      },
+      "ReviewEventOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Correct"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "reviewed_at": {
+            "format": "date-time",
+            "title": "Reviewed At",
+            "type": "string"
+          },
+          "state_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State After"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "word_id",
+          "rating",
+          "mode",
+          "is_correct",
+          "reviewed_at",
+          "state_after"
+        ],
+        "title": "ReviewEventOut",
+        "type": "object"
+      },
+      "ReviewSubmitRequest": {
+        "properties": {
+          "idempotency_key": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "mode": {
+            "default": "recall",
+            "maxLength": 30,
+            "title": "Mode",
+            "type": "string"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Rating"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "rating",
+          "idempotency_key"
+        ],
+        "title": "ReviewSubmitRequest",
+        "type": "object"
+      },
+      "ReviewSubmitResponse": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "event": {
+            "$ref": "#/components/schemas/ReviewEventOut"
+          },
+          "scheduler_state": {
+            "$ref": "#/components/schemas/SchedulerStateOut"
+          }
+        },
+        "required": [
+          "event",
+          "scheduler_state",
+          "created"
+        ],
+        "title": "ReviewSubmitResponse",
+        "type": "object"
+      },
+      "SchedulerStateOut": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "algorithm_version": {
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "lapses": {
+            "title": "Lapses",
+            "type": "integer"
+          },
+          "reps": {
+            "title": "Reps",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reps",
+          "lapses",
+          "algorithm",
+          "algorithm_version"
+        ],
+        "title": "SchedulerStateOut",
+        "type": "object"
+      },
+      "SessionCreateRequest": {
+        "properties": {
+          "kind": {
+            "pattern": "^(learn|review)$",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SessionCreateRequest",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "started_at"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       },
       "VersionResponse": {
@@ -54,6 +529,102 @@
         ],
         "title": "VersionResponse",
         "type": "object"
+      },
+      "WordDetail": {
+        "properties": {
+          "definitions": {
+            "items": {
+              "$ref": "#/components/schemas/DefinitionOut"
+            },
+            "title": "Definitions",
+            "type": "array"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/ExampleOut"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "group_number": {
+            "title": "Group Number",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "string"
+          },
+          "pronunciation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pronunciation Url"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "word",
+          "group_number",
+          "is_active",
+          "normalized"
+        ],
+        "title": "WordDetail",
+        "type": "object"
+      },
+      "WordSummary": {
+        "properties": {
+          "group_number": {
+            "title": "Group Number",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "word",
+          "group_number",
+          "is_active"
+        ],
+        "title": "WordSummary",
+        "type": "object"
       }
     }
   },
@@ -64,6 +635,133 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/catalog/piles": {
+      "get": {
+        "operationId": "pile_counts_api_v1_catalog_piles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PileCountsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pile counts",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/piles/{pile}": {
+      "get": {
+        "operationId": "pile_list_api_v1_catalog_piles__pile__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pile",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pile"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PileListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pile listing",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/words/{slug}": {
+      "get": {
+        "operationId": "get_word_api_v1_catalog_words__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Word detail",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -103,6 +801,151 @@
         "summary": "Readiness probe",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/study/queue": {
+      "get": {
+        "operationId": "get_queue_api_v1_study_queue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Daily study queue",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study/reveal/{slug}": {
+      "get": {
+        "operationId": "reveal_api_v1_study_reveal__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reveal a word's answer",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study/reviews": {
+      "post": {
+        "operationId": "submit_review_api_v1_study_reviews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSubmitResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit a review",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study/sessions": {
+      "post": {
+        "operationId": "create_session_api_v1_study_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a study session",
+        "tags": [
+          "study"
         ]
       }
     },
