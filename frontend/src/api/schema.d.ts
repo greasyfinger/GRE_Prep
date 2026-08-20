@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutor/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the tutor about a word */
+        post: operations["ask_tutor_api_v1_tutor__slug__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/version": {
         parameters: {
             query?: never;
@@ -403,6 +420,43 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /**
+         * TutorRequest
+         * @description A request for one tutor action on a word.
+         */
+        TutorRequest: {
+            /** Action */
+            action: string;
+            /**
+             * Instruction
+             * @default
+             */
+            instruction: string;
+        };
+        /**
+         * TutorResponseOut
+         * @description Tutor result envelope. ``available`` is False for any graceful fallback.
+         *
+         *     ``response`` (when present) is a validated generated artifact whose
+         *     ``content_type`` is always ``generated``.
+         */
+        TutorResponseOut: {
+            /** Action */
+            action: string;
+            /** Available */
+            available: boolean;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /** Error */
+            error?: string | null;
+            /** Response */
+            response?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -704,6 +758,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_tutor_api_v1_tutor__slug__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TutorRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorResponseOut"];
                 };
             };
             /** @description Validation Error */

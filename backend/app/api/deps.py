@@ -3,8 +3,17 @@
 from __future__ import annotations
 
 import datetime as dt
+from typing import TYPE_CHECKING
 
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from app.config import Settings, get_settings
+from app.db.session import get_session
 from app.learning.clock import Clock, FixedClock, SystemClock
+
+if TYPE_CHECKING:
+    from app.tutor.service import TutorService
 
 # Process-wide clock. In production this is the SystemClock. In tests it can be
 # swapped for a FixedClock, either via FastAPI dependency_overrides (unit/API
@@ -27,3 +36,32 @@ def set_test_clock(instant: dt.datetime) -> FixedClock:
 def reset_clock() -> None:
     global _clock
     _clock = SystemClock()
+
+
+def get_tutor_service(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> TutorService:
+    """Build a TutorService for a request.
+
+    When no tutor server URL is configured, the model is ``None`` and the
+    service returns graceful "unavailable" results — the core study API stays
+    fully usable regardless.
+    """
+    from app.tutor.model import OpenAICompatibleModel, TutorModel
+    from app.tutor.service import TutorService
+
+    model: TutorModel | None = None
+    if settings.tutor_base_url.strip():
+        model = OpenAICompatibleModel(
+            base_url=settings.tutor_base_url,
+            model_name=settings.tutor_model_name,
+        )
+    return TutorService(
+        session,
+        model=model,
+        model_name=settings.tutor_model_name,
+        model_revision=settings.tutor_model_revision,
+        quantization=settings.tutor_quantization,
+        timeout_seconds=settings.tutor_timeout_seconds,
+    )

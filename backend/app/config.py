@@ -43,8 +43,13 @@ class Settings(BaseSettings):
     # Study defaults.
     daily_new_limit: int = Field(default=10, ge=0, le=1000)
 
-    # Optional OpenAI-compatible MLX tutor server. Empty string disables it.
+    # Optional OpenAI-compatible MLX tutor server. Empty string disables it
+    # (the core study flow works with the tutor unavailable).
     tutor_base_url: str = Field(default="")
+    tutor_model_name: str = Field(default="local-mlx")
+    tutor_model_revision: str = Field(default="unpinned")
+    tutor_quantization: str = Field(default="4bit")
+    tutor_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
 
     # Enables a test-only clock control endpoint for deterministic browser
     # tests. MUST remain off outside E2E; never enabled in production.

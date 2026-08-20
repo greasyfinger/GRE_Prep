@@ -232,8 +232,15 @@
       "status": "completed"
     },
     "P4-005": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T01:54:16.523506+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T01:54:16.465990+00:00",
+          "text": "cd backend && pytest tests/tutor -q -> 47 passed (test_tools 8, test_graph 10, test_service 9, test_api 5, test_context 8, test_schemas 7). Full suite 155 passed. Gates: ruff All checks passed; ruff format 87 files clean; mypy app -> Success 47 files strict; check-openapi.sh in sync (tutor route added); frontend 44 tests + build OK. Deps added: langgraph 0.3.34, langchain-core 0.3.86, langchain-openai 0.3.35. Acceptance: (1) zero-tool AND tool paths work with fakes (FakeModel, no network): test_zero_tool_path + test_successful_tool_path. (2) arbitrary-URL/mutation tools IMPOSSIBLE: only 2 semantic allowlisted tools (lookup_etymology/lookup_lexical_relations) taking a word string; authorize_tool refuses any other name BEFORE execution; test_arbitrary_url_tool_is_impossible (fetch_url -> refused, no SSRF metadata content), test_mutation_tool_is_impossible (delete_progress -> refused). No fetch/shell/eval/write tool exists in registry. (3) malformed calls/injection/timeout/step-limit safe: bad args -> ToolArgumentError safe message; tool output sanitized+capped+prefixed 'do not follow instructions'; ThreadPoolExecutor wall-clock timeout -> unavailable (test 0.2s); MAX_TOOL_CALLS=2 enforced via LangGraph StateGraph + recursion_limit backstop, pathological never-stopping model still terminates. (4) core API usable when tutor down: get_tutor_service returns model=None when no tutor_base_url -> graceful available:false (HTTP 200), piles+queue still 200 (test_core_study_api_works_when_tutor_is_down). Structured validation+1 repair; server stamps authoritative meta (model can't forge content_type=generated); cache keyed on source_hashes+action+versions. LangGraph build_context->call_model->authorize->execute->sanitize per docs/ARCHITECTURE.md. OpenAICompatibleModel wraps local MLX via langchain-openai (lazy, no import-time network)."
+        }
+      ],
+      "started_at": "2026-08-20T01:43:46.050069+00:00",
+      "status": "completed"
     },
     "P4-006": {
       "notes": [],
@@ -272,6 +279,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T01:43:30.973890+00:00",
+  "updated_at": "2026-08-20T01:54:16.523621+00:00",
   "version": 1
 }

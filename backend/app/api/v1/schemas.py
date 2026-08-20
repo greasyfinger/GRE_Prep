@@ -173,3 +173,24 @@ class ReviewSubmitResponse(BaseModel):
     event: ReviewEventOut
     scheduler_state: SchedulerStateOut
     created: bool
+
+
+class TutorRequest(BaseModel):
+    """A request for one tutor action on a word."""
+
+    action: str = Field(pattern="^(explain|etymology|examples|compare|mnemonic|quiz)$")
+    instruction: str = Field(default="", max_length=500)
+
+
+class TutorResponseOut(BaseModel):
+    """Tutor result envelope. ``available`` is False for any graceful fallback.
+
+    ``response`` (when present) is a validated generated artifact whose
+    ``content_type`` is always ``generated``.
+    """
+
+    action: str
+    available: bool
+    cached: bool = False
+    response: dict[str, object] | None = None
+    error: str | None = None

@@ -618,6 +618,74 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "TutorRequest": {
+        "description": "A request for one tutor action on a word.",
+        "properties": {
+          "action": {
+            "pattern": "^(explain|etymology|examples|compare|mnemonic|quiz)$",
+            "title": "Action",
+            "type": "string"
+          },
+          "instruction": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Instruction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "TutorRequest",
+        "type": "object"
+      },
+      "TutorResponseOut": {
+        "description": "Tutor result envelope. ``available`` is False for any graceful fallback.\n\n``response`` (when present) is a validated generated artifact whose\n``content_type`` is always ``generated``.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "response": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response"
+          }
+        },
+        "required": [
+          "action",
+          "available"
+        ],
+        "title": "TutorResponseOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1118,6 +1186,58 @@
         "summary": "Create a study session",
         "tags": [
           "study"
+        ]
+      }
+    },
+    "/api/v1/tutor/{slug}": {
+      "post": {
+        "operationId": "ask_tutor_api_v1_tutor__slug__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TutorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorResponseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask the tutor about a word",
+        "tags": [
+          "tutor"
         ]
       }
     },

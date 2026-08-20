@@ -1,0 +1,239 @@
+"""Tutor service: validation/repair, timeout, cache, and graceful fallback (P4-005).
+
+Wraps the bounded graph with the production concerns:
+
+- **Structured validation + repair**: the model's final text is parsed as JSON
+  and validated against the requested action's schema. On failure, one repair
+  turn is attempted with the validation error; a second failure yields a safe
+  ``TutorUnavailable`` result rather than leaking malformed content.
+- **Timeout**: the whole run is bounded by a wall-clock timeout. A timeout
+  yields ``TutorUnavailable`` (the core study flow is never blocked).
+- **Cache**: identical (word, action, instruction, prompt/schema version,
+  context hash) requests return the cached generated artifact, marked cached.
+- **Graceful fallback**: any model/tool/timeout failure returns a structured
+  "unavailable" result; the caller keeps working. No exception escapes.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.orm import Session
+
+from app.tutor.context import build_tutor_context
+from app.tutor.graph import run_tutor_graph
+from app.tutor.model import ModelMessage, TutorModel
+from app.tutor.schemas import (
+    PROMPT_VERSION as _PROMPT_VERSION,
+)
+from app.tutor.schemas import (
+    SCHEMA_VERSION as _SCHEMA_VERSION,
+)
+from app.tutor.schemas import (
+    GenerationMeta,
+    TutorAction,
+    tutor_response_model,
+)
+
+
+@dataclass
+class TutorResult:
+    """A tutor response envelope handed to the API.
+
+    Exactly one of ``response`` (a validated generated artifact) or ``error`` is
+    meaningful. ``available`` is False for any fallback (model down, timeout,
+    unrepairable output); the caller renders a fallback UI and keeps studying.
+    """
+
+    action: TutorAction
+    available: bool
+    cached: bool = False
+    response: dict[str, Any] | None = None  # validated model_dump of the schema
+    error: str | None = None
+
+
+@dataclass
+class _CacheEntry:
+    result: dict[str, Any]
+
+
+class TutorService:
+    """Orchestrates one tutor request end to end, safely."""
+
+    def __init__(
+        self,
+        session: Session,
+        *,
+        model: TutorModel | None,
+        model_name: str = "unknown",
+        model_revision: str = "unknown",
+        quantization: str = "unknown",
+        timeout_seconds: float = 30.0,
+        cache: dict[str, _CacheEntry] | None = None,
+    ) -> None:
+        self._session = session
+        self._model = model
+        self._model_name = model_name
+        self._model_revision = model_revision
+        self._quantization = quantization
+        self._timeout = timeout_seconds
+        # Process-local cache; a persistent cache is a later concern.
+        self._cache = cache if cache is not None else _GLOBAL_CACHE
+
+    def generate(self, *, word_id: int, action: TutorAction, instruction: str = "") -> TutorResult:
+        """Produce a validated generated artifact, or a safe fallback."""
+        if self._model is None:
+            return TutorResult(action=action, available=False, error="Tutor model not configured.")
+
+        try:
+            context = build_tutor_context(self._session, word_id)
+        except LookupError:
+            return TutorResult(action=action, available=False, error="Word not found.")
+
+        cache_key = self._cache_key(context.source_hashes, action, instruction)
+        cached = self._cache.get(cache_key)
+        if cached is not None:
+            return TutorResult(
+                action=action, available=True, cached=True, response=dict(cached.result)
+            )
+
+        meta = GenerationMeta(
+            model=self._model_name,
+            model_revision=self._model_revision,
+            quantization=self._quantization,
+            prompt_version=context.prompt_version,
+            schema_version=_SCHEMA_VERSION,
+            source_hashes=list(context.source_hashes),
+        )
+
+        try:
+            validated = self._run_with_timeout(context, action, instruction, meta)
+        except FuturesTimeout:
+            return TutorResult(
+                action=action, available=False, error="Tutor timed out; try again later."
+            )
+        except Exception as exc:  # any model/graph failure -> safe fallback
+            return TutorResult(action=action, available=False, error=f"Tutor unavailable: {exc}")
+
+        if validated is None:
+            return TutorResult(
+                action=action,
+                available=False,
+                error="Tutor could not produce a valid response.",
+            )
+
+        self._cache[cache_key] = _CacheEntry(result=validated)
+        return TutorResult(action=action, available=True, response=validated)
+
+    def _run_with_timeout(
+        self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
+    ) -> dict[str, Any] | None:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(self._run_and_validate, context, action, instruction, meta)
+            return future.result(timeout=self._timeout)
+
+    def _run_and_validate(
+        self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
+    ) -> dict[str, Any] | None:
+        assert self._model is not None
+        result = run_tutor_graph(
+            session=self._session,
+            model=self._model,
+            context=context,
+            action=action.value,
+            instruction=instruction or _default_instruction(action),
+        )
+        model_cls = tutor_response_model(action)
+
+        validated = _try_validate(result.final_text, model_cls, meta)
+        if validated is not None:
+            return validated
+
+        # One repair attempt: re-run with an explicit validation complaint.
+        repair_messages = [
+            *result.messages,
+            ModelMessage(
+                role="user",
+                content=(
+                    "Your previous output was not valid JSON for the required "
+                    "schema. Reply with ONLY a JSON object with the required "
+                    "fields and no prose."
+                ),
+            ),
+        ]
+        repair_turn = self._model.generate(repair_messages)
+        return _try_validate(repair_turn.text, model_cls, meta)
+
+    def _cache_key(self, source_hashes: list[str], action: TutorAction, instruction: str) -> str:
+        payload = {
+            "action": action.value,
+            "instruction": instruction,
+            "sources": sorted(source_hashes),
+            "prompt": _PROMPT_VERSION,
+            "schema": _SCHEMA_VERSION,
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _try_validate(
+    text: str, model_cls: type[BaseModel], meta: GenerationMeta
+) -> dict[str, Any] | None:
+    """Parse ``text`` as JSON and validate against ``model_cls``.
+
+    The server always stamps authoritative ``meta`` (model/prompt/schema
+    versions + source hashes), so a model that omits or fudges meta cannot
+    corrupt provenance.
+    """
+    data = _extract_json(text)
+    if data is None:
+        return None
+    data["meta"] = meta.model_dump()
+    data.pop("content_type", None)  # fixed by the schema; never trust the model
+    try:
+        obj = model_cls.model_validate(data)
+    except ValidationError:
+        return None
+    dumped: dict[str, Any] = obj.model_dump()
+    return dumped
+
+
+def _extract_json(text: str) -> dict[str, Any] | None:
+    """Best-effort extraction of a single JSON object from model text."""
+    text = text.strip()
+    if not text:
+        return None
+    # Strip a ```json fence if present.
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.startswith("json"):
+            text = text[len("json") :]
+        text = text.strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end == -1 or end < start:
+        return None
+    try:
+        parsed = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _default_instruction(action: TutorAction) -> str:
+    return {
+        TutorAction.explain: "Explain the word simply.",
+        TutorAction.etymology: "Explain the sourced etymology in plain language.",
+        TutorAction.examples: "Give short original example sentences.",
+        TutorAction.compare: "Contrast the word with a confusable word.",
+        TutorAction.mnemonic: "Create a memorable mnemonic.",
+        TutorAction.quiz: "Write a multiple-choice question for the word.",
+    }[action]
+
+
+_GLOBAL_CACHE: dict[str, _CacheEntry] = {}
