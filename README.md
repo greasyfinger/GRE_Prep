@@ -2,7 +2,38 @@
 
 A local-first adaptive GRE vocabulary tutor with a FastAPI backend, Adobe React Spectrum frontend, SQLite persistence, curated lexical sources, and an optional local MLX tutor.
 
-This repository currently contains the implementation harness and dependency-aware backlog for a long-running coding agent.
+## Run locally with Docker
+
+Production-like local composition (backend + nginx-served frontend, SQLite on a
+named volume). Verified by `scripts/smoke-compose.sh`.
+
+```bash
+# Start (builds images, runs migrations, waits for health):
+docker compose up -d --build
+
+# Frontend:  http://localhost:8080
+# API:       http://localhost:8080/api/v1/health  (proxied)
+#            http://localhost:8000/api/v1/health  (direct)
+
+# Stop and remove containers (SQLite data volume is preserved):
+docker compose down
+
+# Stop and also delete the SQLite data volume:
+docker compose down -v
+```
+
+SQLite state lives on the `gre_data` volume and survives `docker compose down`
+and service recreation. Run the full smoke test (build, health, proxy, and
+persistence-across-recreation) with:
+
+```bash
+./scripts/smoke-compose.sh
+```
+
+## Run locally without Docker
+
+Backend and frontend can also run directly; see `backend/README.md` and
+`frontend/README.md`.
 
 ## Start an agent run
 

@@ -45,13 +45,20 @@
       "status": "completed"
     },
     "P1-003": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:10:53.410285+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:10:53.351554+00:00",
+          "text": "cd backend && alembic upgrade head (GRE_DATABASE_URL=sqlite temp) -> Running upgrade -> 0001_baseline, exit 0. pytest tests/migrations -q -> 3 passed: fresh DB upgrades to head (version_num == script head), SQLite pragmas foreign_keys=1 + journal_mode=wal active on app engine, upgrade->downgrade(base)->upgrade round-trip clean. Full suite 19 passed. ruff/format/mypy(app strict) clean. Alembic env reads settings DB URL, batch mode + compare_type, explicit connection.commit() to persist version stamp on SQLite."
+        }
+      ],
       "started_at": "2026-08-20T00:07:06.524989+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P1-004": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:11:08.802497+00:00",
+      "status": "in_progress"
     },
     "P1-005": {
       "notes": [],
@@ -154,6 +161,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:07:06.525117+00:00",
+  "updated_at": "2026-08-20T00:11:08.802623+00:00",
   "version": 1
 }
