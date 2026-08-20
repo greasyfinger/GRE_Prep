@@ -39,6 +39,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     install_error_handlers(app)
     app.include_router(api_v1)
+
+    # Test-only support (clock + progress reset), mounted solely for E2E runs.
+    if settings.enable_test_clock:
+        from app.api.v1.testsupport import router as testsupport_router
+
+        app.include_router(testsupport_router, prefix="/api/v1")
+
     return app
 
 

@@ -166,13 +166,20 @@
       "status": "completed"
     },
     "P3-003": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:49:27.789263+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:49:27.727240+00:00",
+          "text": "cd frontend && npm run test -- --run src/features/review -> 5 passed (reveal due word + rating group w/ keyboard-labeled Again(1)/Easy(4); correct workflow -> result-feedback data-state=review 'Correct'; incorrect -> data-state=relearning 'relearning' feedback; submission 500 -> review-error InlineAlert shown AND word-reveal + rating group still present (no silent disappearance); empty state when nothing due). npm run build -> OK. Full suite 31 passed, lint clean. Uses shared RatingControls (kbd 1-4), useAttemptKey idempotency, invalidates queue+pileCounts on success."
+        }
+      ],
       "started_at": "2026-08-20T00:47:26.107772+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P3-004": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:49:33.442312+00:00",
+      "status": "in_progress"
     },
     "P4-001": {
       "notes": [],
@@ -231,6 +238,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:47:26.107895+00:00",
+  "updated_at": "2026-08-20T00:49:33.442433+00:00",
   "version": 1
 }

@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # Optional OpenAI-compatible MLX tutor server. Empty string disables it.
     tutor_base_url: str = Field(default="")
 
+    # Enables a test-only clock control endpoint for deterministic browser
+    # tests. MUST remain off outside E2E; never enabled in production.
+    enable_test_clock: bool = Field(default=False)
+
     @field_validator("database_url")
     @classmethod
     def _validate_database_url(cls, value: str) -> str:

@@ -18,6 +18,10 @@ coverage/
 playwright-report/
 test-results/
 
+# E2E local state and evidence (screenshots are validation artifacts)
+tests/e2e/.tmp/
+tests/e2e/screenshots/
+
 # Local data and models
 data/raw/
 data/downloads/

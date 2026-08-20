@@ -1,0 +1,61 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { freshStart, waitForBackendOnline } from './helpers';
+
+test.beforeEach(async ({ request }) => {
+  await freshStart(request);
+});
+
+async function assertNoSeriousViolations(page: import('@playwright/test').Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  const serious = results.violations.filter(
+    (v) => v.impact === 'serious' || v.impact === 'critical',
+  );
+  expect(
+    serious,
+    `serious/critical axe violations: ${JSON.stringify(
+      serious.map((v) => ({ id: v.id, nodes: v.nodes.length })),
+      null,
+      2,
+    )}`,
+  ).toEqual([]);
+}
+
+test('dashboard has no serious axe violations', async ({ page }) => {
+  await page.goto('/');
+  await waitForBackendOnline(page);
+  await expect(page.getByTestId('dashboard-page')).toBeVisible();
+  await assertNoSeriousViolations(page);
+});
+
+test('pile listing has no serious axe violations', async ({ page }) => {
+  await page.goto('/piles/not_done');
+  await waitForBackendOnline(page);
+  await expect(page.getByTestId('pile-page-not_done')).toBeVisible();
+  await assertNoSeriousViolations(page);
+});
+
+test('learn page (revealed) has no serious axe violations', async ({ page }) => {
+  await page.goto('/learn');
+  await waitForBackendOnline(page);
+  await page.getByTestId('reveal-button').click();
+  await expect(page.getByTestId('word-reveal')).toBeVisible();
+  await assertNoSeriousViolations(page);
+});
+
+test('core learn flow is keyboard-completable', async ({ page }) => {
+  await page.goto('/learn');
+  await waitForBackendOnline(page);
+
+  // Tab to the Reveal button and activate with the keyboard.
+  const reveal = page.getByTestId('reveal-button');
+  await reveal.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('word-reveal')).toBeVisible();
+
+  // Rate via number-key shortcut.
+  await page.keyboard.press('3');
+  await expect(page.getByTestId('recall-input')).toBeVisible();
+});
