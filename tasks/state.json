@@ -254,8 +254,15 @@
       "status": "completed"
     },
     "P4-007": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T02:23:41.438160+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T02:23:41.382057+00:00",
+          "text": "VALIDATION (both cmds): (1) cd frontend && npm run test -- --run src/features/tutor -> 5 passed. Full frontend 49 passed; lint+build clean. (2) npm --prefix tests/e2e run test -- tutor.spec.ts -> 4 passed (2 journeys x desktop+mobile). Also a11y 10 passed (word-detail incl. tutor panel, no serious/critical); backend 160 passed; OpenAPI in sync. Acceptance: (1) every generated item labeled: TutorResult renders a purple 'Generated' badge on every response; body distinct from imported/sourced facts. (2) citations keyboard-accessible: rendered as Spectrum Link <a> with aria-label 'Source: <name> (<license>)' + href to canonical_url; test asserts .focus()->toHaveFocus(). (3) tutor failure never blocks rating/review: e2e 'tutor being down never blocks learning' completes full learn->rate->persist (Not Done 8->7) AND due review->Good->feedback with NO model configured; unavailable envelope renders tutor-fallback InlineAlert, action button stays enabled, study flow untouched. (4) cached represented: 'Cached' neutral badge when response.cached; component test asserts it. Plus loading state (ProgressCircle 'Generating\u2026'), 6 Spectrum action buttons (explain/etymology/examples/compare/mnemonic/quiz), examples-as-list/quiz/compare/mnemonic body renderers. New /api/tutor.ts client + TutorPanel on WordDetailPage. Screenshot artifacts/P4-007/playwright/tutor-fallback.png."
+        }
+      ],
+      "started_at": "2026-08-20T02:20:36.067962+00:00",
+      "status": "completed"
     },
     "P5-001": {
       "notes": [],
@@ -286,6 +293,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T02:20:09.867861+00:00",
+  "updated_at": "2026-08-20T02:23:41.438276+00:00",
   "version": 1
 }

@@ -5,6 +5,7 @@ import { fetchWord } from '../../api/catalog';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, ErrorState, LoadingState } from '../../components/states';
 import { WordReveal } from '../study/WordReveal';
+import { TutorPanel } from '../tutor/TutorPanel';
 
 /**
  * Standalone word detail: the curated definition plus sourced enrichment
@@ -38,6 +39,7 @@ export function WordDetailPage() {
     <View data-testid="word-detail-page">
       <Heading level={1}>{data.word}</Heading>
       <WordReveal word={data} />
+      <TutorPanel slug={data.slug} />
     </View>
   );
 }
