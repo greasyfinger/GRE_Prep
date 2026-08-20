@@ -35,13 +35,52 @@ persistence-across-recreation) with:
 Backend and frontend can also run directly; see `backend/README.md` and
 `frontend/README.md`.
 
+## Backup, export, and restore
+
+Consistent SQLite backup (safe while the app is running), portable JSON export,
+and a validated restore that atomically replaces the live database only after
+checking the archive's schema revision, checksum, and integrity:
+
+```bash
+cd backend
+.venv/bin/python -m app.cli backup ../backup.zip        # consistent snapshot + manifest + JSON export
+.venv/bin/python -m app.cli restore ../backup.zip        # validated, atomic restore
+.venv/bin/python -m app.cli restore ../backup.zip --validate-only
+.venv/bin/python -m app.cli export ../export.json        # JSON dump only
+```
+
+A corrupt or schema-incompatible archive fails safely and leaves the live
+database untouched.
+
 ## Testing
 
-- Backend: `cd backend && .venv/bin/ruff check . && .venv/bin/mypy app && .venv/bin/pytest -q`
+- Backend: `cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy app && .venv/bin/pytest -q`
 - Frontend: `cd frontend && npm run lint && npm run test -- --run && npm run build`
 - Contract drift: `./scripts/check-openapi.sh`
-- Browser (Playwright, desktop + mobile): `npm --prefix tests/e2e run test` and
-  `npm --prefix tests/e2e run test:a11y` (see `tests/e2e/README.md`).
+- Browser (Playwright, desktop + mobile): `npm --prefix tests/e2e run test`,
+  `npm --prefix tests/e2e run test:a11y`, and
+  `npm --prefix tests/e2e run test:responsive` (see `tests/e2e/README.md`).
+- Security & privacy: `./scripts/security-check.sh`
+- Offline core-study smoke: `./scripts/offline-smoke.sh`
+- Everything, from a clean checkout: `./scripts/validate-all.sh`
+  (set `SKIP_E2E=1` to skip the browser gates). A per-gate summary and all
+  reports/screenshots are archived under `artifacts/P6-004/`.
+
+## Known limitations
+
+- Single local user only: no authentication, multi-user, or remote hosting
+  (localhost is the security boundary; do not expose the service remotely
+  without a dedicated hardening task).
+- The MLX tutor is optional and off by default; when no `GRE_TUTOR_BASE_URL` is
+  configured the tutor panel reports "unavailable" and the core study flow works
+  unchanged. Tutor content is always labeled generated.
+- Backup/restore is SQLite-only and replaces (never merges) the database.
+- `pip-audit` is not a pinned dependency; `scripts/security-check.sh` runs it
+  only if present and does not fail the gate on advisories unless
+  `STRICT_AUDIT=1`.
+- The bundled fixtures are a small deterministic sample, not the full catalog;
+  the real catalog and enrichment snapshots are fetched locally and never
+  committed.
 
 ## Start an agent run
 

@@ -56,9 +56,7 @@ def test_cors_does_not_allow_credentials() -> None:
 
 def test_unlisted_origin_is_not_reflected(client: TestClient) -> None:
     """An origin outside the allowlist is not echoed back as allowed."""
-    resp = client.get(
-        "/api/v1/health", headers={"Origin": "https://evil.example.com"}
-    )
+    resp = client.get("/api/v1/health", headers={"Origin": "https://evil.example.com"})
     # Starlette only adds the allow-origin header for allowed origins.
     assert resp.headers.get("access-control-allow-origin") != "https://evil.example.com"
 
