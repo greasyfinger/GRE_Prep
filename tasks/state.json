@@ -78,13 +78,20 @@
       "status": "completed"
     },
     "P2-001": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:20:35.563407+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:20:35.503911+00:00",
+          "text": "cd backend && pytest tests/catalog tests/migrations -q -> 8 passed. Full suite 24 passed. Models: Source/CatalogImport/Word/Definition/Example/Etymology/LexicalRelation with ProvenanceMixin (source_name,source_version,canonical_url,license,license_url,retrieved_at,source_revision,content_hash,normalizer_version). Acceptance verified by tests: (1) all factual records retain full provenance; (2) two 'abate' rows in groups 1&2 with slugs abate/abate-2 coexist (normalized non-unique, slug unique); (3) deleting a CatalogImport leaves Word+Definition+Example+Relation intact with import_id set NULL (no cascade to learner). alembic check -> No new upgrade operations detected (migration 0002 matches models). ruff/format/mypy(strict,18 files) clean."
+        }
+      ],
       "started_at": "2026-08-20T00:16:29.714850+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P2-002": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:20:40.951624+00:00",
+      "status": "in_progress"
     },
     "P2-003": {
       "notes": [],
@@ -175,6 +182,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:16:29.714978+00:00",
+  "updated_at": "2026-08-20T00:20:40.951762+00:00",
   "version": 1
 }
