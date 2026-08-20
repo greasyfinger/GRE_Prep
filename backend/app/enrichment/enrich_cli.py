@@ -78,7 +78,13 @@ def _run(args: argparse.Namespace) -> int:
     session = factory()
     try:
         # Enrich in batches so an interruption leaves completed words committed.
-        total = enrich_all(session, sources, resume=args.resume, limit=args.limit)
+        total = enrich_all(
+            session,
+            sources,
+            resume=args.resume,
+            limit=args.limit,
+            batch_size=args.batch_size,
+        )
         session.commit()
 
         report = enrichment_coverage(session)

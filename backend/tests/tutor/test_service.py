@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import time
 
+from app.catalog.models import CatalogImport, Definition, Source, Word
 from app.tutor.model import ModelMessage, ModelTurn
 from app.tutor.schemas import TutorAction
 from app.tutor.service import TutorService
@@ -116,6 +118,93 @@ def test_identical_request_is_cached(seeded: Session, word_id: int) -> None:
     # again (only one generate call happened).
     assert second.response == first.response
     assert len(model.calls) == 1
+
+
+def test_cache_key_distinguishes_words_with_identical_sources(seeded: Session) -> None:
+    # Regression: two DIFFERENT words that happen to share identical enrichment
+    # content hashes must not collide in the tutor cache. Before the fix the key
+    # was built from source hashes only, so word B would be served word A's
+    # generated artifact.
+    src = Source(name="collide-src", kind="catalog", license="x", license_url="u")
+    seeded.add(src)
+    seeded.flush()
+    imp = CatalogImport(
+        source_id=src.id,
+        source_version="v",
+        content_hash="collide-import",
+        normalizer_version="n",
+        retrieved_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
+    )
+    seeded.add(imp)
+    seeded.flush()
+    ids: dict[str, int] = {}
+    for slug, surface in [("collide-a", "collidea"), ("collide-b", "collideb")]:
+        w = Word(
+            source_id=src.id,
+            import_id=imp.id,
+            slug=slug,
+            word=surface,
+            normalized=surface,
+            group_number=1,
+        )
+        seeded.add(w)
+        seeded.flush()
+        # Identical definition content hash on both words (the collision trigger).
+        seeded.add(
+            Definition(
+                word_id=w.id,
+                position=0,
+                part_of_speech="noun",
+                definition="identical text",
+                synonyms=None,
+                source_name="s",
+                source_version="v",
+                canonical_url="c",
+                license="l",
+                license_url="u",
+                retrieved_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
+                source_revision=None,
+                content_hash="SHARED_DEF_HASH",
+                normalizer_version="n",
+            )
+        )
+        ids[slug] = w.id
+    seeded.commit()
+
+    model = FakeModel(
+        [final('{"explanation": "answer for A"}'), final('{"explanation": "answer for B"}')]
+    )
+    svc = _service(seeded, model)
+    a = svc.generate(word_id=ids["collide-a"], action=TutorAction.explain)
+    b = svc.generate(word_id=ids["collide-b"], action=TutorAction.explain)
+
+    assert a.available and b.available
+    assert b.cached is False, "word B must not be served word A's cached artifact"
+    assert a.response is not None and b.response is not None
+    assert a.response["explanation"] == "answer for A"
+    assert b.response["explanation"] == "answer for B"
+    assert len(model.calls) == 2  # both words consulted the model
+
+
+def test_timeout_returns_within_wall_clock(seeded: Session, word_id: int) -> None:
+    # Regression: a hung model must not block generate() past the timeout. The
+    # ThreadPoolExecutor context manager's shutdown(wait=True) previously made
+    # generate() block for the model's full duration despite the timeout firing.
+    class HangingModel:
+        def generate(self, messages: list[ModelMessage]) -> ModelTurn:
+            time.sleep(3.0)
+            return final('{"explanation": "too late"}')
+
+    started = time.perf_counter()
+    result = _service(seeded, HangingModel(), timeout_seconds=0.2).generate(
+        word_id=word_id, action=TutorAction.explain
+    )
+    elapsed = time.perf_counter() - started
+
+    assert result.available is False
+    assert "timed out" in (result.error or "").lower()
+    # generate() must return shortly after the timeout, NOT after ~3s.
+    assert elapsed < 1.5, f"generate() blocked for {elapsed:.2f}s past the 0.2s timeout"
 
 
 def test_quiz_action_produces_valid_quiz(seeded: Session, word_id: int) -> None:

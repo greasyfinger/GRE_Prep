@@ -97,7 +97,7 @@ class TutorService:
         except LookupError:
             return TutorResult(action=action, available=False, error="Word not found.")
 
-        cache_key = self._cache_key(context.source_hashes, action, instruction)
+        cache_key = self._cache_key(context.word_id, context.source_hashes, action, instruction)
         cached = self._cache.get(cache_key)
         if cached is not None:
             return TutorResult(
@@ -138,9 +138,22 @@ class TutorService:
     def _run_with_timeout(
         self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
     ) -> tuple[dict[str, Any] | None, int]:
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(self._run_and_validate, context, action, instruction, meta)
-            return future.result(timeout=self._timeout)
+        # NOTE: do not use ``with ThreadPoolExecutor(...)`` here. The context
+        # manager's __exit__ calls shutdown(wait=True), which blocks until the
+        # worker finishes even after ``future.result`` raised TimeoutError — so
+        # a hung model would still block ``generate`` for the model's full
+        # duration, defeating the wall-clock bound. Instead we shut the pool
+        # down with wait=False on timeout so the call returns promptly and the
+        # orphaned worker is abandoned (the daemon thread dies with the process).
+        pool = ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(self._run_and_validate, context, action, instruction, meta)
+        try:
+            result = future.result(timeout=self._timeout)
+        except FuturesTimeout:
+            pool.shutdown(wait=False)
+            raise
+        pool.shutdown(wait=True)
+        return result
 
     def _run_and_validate(
         self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
@@ -176,8 +189,11 @@ class TutorService:
         repair_turn = self._model.generate(repair_messages)
         return _try_validate(repair_turn.text, model_cls, meta), result.tool_calls_made
 
-    def _cache_key(self, source_hashes: list[str], action: TutorAction, instruction: str) -> str:
+    def _cache_key(
+        self, word_id: int, source_hashes: list[str], action: TutorAction, instruction: str
+    ) -> str:
         payload = {
+            "word_id": word_id,
             "action": action.value,
             "instruction": instruction,
             "sources": sorted(source_hashes),

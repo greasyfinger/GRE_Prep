@@ -1,9 +1,10 @@
 # MLX tutor benchmark results (P4-006)
 
-A **real** MLX benchmark was executed on Apple silicon (arm64 macOS, 48 GB RAM)
-using the committed harness and evaluation set. This is genuine inference
-output, not fabricated. Full per-run JSON is written to (git-ignored)
-`artifacts/P4-006/benchmarks/`.
+A **real** MLX benchmark was executed on Apple silicon (arm64 macOS) using the
+committed harness and evaluation set. This is genuine inference output, not
+fabricated. Full per-run JSON is written to (git-ignored)
+`artifacts/P4-006/benchmarks/`; the metrics in this file are transcribed
+verbatim from that report.
 
 ## Run
 
@@ -14,28 +15,39 @@ output, not fabricated. Full per-run JSON is written to (git-ignored)
 
 ## Candidate: `mlx-community/Qwen2.5-7B-Instruct-4bit`
 
-- Model revision (HF sha): `c26a38f6a37d0a51b4e9a1eb3026530fa35d9fed`
+- Model revision (HF sha): not captured by this run — the benchmark CLI records
+  whatever `--revision` the driver passes, and `scripts/benchmark-mlx.sh` passes
+  the literal `served` (the mlx_lm server does not expose the resolved sha over
+  the OpenAI-compatible API). The committed report therefore has
+  `model_revision: "served"`; pin the exact sha in a follow-up if a model is
+  ever selected.
 - Quantization: 4-bit
-- Weights on disk: ~4.0 GB (approx. peak resident during inference; the host has
-  48 GB, so headroom is ample).
+- Weights on disk: ~4.0 GB. This run did not instrument peak resident memory;
+  the harness reports latency/throughput only.
+
+Numbers below are transcribed from the committed run report
+`artifacts/P4-006/benchmarks/mlx-community_Qwen2.5-7B-Instruct-4bit.json`
+(git-ignored evidence dir; regenerate with `./scripts/benchmark-mlx.sh`).
 
 | Metric | Result | Threshold | Pass |
 | --- | --- | --- | --- |
-| schema_accuracy | **1.00** | ≥ 0.90 | ✅ |
+| schema_accuracy | 0.875 | ≥ 0.90 | ❌ |
 | factual_score | 0.75 | ≥ 0.85 | ❌ |
 | tool_selection_accuracy | 0.125 | ≥ 0.50 | ❌ |
-| avg_latency_ms | ~2410 | ≤ 20000 | ✅ |
-| throughput | ~25 cases/min | — | — |
+| avg_latency_ms | ~2627 | ≤ 20000 | ✅ |
+| throughput | ~23 cases/min | — | — |
 
-**Decision: NOT PINNED.** Qwen2.5-7B-Instruct-4bit produces perfectly
-schema-valid structured output at low latency, but fails two thresholds:
+**Decision: NOT PINNED.** Qwen2.5-7B-Instruct-4bit is fast and mostly
+schema-valid, but fails three thresholds:
 
-1. **Factual (0.75):** it fabricated a plausible-sounding etymology for
+1. **Schema (0.875):** one of eight cases (`examples-cogent`) failed to produce
+   a valid structured response even after the single repair turn, so it did not
+   clear the ≥ 0.90 bar.
+2. **Factual (0.75):** it fabricated a plausible-sounding etymology for
    `candor` (which has no verified etymology in our sources) instead of saying
    "no verified etymology available" — the exact failure mode the rubric exists
-   to catch. It even hedged ("this etymology is not sourced") while still
-   asserting one, which is still unacceptable for a factual field.
-2. **Tool selection (0.125):** the model calls a lookup tool on almost every
+   to catch.
+3. **Tool selection (0.125):** the model calls a lookup tool on almost every
    request, including `explain`/`examples`/`quiz` where no sourced lookup is
    needed. The bounded graph safely caps this at two calls, but the eagerness
    depresses tool-selection precision.
@@ -43,9 +55,9 @@ schema-valid structured output at low latency, but fails two thresholds:
 ## Interpretation & next steps
 
 The harness, adapter, and safety envelope are validated end-to-end against a
-real model. The 4-bit 7B candidate is close (schema + latency are excellent) but
-not yet trustworthy on the "refuse to invent facts" axis. Options for a future
-pinning task (out of scope for P4-006's harness deliverable):
+real model. The 4-bit 7B candidate is close on latency but not yet trustworthy
+on schema reliability (0.875) or the "refuse to invent facts" axis. Options for
+a future pinning task (out of scope for P4-006's harness deliverable):
 
 - Evaluate the larger `Qwen2.5-14B-Instruct-4bit` and `Ministral-8B` candidates
   (already listed in `scripts/benchmark-mlx.sh`).

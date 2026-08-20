@@ -180,12 +180,18 @@ def enrich_all(
     *,
     resume: bool = False,
     limit: int | None = None,
+    batch_size: int | None = None,
 ) -> EnrichmentResult:
     """Enrich active catalog words from the normalized sources.
 
     The caller owns the transaction; committing between words (or after the
     call) is what makes the operation resumable. Within this function, each
     word's rows are rebuilt atomically before moving on.
+
+    When ``batch_size`` is set, the session is committed after every
+    ``batch_size`` words actually enriched, so an interruption mid-run leaves
+    the completed words persisted (that is what makes ``--resume`` meaningful).
+    A final commit is still the caller's responsibility.
     """
     result = EnrichmentResult()
 
@@ -242,6 +248,10 @@ def enrich_all(
             result.words_changed += 1
         result.words_enriched += 1
         processed += 1
+
+        # Persist finished words in batches so an interruption is recoverable.
+        if batch_size is not None and batch_size > 0 and processed % batch_size == 0:
+            session.commit()
 
     return result
 

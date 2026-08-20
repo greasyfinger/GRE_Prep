@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { TutorPanel } from './TutorPanel';
@@ -72,8 +72,12 @@ describe('TutorPanel', () => {
       name: /Source: English Wiktionary \(Kaikki\) \(CC-BY-SA-4.0\)/,
     });
     expect(link).toHaveAttribute('href', 'https://en.wiktionary.org/wiki/abate');
-    // Focusable by keyboard.
-    link.focus();
+    // Focusable by keyboard. Wrap the imperative focus in act(): Spectrum's Link
+    // updates focus-visible state on focus, and that update happens outside
+    // React's event loop here, so without act() React warns it was not wrapped.
+    act(() => {
+      link.focus();
+    });
     expect(link).toHaveFocus();
   });
 

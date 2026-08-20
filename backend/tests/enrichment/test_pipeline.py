@@ -101,6 +101,25 @@ def test_resume_after_interruption_completes_remaining(seeded: Session) -> None:
     assert len({e.content_hash for e in etys}) == len(etys)  # no duplicates
 
 
+def test_batch_size_commits_completed_words_mid_run(seeded: Session) -> None:
+    # Regression: --batch-size promised resumability by committing finished
+    # words mid-run. Before the fix, enrich_all ignored batch_size entirely and
+    # only the caller's final commit persisted anything, so an interruption lost
+    # all progress. With batch_size set, an emulated crash (rollback without a
+    # final commit) after the first batch must leave that batch persisted.
+    result = enrich_all(seeded, _sources(), batch_size=1)
+    # Emulate an interruption: the caller's final commit never runs; instead the
+    # session is rolled back. Words committed by the batch boundary must survive.
+    seeded.rollback()
+
+    persisted = seeded.scalar(select(func.count(func.distinct(Etymology.word_id))))
+    assert result.words_enriched >= 2
+    # At least the batches that committed before the (emulated) crash survive.
+    assert persisted is not None and persisted >= 1, (
+        "batch commits should persist finished words before a final commit"
+    )
+
+
 def test_enrichment_never_touches_learner_state(seeded: Session) -> None:
     # Give a word learner state + a note.
     word = seeded.scalars(select(Word).where(Word.slug == "abate")).one()
