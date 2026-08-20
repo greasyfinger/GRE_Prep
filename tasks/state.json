@@ -56,13 +56,20 @@
       "status": "completed"
     },
     "P1-004": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:14:13.067867+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:14:13.005716+00:00",
+          "text": "docker compose config -> exit 0 (valid). ./scripts/smoke-compose.sh -> all checks passed: both images built; backend + frontend became healthy; backend /api/v1/health direct {status:ok}; version through frontend nginx proxy at :8080/api/v1/version {environment:production}; wrote marker into /data/gre_prep.db, force-recreated backend container, read same marker back (PASS persistence across recreation); clean down -v teardown, no leftover containers/volumes. Evidence: artifacts/P1-004/commands.txt. README has verified up/down commands."
+        }
+      ],
       "started_at": "2026-08-20T00:11:08.802497+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P1-005": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:14:17.312942+00:00",
+      "status": "in_progress"
     },
     "P2-001": {
       "notes": [],
@@ -161,6 +168,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:11:08.802623+00:00",
+  "updated_at": "2026-08-20T00:14:17.313073+00:00",
   "version": 1
 }
