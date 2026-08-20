@@ -199,8 +199,15 @@
       "status": "completed"
     },
     "P4-002": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T01:23:05.810933+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T01:23:05.751297+00:00",
+          "text": "cd backend && pytest tests/enrichment/test_oewn.py -q -> 9 passed. Full suite 90 passed (was 81, +9). Gates: ruff check app/enrichment tests/enrichment -> All checks passed; ruff format --check . -> 65 files clean; mypy app -> Success 37 files (strict). Acceptance: (1) dataset version + BOTH attributions retained: result.dataset_version='2025', license=CC-BY-4.0+url, princeton_notice (Princeton WordNet copyright) AND attribution (OEWN label+citation+CC BY 4.0); provenance on every relation (source_name/version/license/canonical en-word.net URL/retrieved_at/synset revision/sha256/normalizer). (2) sense/POS ambiguity preserved: 'quell' keeps 2 distinct verb senses w/ distinct synset ids+definitions; 'gregarious' 2 senses. (3) offline: OewnFileAdapter reads local fixtures/oewn.json, no network/wn package. Relations: synonyms from synset co-members (excl self), hypernyms resolved to target synset members, antonyms, similar->related. Deduped on (kind,target); deterministic hashes across runs. Missing lexicon block -> ValueError. Fixture is original OEWN-shaped data, no third-party dataset committed."
+        }
+      ],
+      "started_at": "2026-08-20T01:19:44.761431+00:00",
+      "status": "completed"
     },
     "P4-003": {
       "notes": [],
@@ -251,6 +258,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T01:19:25.994247+00:00",
+  "updated_at": "2026-08-20T01:23:05.811062+00:00",
   "version": 1
 }

@@ -19,6 +19,7 @@ never committed. The enrichment fixtures below are original prose written in the
 | `vocabulary.duplicate.json` | Reuses one `slug` (`abate`) across two records. Exercises the importer's duplicate-slug rejection path. |
 | `vocabulary.malformed.json` | Multiple contract violations: blank word, empty definitions, `group: 0`, a bad pronunciation URL, and an unknown part of speech (`gerund`). Exercises importer failure handling. |
 | `wiktionary.jsonl` | Kaikki/Wiktextract-shaped JSONL: one word/POS/language entry per line. Covers multiple English etymologies for one word (`abate` verb + legal noun), a non-English row to be filtered out, a source-declared `form_of` lemma (`abated`→`abate`), a word with pronunciation but no etymology (`candor`), and IPA + audio metadata. Original prose. Parsed by `backend/app/enrichment/wiktionary.py`. |
+| `oewn.json` | Open English WordNet JSON-release shape: `lexicon` metadata (version `2025`, CC BY 4.0), `entries` (lemma→senses), and `synsets` (definition, examples, members, relations). Covers multi-sense/POS ambiguity (`quell`, `gregarious`), synonyms (synset co-members), hypernyms, antonyms, and `similar`→`related` relations. Original prose. Parsed by `backend/app/enrichment/oewn.py`. |
 
 ## Contract
 

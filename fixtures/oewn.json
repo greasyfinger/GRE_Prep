@@ -1,0 +1,153 @@
+{
+  "lexicon": {
+    "id": "oewn",
+    "label": "Open English WordNet",
+    "version": "2025",
+    "language": "en",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "url": "https://en-word.net/",
+    "citation": "John P. McCrae et al. English WordNet 2025."
+  },
+  "entries": [
+    {"lemma": "abate", "pos": "v", "senses": [{"id": "oewn-abate-v-1", "synset": "oewn-00245457-v"}]},
+    {"lemma": "cogent", "pos": "a", "senses": [{"id": "oewn-cogent-a-1", "synset": "oewn-01337086-a"}]},
+    {"lemma": "candor", "pos": "n", "senses": [{"id": "oewn-candor-n-1", "synset": "oewn-04821084-n"}]},
+    {"lemma": "prudent", "pos": "a", "senses": [{"id": "oewn-prudent-a-1", "synset": "oewn-01930482-a"}]},
+    {"lemma": "gregarious", "pos": "a", "senses": [
+      {"id": "oewn-gregarious-a-1", "synset": "oewn-02593651-a"},
+      {"id": "oewn-gregarious-a-2", "synset": "oewn-00969854-a"}
+    ]},
+    {"lemma": "laconic", "pos": "a", "senses": [{"id": "oewn-laconic-a-1", "synset": "oewn-01013367-a"}]},
+    {"lemma": "quell", "pos": "v", "senses": [
+      {"id": "oewn-quell-v-1", "synset": "oewn-01097309-v"},
+      {"id": "oewn-quell-v-2", "synset": "oewn-02511551-v"}
+    ]}
+  ],
+  "synsets": [
+    {
+      "id": "oewn-00245457-v",
+      "pos": "v",
+      "definition": "become less in amount or intensity",
+      "examples": ["The storm abated", "The rain let up after a few hours"],
+      "members": ["abate", "let up", "die away", "slack off"],
+      "relations": [
+        {"relType": "hypernym", "target": "oewn-00146138-v"}
+      ]
+    },
+    {
+      "id": "oewn-00146138-v",
+      "pos": "v",
+      "definition": "decrease in size, extent, or range",
+      "examples": [],
+      "members": ["decrease", "diminish", "lessen", "fall"],
+      "relations": []
+    },
+    {
+      "id": "oewn-01337086-a",
+      "pos": "a",
+      "definition": "powerfully persuasive",
+      "examples": ["a cogent argument"],
+      "members": ["cogent", "telling", "weighty"],
+      "relations": []
+    },
+    {
+      "id": "oewn-04821084-n",
+      "pos": "n",
+      "definition": "the quality of being honest and straightforward",
+      "examples": ["he spoke with candor"],
+      "members": ["candor", "candour", "frankness", "directness"],
+      "relations": [
+        {"relType": "hypernym", "target": "oewn-04820258-n"}
+      ]
+    },
+    {
+      "id": "oewn-04820258-n",
+      "pos": "n",
+      "definition": "the quality of being honest",
+      "examples": [],
+      "members": ["honesty", "honestness"],
+      "relations": []
+    },
+    {
+      "id": "oewn-01930482-a",
+      "pos": "a",
+      "definition": "careful and sensible; marked by sound judgment",
+      "examples": ["a prudent manager"],
+      "members": ["prudent"],
+      "relations": [
+        {"relType": "antonym", "target": "oewn-imprudent-a-1"},
+        {"relType": "similar", "target": "oewn-01930999-a"}
+      ]
+    },
+    {
+      "id": "oewn-01930999-a",
+      "pos": "a",
+      "definition": "having or showing knowledge and good judgment",
+      "examples": [],
+      "members": ["wise", "sage"],
+      "relations": []
+    },
+    {
+      "id": "oewn-02593651-a",
+      "pos": "a",
+      "definition": "(of animals) tending to form a group with others of the same kind",
+      "examples": ["gregarious bird species"],
+      "members": ["gregarious"],
+      "relations": []
+    },
+    {
+      "id": "oewn-00969854-a",
+      "pos": "a",
+      "definition": "temperamentally seeking and enjoying the company of others",
+      "examples": ["a gregarious person who thrives at parties"],
+      "members": ["gregarious", "sociable", "outgoing"],
+      "relations": [
+        {"relType": "antonym", "target": "oewn-unsociable-a-1"}
+      ]
+    },
+    {
+      "id": "oewn-01013367-a",
+      "pos": "a",
+      "definition": "brief and to the point; effectively cut short",
+      "examples": ["a laconic reply"],
+      "members": ["laconic", "terse", "curt", "succinct"],
+      "relations": [
+        {"relType": "hypernym", "target": "oewn-01013990-a"}
+      ]
+    },
+    {
+      "id": "oewn-01013990-a",
+      "pos": "a",
+      "definition": "expressing much in few words",
+      "examples": [],
+      "members": ["concise"],
+      "relations": []
+    },
+    {
+      "id": "oewn-01097309-v",
+      "pos": "v",
+      "definition": "suppress or crush completely",
+      "examples": ["quell a rebellion"],
+      "members": ["quell", "quench", "squelch", "suppress"],
+      "relations": [
+        {"relType": "hypernym", "target": "oewn-01097500-v"}
+      ]
+    },
+    {
+      "id": "oewn-01097500-v",
+      "pos": "v",
+      "definition": "put down by force or authority",
+      "examples": [],
+      "members": ["suppress", "subdue", "quash"],
+      "relations": []
+    },
+    {
+      "id": "oewn-02511551-v",
+      "pos": "v",
+      "definition": "overcome or allay",
+      "examples": ["quell my hunger"],
+      "members": ["quell", "stay", "appease", "allay"],
+      "relations": []
+    }
+  ]
+}
