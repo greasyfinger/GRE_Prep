@@ -24,11 +24,21 @@ describe('AppShell', () => {
   });
 
   function mockVersionOk() {
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      new Response(
-        JSON.stringify({ name: 'gre-prep-backend', version: '0.1.0', environment: 'test' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+    // Return a fresh Response per call: a Response body can only be read once,
+    // and both BackendStatus and DashboardPage fetch on mount.
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(
+      (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes('/piles')
+          ? { not_done: 8, revision: 0, done: 0, overdue: 0, total: 8 }
+          : { name: 'gre-prep-backend', version: '0.1.0', environment: 'test' };
+        return Promise.resolve(
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      },
     );
   }
 
@@ -44,8 +54,10 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Learn' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review' })).toBeInTheDocument();
-    // Dashboard is the default route.
-    expect(screen.getByTestId('dashboard-page')).toBeInTheDocument();
+    // Dashboard is the default route (it mounts and begins loading its data).
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 2, name: /Dashboard/i })).toBeInTheDocument(),
+    );
   });
 
   it('shows backend-online status once version resolves', async () => {

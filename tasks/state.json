@@ -133,13 +133,20 @@
       "status": "completed"
     },
     "P2-006": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:38:33.362585+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:38:33.304301+00:00",
+          "text": "cd backend && pytest tests/api/test_study_flow.py -q -> 8 passed. ./scripts/check-openapi.sh -> in sync (regenerated contracts/openapi.json + frontend schema.d.ts). Endpoints: GET /catalog/words/{slug} (curated defs w/ source_name+license), GET /catalog/piles (counts), GET /catalog/piles/{pile} (paginated), GET /study/queue, POST /study/sessions (201), GET /study/reveal/{slug}, POST /study/reviews (idempotent). Acceptance: (1) complete learn->review workflow: queue new -> session -> reveal -> submit good -> not_done 8->7 -> advance frozen clock past due -> word due in queue -> re-review reps=2; incorrect review -> relearning. (2) duplicate idempotency_key -> created:false, same event id, reps unchanged. (3) problem+json: 404 unknown word, 422 rating out of range. Frozen clock via dependency_overrides. Full suite 73 passed. ruff/format/mypy(33 strict) clean."
+        }
+      ],
       "started_at": "2026-08-20T00:34:57.102441+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P3-001": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:38:46.909834+00:00",
+      "status": "in_progress"
     },
     "P3-002": {
       "notes": [],
@@ -210,6 +217,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:34:57.102566+00:00",
+  "updated_at": "2026-08-20T00:38:46.909959+00:00",
   "version": 1
 }

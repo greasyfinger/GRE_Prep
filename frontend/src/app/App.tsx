@@ -3,6 +3,7 @@ import { AppShell } from './AppShell';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { LearnPage } from '../features/learn/LearnPage';
 import { ReviewPage } from '../features/review/ReviewPage';
+import { PilePage } from '../features/piles/PilePage';
 import { EmptyState } from '../components/states';
 
 export function App() {
@@ -10,6 +11,7 @@ export function App() {
     <AppShell>
       <Routes>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/piles/:pile" element={<PilePage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route
