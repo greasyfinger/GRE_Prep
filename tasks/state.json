@@ -100,13 +100,20 @@
       "status": "completed"
     },
     "P2-003": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:26:20.402522+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:26:20.342075+00:00",
+          "text": "cd backend && pytest tests/learning/test_models.py tests/importer/test_preserves_progress.py -q -> 9 passed. Models: LearnerSettings, SchedulerState (unique word_id, serialized FSRS card + denormalized state/due/reps/lapses + algorithm/version), StudySession, ReviewEvent (append-only), Note. Acceptance verified: (1) append-only - multiple graded reviews accumulate as distinct rows, no update path; (2) idempotency - unique idempotency_key raises IntegrityError on duplicate (count stays 1); (3) reimport preserves learner state - identical AND reduced (deactivating) reimport keeps SchedulerState+ReviewEvent+Note intact; word deactivated not deleted. RESTRICT FK blocks hard-deleting a word with scheduler state. Migration 0003 no drift. Full suite 40 passed. ruff/format/mypy(24 strict) clean."
+        }
+      ],
       "started_at": "2026-08-20T00:23:42.594444+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P2-004": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:26:26.540669+00:00",
+      "status": "in_progress"
     },
     "P2-005": {
       "notes": [],
@@ -189,6 +196,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:23:42.594568+00:00",
+  "updated_at": "2026-08-20T00:26:26.540798+00:00",
   "version": 1
 }
