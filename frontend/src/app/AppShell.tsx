@@ -94,6 +94,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Header>
       </View>
 
+      {/* box-sizing: border-box so horizontal padding stays inside the width
+          rather than adding to it (which caused ~32px of horizontal overflow
+          on a 390px mobile viewport). */}
       <View
         elementType="main"
         flex
@@ -102,6 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         maxWidth="size-6000"
         width="100%"
         marginX="auto"
+        UNSAFE_style={{ boxSizing: 'border-box' }}
       >
         {children}
       </View>

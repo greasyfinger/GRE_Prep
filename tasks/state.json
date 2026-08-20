@@ -309,8 +309,15 @@
       "status": "completed"
     },
     "P6-002": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T03:15:05.927862+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T03:15:05.863428+00:00",
+          "text": "test:a11y -> 22 passed; test:responsive -> 18 passed (both viewports). a11y: axe wcag2a/2aa no serious/critical on dashboard, pile, word-detail, learn(revealed), progress, review; core learn flow keyboard-completable (Enter reveal + number-key rating); primary nav links keyboard-focusable; backend status announced via role=status; review result feedback announced; core flow operable + axe-clean at 200% zoom (document zoom=2). responsive: no horizontal overflow (<=2px) on dashboard/progress/learn/pile at 390x844 and 1440x900. FIXED a real 32px mobile horizontal overflow: main content View needed box-sizing:border-box so paddingX stayed inside width. Screenshots under artifacts/P6-002. Frontend unit 64 passed; lint clean."
+        }
+      ],
+      "started_at": "2026-08-20T03:11:01.948517+00:00",
+      "status": "completed"
     },
     "P6-003": {
       "notes": [],
@@ -321,6 +328,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T03:10:44.901991+00:00",
+  "updated_at": "2026-08-20T03:15:05.927984+00:00",
   "version": 1
 }
