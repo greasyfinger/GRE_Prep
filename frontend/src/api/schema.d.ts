@@ -191,6 +191,26 @@ export interface components {
             /** Synonyms */
             synonyms?: string[];
         };
+        /**
+         * EtymologyOut
+         * @description A sourced etymology with full attribution (CC BY-SA from Wiktionary).
+         */
+        EtymologyOut: {
+            /** Canonical Url */
+            canonical_url: string;
+            /** Lemma */
+            lemma?: string | null;
+            /** License */
+            license: string;
+            /** License Url */
+            license_url: string;
+            /** Part Of Speech */
+            part_of_speech?: string | null;
+            /** Source Name */
+            source_name: string;
+            /** Text */
+            text: string;
+        };
         /** ExampleOut */
         ExampleOut: {
             /** License */
@@ -236,6 +256,19 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PronunciationOut */
+        PronunciationOut: {
+            /** Audio Url */
+            audio_url?: string | null;
+            /** Ipa */
+            ipa?: string | null;
+            /** License */
+            license: string;
+            /** License Url */
+            license_url: string;
+            /** Source Name */
+            source_name: string;
+        };
         /** QueueItemOut */
         QueueItemOut: {
             /** Due */
@@ -268,6 +301,26 @@ export interface components {
             database: string;
             /** Status */
             status: string;
+        };
+        /**
+         * RelationOut
+         * @description A sourced lexical relation with attribution (CC BY from OEWN).
+         */
+        RelationOut: {
+            /** Canonical Url */
+            canonical_url: string;
+            /** Kind */
+            kind: string;
+            /** License */
+            license: string;
+            /** License Url */
+            license_url: string;
+            /** Source Name */
+            source_name: string;
+            /** Target Lemma */
+            target_lemma: string;
+            /** Target Slug */
+            target_slug?: string | null;
         };
         /**
          * RevealOut
@@ -377,6 +430,8 @@ export interface components {
         WordDetail: {
             /** Definitions */
             definitions?: components["schemas"]["DefinitionOut"][];
+            /** Etymologies */
+            etymologies?: components["schemas"]["EtymologyOut"][];
             /** Examples */
             examples?: components["schemas"]["ExampleOut"][];
             /** Group Number */
@@ -389,6 +444,10 @@ export interface components {
             normalized: string;
             /** Pronunciation Url */
             pronunciation_url?: string | null;
+            /** Pronunciations */
+            pronunciations?: components["schemas"]["PronunciationOut"][];
+            /** Relations */
+            relations?: components["schemas"]["RelationOut"][];
             /** Slug */
             slug: string;
             /** Word */

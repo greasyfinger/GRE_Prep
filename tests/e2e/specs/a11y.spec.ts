@@ -37,6 +37,14 @@ test('pile listing has no serious axe violations', async ({ page }) => {
   await assertNoSeriousViolations(page);
 });
 
+test('word detail (with sourced attribution) has no serious axe violations', async ({ page }) => {
+  await page.goto('/words/abate');
+  await waitForBackendOnline(page);
+  await expect(page.getByTestId('word-detail-page')).toBeVisible();
+  await expect(page.getByTestId('etymology-section')).toBeVisible();
+  await assertNoSeriousViolations(page);
+});
+
 test('learn page (revealed) has no serious axe violations', async ({ page }) => {
   await page.goto('/learn');
   await waitForBackendOnline(page);

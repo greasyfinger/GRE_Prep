@@ -36,6 +36,62 @@
         "title": "DefinitionOut",
         "type": "object"
       },
+      "EtymologyOut": {
+        "description": "A sourced etymology with full attribution (CC BY-SA from Wiktionary).",
+        "properties": {
+          "canonical_url": {
+            "title": "Canonical Url",
+            "type": "string"
+          },
+          "lemma": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lemma"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "license_url": {
+            "title": "License Url",
+            "type": "string"
+          },
+          "part_of_speech": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Of Speech"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "source_name",
+          "license",
+          "license_url",
+          "canonical_url"
+        ],
+        "title": "EtymologyOut",
+        "type": "object"
+      },
       "ExampleOut": {
         "properties": {
           "license": {
@@ -152,6 +208,51 @@
         "title": "PileListOut",
         "type": "object"
       },
+      "PronunciationOut": {
+        "properties": {
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url"
+          },
+          "ipa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ipa"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "license_url": {
+            "title": "License Url",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_name",
+          "license",
+          "license_url"
+        ],
+        "title": "PronunciationOut",
+        "type": "object"
+      },
       "QueueItemOut": {
         "properties": {
           "due": {
@@ -239,6 +340,56 @@
           "database"
         ],
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "RelationOut": {
+        "description": "A sourced lexical relation with attribution (CC BY from OEWN).",
+        "properties": {
+          "canonical_url": {
+            "title": "Canonical Url",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "license_url": {
+            "title": "License Url",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "target_lemma": {
+            "title": "Target Lemma",
+            "type": "string"
+          },
+          "target_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Slug"
+          }
+        },
+        "required": [
+          "kind",
+          "target_lemma",
+          "source_name",
+          "license",
+          "license_url",
+          "canonical_url"
+        ],
+        "title": "RelationOut",
         "type": "object"
       },
       "RevealOut": {
@@ -539,6 +690,13 @@
             "title": "Definitions",
             "type": "array"
           },
+          "etymologies": {
+            "items": {
+              "$ref": "#/components/schemas/EtymologyOut"
+            },
+            "title": "Etymologies",
+            "type": "array"
+          },
           "examples": {
             "items": {
               "$ref": "#/components/schemas/ExampleOut"
@@ -572,6 +730,20 @@
               }
             ],
             "title": "Pronunciation Url"
+          },
+          "pronunciations": {
+            "items": {
+              "$ref": "#/components/schemas/PronunciationOut"
+            },
+            "title": "Pronunciations",
+            "type": "array"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationOut"
+            },
+            "title": "Relations",
+            "type": "array"
           },
           "slug": {
             "title": "Slug",

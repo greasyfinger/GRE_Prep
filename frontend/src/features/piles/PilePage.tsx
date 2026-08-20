@@ -5,6 +5,7 @@ import {
   Content,
   Heading,
   IllustratedMessage,
+  Link,
   Row,
   TableBody,
   TableHeader,
@@ -84,7 +85,11 @@ function PileContent({ pile }: { pile: PileName }) {
           <TableBody>
             {data.items.map((w) => (
               <Row key={w.id}>
-                <Cell>{w.word}</Cell>
+                <Cell>
+                  <Link>
+                    <a href={`/words/${w.slug}`}>{w.word}</a>
+                  </Link>
+                </Cell>
                 <Cell>{w.group_number}</Cell>
               </Row>
             ))}

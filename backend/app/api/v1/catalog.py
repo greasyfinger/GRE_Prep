@@ -12,9 +12,12 @@ from app.api.deps import get_clock
 from app.api.errors import ProblemException
 from app.api.v1.schemas import (
     DefinitionOut,
+    EtymologyOut,
     ExampleOut,
     PileCountsOut,
     PileListOut,
+    PronunciationOut,
+    RelationOut,
     WordDetail,
     WordSummary,
 )
@@ -40,6 +43,39 @@ def _word_detail(word: Word) -> WordDetail:
     examples = [
         ExampleOut(text=e.text, source_name=e.source_name, license=e.license) for e in word.examples
     ]
+    etymologies = [
+        EtymologyOut(
+            lemma=e.lemma,
+            text=e.text,
+            source_name=e.source_name,
+            license=e.license,
+            license_url=e.license_url,
+            canonical_url=e.canonical_url,
+        )
+        for e in word.etymologies
+    ]
+    pronunciations = [
+        PronunciationOut(
+            ipa=p.ipa,
+            audio_url=p.audio_url,
+            source_name=p.source_name,
+            license=p.license,
+            license_url=p.license_url,
+        )
+        for p in word.pronunciations
+    ]
+    relations = [
+        RelationOut(
+            kind=r.kind,
+            target_lemma=r.target_lemma,
+            target_slug=r.target_word.slug if r.target_word is not None else None,
+            source_name=r.source_name,
+            license=r.license,
+            license_url=r.license_url,
+            canonical_url=r.canonical_url,
+        )
+        for r in word.relations
+    ]
     return WordDetail(
         id=word.id,
         slug=word.slug,
@@ -50,6 +86,9 @@ def _word_detail(word: Word) -> WordDetail:
         pronunciation_url=word.pronunciation_url,
         definitions=definitions,
         examples=examples,
+        etymologies=etymologies,
+        pronunciations=pronunciations,
+        relations=relations,
     )
 
 

@@ -46,7 +46,7 @@ def _register_optional_commands(sub: argparse._SubParsersAction[argparse.Argumen
     They are discovered dynamically so this scaffold does not statically depend
     on modules that arrive later.
     """
-    for module_name in ("app.catalog.import_cli",):
+    for module_name in ("app.catalog.import_cli", "app.enrichment.enrich_cli"):
         try:
             module = importlib.import_module(module_name)
         except ImportError:

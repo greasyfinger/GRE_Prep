@@ -4,6 +4,7 @@ import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { LearnPage } from '../features/learn/LearnPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { PilePage } from '../features/piles/PilePage';
+import { WordDetailPage } from '../features/words/WordDetailPage';
 import { EmptyState } from '../components/states';
 
 export function App() {
@@ -12,6 +13,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/piles/:pile" element={<PilePage />} />
+        <Route path="/words/:slug" element={<WordDetailPage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route

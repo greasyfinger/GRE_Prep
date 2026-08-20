@@ -210,8 +210,15 @@
       "status": "completed"
     },
     "P4-003": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T01:40:22.237154+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T01:40:22.177915+00:00",
+          "text": "VALIDATION (both cmds): (1) cd backend && pytest tests/enrichment/test_pipeline.py -q -> 6 passed. (2) npm --prefix tests/e2e run test -- attribution.spec.ts -> 6 passed (3 journeys x desktop+mobile). Backend full suite 108 passed; mypy 39 files strict Success; ruff+format clean; migration tests 3 passed; check-openapi.sh in sync. Frontend 44 tests passed, lint+build clean. E2E core-journey 10 passed, a11y 10 passed (added word-detail attribution axe check - no serious/critical). Acceptance: (1) resume-safe: enrich_all commits per-word; --resume skips already-enriched cheaply; interrupted run (limit=1) then resume completes remainder w/o duplicate rows (test_resume_after_interruption_completes_remaining). (2) coverage+missing report: enrichment_coverage -> CoverageReport (total/with_etymology/relations/pronunciation + missing lists + %); CLI --report writes JSON (artifacts/P4-003/coverage/coverage.json: 7/8 etymology, candor missing, 8/8 relations). (3) accessible attribution on every displayed fact: SourceAttribution renders 'Sourced \u00b7 <name>' badge + keyboard-focusable license link + canonical source link; WordReveal shows etymology/pronunciation/relations sections, each attributed; e2e asserts CC-BY-SA-4.0 license link href on /words/abate. Added Pronunciation model + migration 0004 (no drift). Idempotent (content-hash skip), learner-safe (never touches scheduler/reviews/notes - test proves), active-words-only. New /words/:slug route + pile row links. COORDINATION: a concurrent reviewer stashed+committed fixes (2cc2556 idempotency/session-validation/attempt-key rotation) mid-task; verified their commit is intact on disk and my P4-003 work coexists without conflict - did not revert reviewer fixes."
+        }
+      ],
+      "started_at": "2026-08-20T01:23:20.644529+00:00",
+      "status": "completed"
     },
     "P4-004": {
       "notes": [],
@@ -258,6 +265,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T01:23:05.811062+00:00",
+  "updated_at": "2026-08-20T01:40:22.237272+00:00",
   "version": 1
 }

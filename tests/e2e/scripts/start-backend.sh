@@ -19,8 +19,14 @@ export GRE_CORS_ORIGINS="http://127.0.0.1:4173,http://localhost:4173"
 
 PY="$ROOT/backend/.venv/bin/python"
 
-# Migrate and seed the deterministic fixture.
+# Migrate and seed the deterministic fixture, then enrich it (etymology,
+# pronunciation, and lexical relations from the pinned local snapshots) so
+# attribution is exercised end-to-end.
 "$ROOT/backend/.venv/bin/alembic" upgrade head
 "$PY" -m app.cli import-fixture "$ROOT/fixtures/vocabulary.json"
+"$PY" -m app.cli enrich \
+  --wiktionary "$ROOT/fixtures/wiktionary.jsonl" \
+  --oewn "$ROOT/fixtures/oewn.json" \
+  --source-version e2e-fixture-2026.01
 
 exec "$PY" -m uvicorn app.main:app --host 127.0.0.1 --port 8099

@@ -35,6 +35,45 @@ class ExampleOut(BaseModel):
     license: str
 
 
+class EtymologyOut(BaseModel):
+    """A sourced etymology with full attribution (CC BY-SA from Wiktionary)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    part_of_speech: str | None = None
+    lemma: str | None = None
+    text: str
+    # Attribution surfaced to the UI.
+    source_name: str
+    license: str
+    license_url: str
+    canonical_url: str
+
+
+class PronunciationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    ipa: str | None = None
+    audio_url: str | None = None
+    source_name: str
+    license: str
+    license_url: str
+
+
+class RelationOut(BaseModel):
+    """A sourced lexical relation with attribution (CC BY from OEWN)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    kind: str
+    target_lemma: str
+    target_slug: str | None = None
+    source_name: str
+    license: str
+    license_url: str
+    canonical_url: str
+
+
 class WordSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -50,6 +89,9 @@ class WordDetail(WordSummary):
     pronunciation_url: str | None = None
     definitions: list[DefinitionOut] = Field(default_factory=list)
     examples: list[ExampleOut] = Field(default_factory=list)
+    etymologies: list[EtymologyOut] = Field(default_factory=list)
+    pronunciations: list[PronunciationOut] = Field(default_factory=list)
+    relations: list[RelationOut] = Field(default_factory=list)
 
 
 class PileCountsOut(BaseModel):

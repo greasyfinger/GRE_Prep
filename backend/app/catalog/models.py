@@ -116,6 +116,9 @@ class Word(Base, TimestampMixin):
     etymologies: Mapped[list[Etymology]] = relationship(
         back_populates="word", cascade="all, delete-orphan"
     )
+    pronunciations: Mapped[list[Pronunciation]] = relationship(
+        back_populates="word", cascade="all, delete-orphan"
+    )
     relations: Mapped[list[LexicalRelation]] = relationship(
         back_populates="word",
         cascade="all, delete-orphan",
@@ -187,6 +190,34 @@ class Etymology(Base, ProvenanceMixin, TimestampMixin):
     word: Mapped[Word] = relationship(back_populates="etymologies")
 
 
+class Pronunciation(Base, ProvenanceMixin, TimestampMixin):
+    """A pronunciation (IPA and/or audio) for a word (populated by M2).
+
+    Distinct from ``Word.pronunciation_url`` (a catalog-provided audio link):
+    this carries sourced IPA + audio from enrichment with full provenance so it
+    can be attributed in the UI.
+    """
+
+    __tablename__ = "pronunciations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    word_id: Mapped[int] = mapped_column(
+        ForeignKey("words.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    import_id: Mapped[int | None] = mapped_column(
+        ForeignKey("catalog_imports.id", ondelete="SET NULL"), nullable=True
+    )
+    ipa: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    audio_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    tags: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON-encoded list
+
+    word: Mapped[Word] = relationship(back_populates="pronunciations")
+
+    __table_args__ = (
+        UniqueConstraint("word_id", "ipa", "audio_url", name="uq_pronunciation_unique"),
+    )
+
+
 class RelationKind(enum.StrEnum):
     synonym = "synonym"
     antonym = "antonym"
@@ -218,6 +249,7 @@ class LexicalRelation(Base, ProvenanceMixin, TimestampMixin):
     target_lemma: Mapped[str] = mapped_column(String(200), nullable=False)
 
     word: Mapped[Word] = relationship(back_populates="relations", foreign_keys=[word_id])
+    target_word: Mapped[Word | None] = relationship(foreign_keys=[target_word_id])
 
     __table_args__ = (
         UniqueConstraint("word_id", "kind", "target_lemma", name="uq_relation_unique"),
