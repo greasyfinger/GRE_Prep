@@ -35,6 +35,14 @@ persistence-across-recreation) with:
 Backend and frontend can also run directly; see `backend/README.md` and
 `frontend/README.md`.
 
+## Testing
+
+- Backend: `cd backend && .venv/bin/ruff check . && .venv/bin/mypy app && .venv/bin/pytest -q`
+- Frontend: `cd frontend && npm run lint && npm run test -- --run && npm run build`
+- Contract drift: `./scripts/check-openapi.sh`
+- Browser (Playwright, desktop + mobile): `npm --prefix tests/e2e run test` and
+  `npm --prefix tests/e2e run test:a11y` (see `tests/e2e/README.md`).
+
 ## Start an agent run
 
 ```bash

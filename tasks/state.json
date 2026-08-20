@@ -177,9 +177,15 @@
       "status": "completed"
     },
     "P3-004": {
-      "notes": [],
+      "completed_at": "2026-08-20T01:05:50.950187+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T01:05:50.892484+00:00",
+          "text": "npm --prefix tests/e2e run test -> 18 passed (9 journeys x desktop 1440x900 + mobile 390x844): fresh dashboard (Not Done=8), learn+rate by keyboard (Not Done->7), due review correct (advance clock 1yr -> Good -> 'Correct'), incorrect->relearning (Easy graduate -> Again -> data-state=relearning), state persists across full reload. npm --prefix tests/e2e run test:a11y -> 8 passed: axe wcag2a+wcag2aa no serious/critical on dashboard/pile/learn-revealed + keyboard-completable learn flow (Enter reveal, number-key rate). Deterministic: fresh seeded SQLite via import-fixture + frozen server clock (GRE_ENABLE_TEST_CLOCK testsupport router, prod-excluded, not in OpenAPI) + reset-progress per test + reduced motion. Named screenshots + 27 traces archived under artifacts/P3-004/playwright/. Backend gates still green (34 mypy, 73 pytest); OpenAPI contract unchanged."
+        }
+      ],
       "started_at": "2026-08-20T00:49:33.442312+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P4-001": {
       "notes": [],
@@ -238,6 +244,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:49:33.442433+00:00",
+  "updated_at": "2026-08-20T01:06:52.688968+00:00",
   "version": 1
 }
