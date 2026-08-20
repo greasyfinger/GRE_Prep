@@ -1,0 +1,109 @@
+/**
+ * Responsive application shell: a header with the app title, a live backend
+ * status indicator, and primary navigation. Navigation adapts between a
+ * horizontal bar (desktop) and a compact wrap (mobile) using Spectrum's
+ * responsive style props.
+ */
+import { type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Flex,
+  Header,
+  Heading,
+  StatusLight,
+  View,
+} from '@adobe/react-spectrum';
+import { NavLink } from 'react-router-dom';
+import { fetchVersion } from '../api/system';
+
+const NAV_ITEMS: { to: string; label: string }[] = [
+  { to: '/', label: 'Dashboard' },
+  { to: '/learn', label: 'Learn' },
+  { to: '/review', label: 'Review' },
+];
+
+function BackendStatus() {
+  const { isPending, isError } = useQuery({
+    queryKey: ['version'],
+    queryFn: ({ signal }) => fetchVersion(signal),
+  });
+
+  const variant = isError ? 'negative' : isPending ? 'neutral' : 'positive';
+  const label = isError ? 'Backend offline' : isPending ? 'Connecting…' : 'Backend online';
+
+  return (
+    <StatusLight variant={variant} role="status" aria-label={label}>
+      {label}
+    </StatusLight>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <Flex direction="column" minHeight="100vh">
+      <View
+        elementType="header"
+        backgroundColor="gray-50"
+        borderBottomWidth="thin"
+        borderBottomColor="gray-300"
+        paddingX={{ base: 'size-200', M: 'size-400' }}
+        paddingY="size-200"
+      >
+        <Header>
+          <Flex
+            direction={{ base: 'column', M: 'row' }}
+            alignItems={{ base: 'start', M: 'center' }}
+            justifyContent="space-between"
+            gap="size-200"
+          >
+            <Heading level={1} margin={0} UNSAFE_style={{ fontSize: '1.25rem' }}>
+              GRE Vocabulary Tutor
+            </Heading>
+            <Flex alignItems="center" gap="size-300" wrap>
+              <nav aria-label="Primary">
+                <ul
+                  style={{
+                    listStyle: 'none',
+                    padding: 0,
+                    margin: 0,
+                    display: 'flex',
+                    gap: 'var(--spectrum-global-dimension-size-300, 24px)',
+                  }}
+                >
+                  {NAV_ITEMS.map((item) => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        end={item.to === '/'}
+                        style={({ isActive }) => ({
+                          textDecoration: 'none',
+                          fontWeight: isActive ? 700 : 400,
+                          color: 'var(--spectrum-global-color-gray-800)',
+                        })}
+                      >
+                        {item.label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <BackendStatus />
+            </Flex>
+          </Flex>
+        </Header>
+      </View>
+
+      <View
+        elementType="main"
+        flex
+        paddingX={{ base: 'size-200', M: 'size-400' }}
+        paddingY="size-300"
+        maxWidth="size-6000"
+        width="100%"
+        marginX="auto"
+      >
+        {children}
+      </View>
+    </Flex>
+  );
+}

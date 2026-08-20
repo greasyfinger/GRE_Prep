@@ -23,13 +23,20 @@
       "status": "completed"
     },
     "P1-001": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:01:26.105094+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:01:26.044004+00:00",
+          "text": "cd backend && ruff check . -> All checks passed. ruff format --check . -> 21 files clean. mypy app -> Success: no issues found in 15 source files (strict). pytest -q -> 16 passed. Verified real server: uvicorn app.main:app returns health {status:ok}, ready {status:ready,database:ok}, version {name:gre-prep-backend,version:0.1.0,environment:test}. Invalid config (GRE_PORT=999999) exits code 2 with actionable message naming GRE_PORT. Documented start command in backend/README.md (gre-backend serve)."
+        }
+      ],
       "started_at": "2026-08-19T23:57:18.629147+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P1-002": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:01:38.746178+00:00",
+      "status": "in_progress"
     },
     "P1-003": {
       "notes": [],
@@ -140,6 +147,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-19T23:57:18.629276+00:00",
+  "updated_at": "2026-08-20T00:01:38.746299+00:00",
   "version": 1
 }

@@ -1,0 +1,22 @@
+import { Route, Routes } from 'react-router-dom';
+import { AppShell } from './AppShell';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { LearnPage } from '../features/learn/LearnPage';
+import { ReviewPage } from '../features/review/ReviewPage';
+import { EmptyState } from '../components/states';
+
+export function App() {
+  return (
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/learn" element={<LearnPage />} />
+        <Route path="/review" element={<ReviewPage />} />
+        <Route
+          path="*"
+          element={<EmptyState title="Page not found" description="That page does not exist." />}
+        />
+      </Routes>
+    </AppShell>
+  );
+}
