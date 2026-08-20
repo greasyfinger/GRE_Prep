@@ -56,6 +56,7 @@ class TutorResult:
     cached: bool = False
     response: dict[str, Any] | None = None  # validated model_dump of the schema
     error: str | None = None
+    tool_calls_made: int = 0  # how many allowlisted tool calls the graph ran
 
 
 @dataclass
@@ -113,7 +114,7 @@ class TutorService:
         )
 
         try:
-            validated = self._run_with_timeout(context, action, instruction, meta)
+            validated, tool_calls = self._run_with_timeout(context, action, instruction, meta)
         except FuturesTimeout:
             return TutorResult(
                 action=action, available=False, error="Tutor timed out; try again later."
@@ -126,49 +127,54 @@ class TutorService:
                 action=action,
                 available=False,
                 error="Tutor could not produce a valid response.",
+                tool_calls_made=tool_calls,
             )
 
         self._cache[cache_key] = _CacheEntry(result=validated)
-        return TutorResult(action=action, available=True, response=validated)
+        return TutorResult(
+            action=action, available=True, response=validated, tool_calls_made=tool_calls
+        )
 
     def _run_with_timeout(
         self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
-    ) -> dict[str, Any] | None:
+    ) -> tuple[dict[str, Any] | None, int]:
         with ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(self._run_and_validate, context, action, instruction, meta)
             return future.result(timeout=self._timeout)
 
     def _run_and_validate(
         self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
-    ) -> dict[str, Any] | None:
+    ) -> tuple[dict[str, Any] | None, int]:
         assert self._model is not None
+        model_cls = tutor_response_model(action)
         result = run_tutor_graph(
             session=self._session,
             model=self._model,
             context=context,
             action=action.value,
             instruction=instruction or _default_instruction(action),
+            answer_hint=_answer_hint(model_cls),
         )
-        model_cls = tutor_response_model(action)
 
         validated = _try_validate(result.final_text, model_cls, meta)
         if validated is not None:
-            return validated
+            return validated, result.tool_calls_made
 
-        # One repair attempt: re-run with an explicit validation complaint.
+        # One repair attempt: re-run with an explicit validation complaint plus
+        # the concrete required-field hint.
         repair_messages = [
             *result.messages,
             ModelMessage(
                 role="user",
                 content=(
                     "Your previous output was not valid JSON for the required "
-                    "schema. Reply with ONLY a JSON object with the required "
-                    "fields and no prose."
+                    "schema. Reply with ONLY a JSON object and no prose. "
+                    f"{_answer_hint(model_cls)}"
                 ),
             ),
         ]
         repair_turn = self._model.generate(repair_messages)
-        return _try_validate(repair_turn.text, model_cls, meta)
+        return _try_validate(repair_turn.text, model_cls, meta), result.tool_calls_made
 
     def _cache_key(self, source_hashes: list[str], action: TutorAction, instruction: str) -> str:
         payload = {
@@ -223,6 +229,20 @@ def _extract_json(text: str) -> dict[str, Any] | None:
     except json.JSONDecodeError:
         return None
     return parsed if isinstance(parsed, dict) else None
+
+
+def _answer_hint(model_cls: type[BaseModel]) -> str:
+    """A concrete hint describing the required JSON fields for a response model.
+
+    Small models emit schema-shaped output far more reliably when shown the
+    exact field names. ``meta``/``content_type`` are stamped by the server, so
+    they are excluded from the hint.
+    """
+    schema = model_cls.model_json_schema()
+    props = schema.get("properties", {})
+    fields = [name for name in props if name not in ("meta", "content_type", "citations")]
+    example = ", ".join(f'"{f}": ...' for f in fields)
+    return f"The JSON must have exactly these fields: {{{example}}}."
 
 
 def _default_instruction(action: TutorAction) -> str:

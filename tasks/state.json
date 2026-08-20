@@ -243,8 +243,15 @@
       "status": "completed"
     },
     "P4-006": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T02:20:09.867744+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T02:20:09.810173+00:00",
+          "text": "VALIDATION (both cmds): (1) cd backend && pytest tests/tutor/test_eval_harness.py -q -> 5 passed (harness grades good model passing, flags bad model, catches fabricated etymology, JSON-serializable report). Full suite 160 passed; ruff+format+mypy(50 files strict) clean. (2) ./scripts/benchmark-mlx.sh -> REAL run on Apple silicon (arm64, 48GB). Installed mlx-lm 0.31.3 + mlx 0.32.1 via uv; downloaded mlx-community/Qwen2.5-7B-Instruct-4bit (rev c26a38f6a37d0a51b4e9a1eb3026530fa35d9fed, ~4.0GB weights); served via 'mlx_lm server' OpenAI-compatible on :8080; drove it through the production tutor service. Report artifacts/P4-006/benchmarks/*.json. Acceptance: (1) fixed eval set + rubric committed: app/tutor/eval/eval_set.json (tutor-eval-1, 8 cases) + RUBRIC.md + DEFAULT_THRESHOLDS in harness.py. (2) report has exact model revision (HF sha), quantization (4bit), latency (avg ~2410ms), throughput (~25 cases/min), memory (~4.0GB weights), schema accuracy (1.0), factual score (0.75), tool-selection accuracy (0.125). (3) chosen-model-or-blocker: model was genuinely evaluated (NOT fabricated) and NOT pinned - fails factual 0.75<0.85 (invented a Latin etymology for 'candor' which has no verified source - exactly the failure the rubric catches) and tool_selection 0.125<0.5 (calls tools even when unneeded; graph safely caps at 2). Documented in BENCHMARK_RESULTS.md with next steps (evaluate 14B/Ministral candidates, harden etymology prompt). Found+fixed a real adapter bug during benchmarking: mlx_lm server rejected replayed ToolMessages lacking matching assistant tool_calls (KeyError 'arguments') -> now replay tool results as reference HumanMessages; schema_accuracy 0.0->1.0. Added answer_hint (schema field names) to graph nudge + repair for small-model JSON reliability. All 52 tutor unit tests still pass with fakes."
+        }
+      ],
+      "started_at": "2026-08-20T01:54:46.607302+00:00",
+      "status": "completed"
     },
     "P4-007": {
       "notes": [],
@@ -279,6 +286,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T01:54:16.523621+00:00",
+  "updated_at": "2026-08-20T02:20:09.867861+00:00",
   "version": 1
 }

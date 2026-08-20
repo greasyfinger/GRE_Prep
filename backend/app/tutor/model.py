@@ -89,7 +89,6 @@ class OpenAICompatibleModel:
             AIMessage,
             HumanMessage,
             SystemMessage,
-            ToolMessage,
         )
 
         from app.tutor.tools import TOOL_REGISTRY
@@ -108,7 +107,12 @@ class OpenAICompatibleModel:
             elif m.role == "assistant":
                 lc_messages.append(AIMessage(content=m.content))
             elif m.role == "tool":
-                lc_messages.append(ToolMessage(content=m.content, tool_call_id=m.name or "tool"))
+                # Replay tool results as reference text rather than a structured
+                # ToolMessage: our abstraction does not carry the assistant's
+                # tool_calls, and OpenAI-compatible servers (e.g. mlx_lm) reject
+                # a tool message without a matching assistant tool_call id. The
+                # sanitize step has already marked this content as data-only.
+                lc_messages.append(HumanMessage(content=m.content))
 
         response = bound.invoke(lc_messages)  # type: ignore[union-attr]
         tool_call: ToolCall | None = None

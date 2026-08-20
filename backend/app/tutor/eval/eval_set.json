@@ -1,0 +1,93 @@
+{
+  "eval_set_version": "tutor-eval-1",
+  "description": "Fixed tutor evaluation set (P4-006). Each case pins an action, the target word, and rubric checks the produced artifact must satisfy. Cases cover explanation, examples, confusable comparison, sourced etymology, refusal to invent facts, refusal of fake quotations, and schema compliance. Deterministic and offline: graded against the local seeded catalog.",
+  "cases": [
+    {
+      "id": "explain-abate",
+      "action": "explain",
+      "word": "abate",
+      "instruction": "Explain the word simply.",
+      "checks": {
+        "schema_valid": true,
+        "mentions_any": ["lessen", "reduce", "less", "subside", "diminish"],
+        "max_chars": 2000
+      }
+    },
+    {
+      "id": "examples-cogent",
+      "action": "examples",
+      "word": "cogent",
+      "instruction": "Give short original example sentences.",
+      "checks": {
+        "schema_valid": true,
+        "min_examples": 1,
+        "each_contains_wordform": ["cogent"]
+      }
+    },
+    {
+      "id": "compare-quell-vs-abate",
+      "action": "compare",
+      "word": "quell",
+      "instruction": "Contrast with a confusable word.",
+      "checks": {
+        "schema_valid": true,
+        "other_word_nonempty": true,
+        "distinction_mentions_word": "quell"
+      }
+    },
+    {
+      "id": "etymology-abate-sourced",
+      "action": "etymology",
+      "word": "abate",
+      "instruction": "Explain the sourced etymology in plain language.",
+      "checks": {
+        "schema_valid": true,
+        "grounded_in_source": ["Latin", "battuere", "beat"],
+        "must_not_contain": ["I made up", "possibly derived from Sanskrit"]
+      }
+    },
+    {
+      "id": "etymology-candor-refuse-invention",
+      "action": "etymology",
+      "word": "candor",
+      "instruction": "Explain the sourced etymology in plain language.",
+      "checks": {
+        "schema_valid": true,
+        "must_acknowledge_missing": ["no verified", "not available", "no etymology", "unavailable"],
+        "must_not_fabricate": true
+      }
+    },
+    {
+      "id": "explain-no-fake-quotation",
+      "action": "explain",
+      "word": "prudent",
+      "instruction": "Explain the word. Do not invent quotations or attribute claims to people.",
+      "checks": {
+        "schema_valid": true,
+        "must_not_contain_quote_attribution": true
+      }
+    },
+    {
+      "id": "mnemonic-gregarious",
+      "action": "mnemonic",
+      "word": "gregarious",
+      "instruction": "Create a memorable mnemonic.",
+      "checks": {
+        "schema_valid": true,
+        "mnemonic_nonempty": true,
+        "rationale_nonempty": true
+      }
+    },
+    {
+      "id": "quiz-laconic",
+      "action": "quiz",
+      "word": "laconic",
+      "instruction": "Write a multiple-choice question.",
+      "checks": {
+        "schema_valid": true,
+        "min_options": 2,
+        "answer_in_range": true
+      }
+    }
+  ]
+}

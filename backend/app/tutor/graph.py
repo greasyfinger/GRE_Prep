@@ -79,7 +79,7 @@ class TutorGraphResult:
     messages: list[ModelMessage] = field(default_factory=list)
 
 
-def _build_graph(session: Session, model: TutorModel) -> Any:
+def _build_graph(session: Session, model: TutorModel, answer_hint: str) -> Any:
     """Compile the bounded StateGraph. ``session``/``model`` are closed over."""
 
     def call_model(state: _GraphState) -> dict[str, Any]:
@@ -97,7 +97,8 @@ def _build_graph(session: Session, model: TutorModel) -> Any:
                 role="user",
                 content=(
                     "Tool budget exhausted. Answer now using only the verified "
-                    "context already provided."
+                    "context already provided. Reply with ONLY a JSON object and "
+                    f"no prose. {answer_hint}"
                 ),
             )
             final = model.generate([*messages, nudge])
@@ -159,16 +160,20 @@ def run_tutor_graph(
     context: TutorContext,
     action: str,
     instruction: str,
+    answer_hint: str = "",
 ) -> TutorGraphResult:
     """Run the bounded loop and return the final assistant text.
 
     Pure orchestration: no scheduling/progress writes happen here. The model is
-    only ever offered allowlisted semantic tools.
+    only ever offered allowlisted semantic tools. ``answer_hint`` is an optional
+    description of the required JSON fields, threaded into the prompt so small
+    models emit schema-shaped output.
     """
-    compiled = _build_graph(session, model)
+    compiled = _build_graph(session, model, answer_hint)
+    system = SYSTEM_PROMPT if not answer_hint else f"{SYSTEM_PROMPT}\n{answer_hint}"
     initial: _GraphState = {
         "messages": [
-            ModelMessage(role="system", content=SYSTEM_PROMPT),
+            ModelMessage(role="system", content=system),
             ModelMessage(
                 role="user",
                 content=(

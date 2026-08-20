@@ -55,6 +55,8 @@ ignore = ["B008"]  # FastAPI Depends() in defaults is idiomatic.
 # IPA phonetic strings legitimately contain characters ruff flags as ambiguous.
 "tests/enrichment/**" = ["B011", "RUF001"]
 "app/enrichment/**" = ["RUF001", "RUF002", "RUF003"]
+# The rubric grader reads clearest as guard clauses (key-present, then check).
+"app/tutor/eval/harness.py" = ["SIM102"]
 "alembic/**" = ["F401", "E402"]
 
 [tool.mypy]
