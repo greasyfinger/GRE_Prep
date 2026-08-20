@@ -221,8 +221,15 @@
       "status": "completed"
     },
     "P4-004": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T01:43:30.973757+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T01:43:30.906971+00:00",
+          "text": "cd backend && pytest tests/tutor/test_context.py tests/tutor/test_schemas.py -q -> 15 passed. Full suite 123 passed. Gates: ruff app/tutor tests/tutor -> All checks passed; ruff format clean; mypy app/tutor -> Success 3 files strict. Acceptance: (1) context excludes unrelated history/secrets: build_tutor_context assembles ONLY the target word's curated definitions + sourced etymology/relations; test adds a Note + asserts it (and substrings reps/lapses/due/idempotency/review/note) absent from serialized context; scoped to one word (other catalog words absent). (2) curated/sourced/generated distinguishable: TutorContext partitions definitions (curated) vs etymologies/relations (sourced) in separate fields, no generated-prose field; every schema response has fixed content_type=Literal['generated'] that rejects spoofing to 'curated'. (3) explicit prompt+schema versions: PROMPT_VERSION/SCHEMA_VERSION on context + GenerationMeta (model/revision/quantization/prompt_version/schema_version/source_hashes). Schemas: Explanation/EtymologyExplanation/Examples/Comparison/Mnemonic/Quiz + Citation; QuizResponse validates answer_index in range; tutor_response_model maps every TutorAction. render_prompt_context deterministic + bounded (<4000 chars), marks 'No verified etymology available.' when absent."
+        }
+      ],
+      "started_at": "2026-08-20T01:41:02.055751+00:00",
+      "status": "completed"
     },
     "P4-005": {
       "notes": [],
@@ -265,6 +272,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T01:40:22.237272+00:00",
+  "updated_at": "2026-08-20T01:43:30.973890+00:00",
   "version": 1
 }
