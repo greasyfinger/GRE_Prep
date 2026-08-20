@@ -13,10 +13,13 @@ from pathlib import Path
 
 import pytest
 from app.config import Settings, get_settings
+from app.db import models as _models  # noqa: F401  (register models on metadata)
 from app.db import session as db_session
 from app.db.base import Base
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 
 @pytest.fixture
@@ -36,6 +39,30 @@ def _reset_engine() -> Iterator[None]:
     yield
     db_session.reset_engine_state()
     get_settings.cache_clear()
+
+
+@pytest.fixture
+def engine(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
+    """A per-test engine with the full schema created (FK pragma enforced)."""
+    monkeypatch.setenv("GRE_ENV", "test")
+    monkeypatch.setenv("GRE_DATABASE_URL", settings.database_url)
+    get_settings.cache_clear()
+    db_session.reset_engine_state()
+    eng = db_session.get_engine()
+    Base.metadata.create_all(eng)
+    yield eng
+    Base.metadata.drop_all(eng)
+
+
+@pytest.fixture
+def db(engine: Engine) -> Iterator[Session]:
+    """A session bound to the per-test engine for pure-DB (non-HTTP) tests."""
+    factory = db_session.get_session_factory()
+    session = factory()
+    try:
+        yield session
+    finally:
+        session.close()
 
 
 @pytest.fixture

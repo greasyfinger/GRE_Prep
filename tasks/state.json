@@ -67,13 +67,20 @@
       "status": "completed"
     },
     "P1-005": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:16:19.839070+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:16:19.776444+00:00",
+          "text": "./scripts/check-openapi.sh -> exit 0, contract in sync. Backend: app.openapi_export dumps deterministic sorted-key JSON to contracts/openapi.json (two runs byte-identical). Frontend: scripts/gen-api-types.mjs generates src/api/schema.d.ts via openapi-typescript; src/api/system.ts uses components['schemas'] types (VersionResponse/HealthResponse/ReadinessResponse). Drift check verified negative: added a temp route -> exit 1 'contracts/openapi.json is out of date'; reverted -> exit 0. Gates: mypy 16 files Success, 19 backend tests, 12 frontend tests, lint+build clean."
+        }
+      ],
       "started_at": "2026-08-20T00:14:17.312942+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P2-001": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:16:29.714850+00:00",
+      "status": "in_progress"
     },
     "P2-002": {
       "notes": [],
@@ -168,6 +175,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:14:17.313073+00:00",
+  "updated_at": "2026-08-20T00:16:29.714978+00:00",
   "version": 1
 }
