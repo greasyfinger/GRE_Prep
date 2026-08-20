@@ -46,6 +46,9 @@ ignore = ["B008"]  # FastAPI Depends() in defaults is idiomatic.
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B011"]
+# IPA phonetic strings legitimately contain characters ruff flags as ambiguous.
+"tests/enrichment/**" = ["B011", "RUF001"]
+"app/enrichment/**" = ["RUF001", "RUF002", "RUF003"]
 "alembic/**" = ["F401", "E402"]
 
 [tool.mypy]

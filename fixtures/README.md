@@ -1,12 +1,15 @@
 # Deterministic test fixtures
 
-These files are **original, hand-authored** vocabulary data created for this
+These files are **original, hand-authored** test data created for this
 repository's tests. They are intentionally tiny and do **not** contain, mirror,
 or derive from any third-party dataset (see `docs/SOURCES.md`). They are safe to
-commit and are released under CC0 as declared in each file's `provenance` block.
+commit; the catalog fixtures are released under CC0 as declared in each file's
+`provenance` block.
 
-The real Vocab Mountain catalog is acquired at runtime by a source adapter and
-is never committed.
+The real Vocab Mountain catalog, the Kaikki/Wiktextract snapshot, and the Open
+English WordNet release are all acquired at runtime by source adapters and are
+never committed. The enrichment fixtures below are original prose written in the
+*shape* of those sources purely to exercise the adapters offline.
 
 ## Files
 
@@ -15,6 +18,7 @@ is never committed.
 | `vocabulary.json` | Valid catalog spanning two groups. Includes definitions, examples, synonyms, pronunciation URLs, and a full provenance envelope. Contains the same normalized word (`abate`) in two groups under distinct slugs (`abate`, `abate-2`) to model the documented cross-group duplicate case. |
 | `vocabulary.duplicate.json` | Reuses one `slug` (`abate`) across two records. Exercises the importer's duplicate-slug rejection path. |
 | `vocabulary.malformed.json` | Multiple contract violations: blank word, empty definitions, `group: 0`, a bad pronunciation URL, and an unknown part of speech (`gerund`). Exercises importer failure handling. |
+| `wiktionary.jsonl` | Kaikki/Wiktextract-shaped JSONL: one word/POS/language entry per line. Covers multiple English etymologies for one word (`abate` verb + legal noun), a non-English row to be filtered out, a source-declared `form_of` lemma (`abated`→`abate`), a word with pronunciation but no etymology (`candor`), and IPA + audio metadata. Original prose. Parsed by `backend/app/enrichment/wiktionary.py`. |
 
 ## Contract
 

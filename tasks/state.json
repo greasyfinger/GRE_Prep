@@ -188,8 +188,15 @@
       "status": "completed"
     },
     "P4-001": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T01:19:25.994133+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T01:19:25.933393+00:00",
+          "text": "cd backend && pytest tests/enrichment/test_wiktionary.py -q -> 8 passed. Full suite 81 passed (was 73, +8), no regressions. Gates: ruff check app/enrichment tests/enrichment -> All checks passed (added per-file RUF001-003 ignores for legitimate IPA chars); ruff format --check . -> 63 files clean; mypy app -> Success 36 files (strict). Acceptance: (1) multiple etymology/POS records: 'abate' aggregates 2 English etymologies keyed verb+noun; (2) lemma fallback source-supported only: 'abated' lemma=abate via upstream form_of, 'cogent' lemma=None; (3) missing etymology explicit: 'candor' etymologies=() has_etymology=False while pronunciation retained; (4) CC-BY-SA provenance persisted: license=CC-BY-SA-4.0 + url + canonical wiktionary URL + source_version + retrieved_at + page-id revision + sha256 content_hash + normalizer_version on every etymology. Non-English (Italian abate) filtered out. Deterministic hashes across runs. Malformed JSONL line -> ValueError naming line number. Fixture fixtures/wiktionary.jsonl is original Kaikki-shaped prose, no third-party data committed."
+        }
+      ],
+      "started_at": "2026-08-20T01:13:30.706055+00:00",
+      "status": "completed"
     },
     "P4-002": {
       "notes": [],
@@ -244,6 +251,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T01:06:52.688968+00:00",
+  "updated_at": "2026-08-20T01:19:25.994247+00:00",
   "version": 1
 }
