@@ -160,3 +160,19 @@ class FsrsSchedulerAdapter:
             return True
         instant = (at or self._clock.now()).astimezone(dt.UTC)
         return state.due <= instant
+
+    def retrievability(
+        self, state: SchedulerState, *, at: dt.datetime | None = None
+    ) -> float | None:
+        """Estimated recall probability of a card at ``at`` (0..1), or None.
+
+        Delegates to the FSRS card's forgetting curve. Returns ``None`` for a
+        card with no serialized FSRS state (never truly reviewed), so callers
+        can distinguish "no estimate" from "0% recall". This is a read-only
+        estimate for analytics; it never feeds back into scheduling.
+        """
+        if not state.card_json:
+            return None
+        instant = (at or self._clock.now()).astimezone(dt.UTC)
+        card = self._card_from_state(state)
+        return float(card.get_retrievability(instant))

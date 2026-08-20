@@ -4,6 +4,75 @@
  */
 
 export interface paths {
+    "/api/v1/analytics/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress & confidence metrics */
+        get: operations["metrics_api_v1_analytics_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/motivation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard motivation cards */
+        get: operations["motivation_api_v1_analytics_motivation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Study-plan drift status */
+        get: operations["plan_status_api_v1_analytics_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/plan/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configured study plan */
+        get: operations["get_plan_settings_api_v1_analytics_plan_settings_get"];
+        /** Update study plan */
+        put: operations["put_plan_settings_api_v1_analytics_plan_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/piles": {
         parameters: {
             query?: never;
@@ -195,6 +264,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccuracyOut */
+        AccuracyOut: {
+            /** Accuracy */
+            accuracy?: number | null;
+            /** Correct */
+            correct: number;
+            /** Total */
+            total: number;
+        };
+        /** ConfusionPairOut */
+        ConfusionPairOut: {
+            /** Count */
+            count: number;
+            /** Other Slug */
+            other_slug: string;
+            /** Other Word Id */
+            other_word_id: number;
+            /** Slug */
+            slug: string;
+            /** Word Id */
+            word_id: number;
+        };
+        /** DailyActivityOut */
+        DailyActivityOut: {
+            /** Correct */
+            correct: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Introduced */
+            introduced: number;
+            /** Reviews */
+            reviews: number;
+        };
         /** DefinitionOut */
         DefinitionOut: {
             /** Definition */
@@ -237,6 +342,19 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** GroupCompletionOut */
+        GroupCompletionOut: {
+            /** Done */
+            done: number;
+            /** Group Number */
+            group_number: number;
+            /** Introduced */
+            introduced: number;
+            /** Introduced Fraction */
+            introduced_fraction: number;
+            /** Total */
+            total: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -246,6 +364,73 @@ export interface components {
         HealthResponse: {
             /** Status */
             status: string;
+        };
+        /**
+         * MetricsOut
+         * @description Progress and confidence analytics report (read-only).
+         */
+        MetricsOut: {
+            /** Active Words */
+            active_words: number;
+            /** Confidence Distribution */
+            confidence_distribution: {
+                [key: string]: number;
+            };
+            /** Confusion Pairs */
+            confusion_pairs?: components["schemas"]["ConfusionPairOut"][];
+            /** Daily Activity */
+            daily_activity?: components["schemas"]["DailyActivityOut"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Group Completion */
+            group_completion?: components["schemas"]["GroupCompletionOut"][];
+            /** Introduced Words */
+            introduced_words: number;
+            overall_accuracy: components["schemas"]["AccuracyOut"];
+            recent_accuracy: components["schemas"]["AccuracyOut"];
+            /** Recent Window */
+            recent_window: number;
+            /** Retention Estimate */
+            retention_estimate?: number | null;
+            /** Total Reviews */
+            total_reviews: number;
+            /** Weak Words */
+            weak_words?: components["schemas"]["WeakWordOut"][];
+        };
+        /**
+         * MotivationCardOut
+         * @description A dashboard motivation card.
+         *
+         *     ``kind`` distinguishes provenance so the UI can label it honestly:
+         *     ``sourced`` carries an attribution (from a curated fact) and ``generated``
+         *     is model-authored pedagogy. ``progress`` is a factual, first-party status
+         *     line derived from the plan (neither sourced nor generated prose).
+         */
+        MotivationCardOut: {
+            /** Body */
+            body: string;
+            /** Canonical Url */
+            canonical_url?: string | null;
+            /**
+             * Generated
+             * @default false
+             */
+            generated: boolean;
+            /** Headline */
+            headline: string;
+            /** Kind */
+            kind: string;
+            /** License */
+            license?: string | null;
+            /** License Url */
+            license_url?: string | null;
+            /** Model Name */
+            model_name?: string | null;
+            /** Source Name */
+            source_name?: string | null;
         };
         /**
          * Pile
@@ -272,6 +457,56 @@ export interface components {
             pile: components["schemas"]["Pile"];
             /** Total */
             total: number;
+        };
+        /**
+         * PlanStatusOut
+         * @description Study-plan schedule-drift status (analytics; read-only).
+         */
+        PlanStatusOut: {
+            /** Ahead By Words */
+            ahead_by_words: number;
+            /** Daily Target */
+            daily_target: number;
+            /** Days Since Activity */
+            days_since_activity?: number | null;
+            /** Drift Study Days */
+            drift_study_days: number;
+            /** Elapsed Study Days */
+            elapsed_study_days: number;
+            /** Expected Words */
+            expected_words: number;
+            /** Inactive */
+            inactive: boolean;
+            /** Introduced Words */
+            introduced_words: number;
+            /** Meets Target */
+            meets_target?: boolean | null;
+            /** Pace */
+            pace: string;
+            /** Projected Completion Date */
+            projected_completion_date?: string | null;
+            /** Remaining Words */
+            remaining_words: number;
+            /** Required Daily Pace */
+            required_daily_pace?: number | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Status Detail */
+            status_detail: string;
+            /** Status Label */
+            status_label: string;
+            /** Target Date */
+            target_date?: string | null;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Total Words */
+            total_words: number;
         };
         /** PronunciationOut */
         PronunciationOut: {
@@ -422,6 +657,51 @@ export interface components {
             started_at: string;
         };
         /**
+         * StudyPlanOut
+         * @description The configured study plan (settings), for the plan editor.
+         */
+        StudyPlanOut: {
+            /** Daily New Limit */
+            daily_new_limit: number;
+            /** Daily Target */
+            daily_target: number;
+            /** Start Date */
+            start_date?: string | null;
+            /** Study Days */
+            study_days: number[];
+            /** Target Date */
+            target_date?: string | null;
+            /** Timezone */
+            timezone: string;
+            /** Total Words */
+            total_words: number;
+        };
+        /**
+         * StudyPlanUpdate
+         * @description Partial update of the study plan. Only provided fields change.
+         */
+        StudyPlanUpdate: {
+            /**
+             * Clear Target Date
+             * @default false
+             */
+            clear_target_date: boolean;
+            /** Daily New Limit */
+            daily_new_limit?: number | null;
+            /** Daily Target */
+            daily_target?: number | null;
+            /** Plan Start Date */
+            plan_start_date?: string | null;
+            /** Study Days */
+            study_days?: number[] | null;
+            /** Target Date */
+            target_date?: string | null;
+            /** Target Total Words */
+            target_total_words?: number | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /**
          * TutorRequest
          * @description A request for one tutor action on a word.
          */
@@ -480,6 +760,25 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** WeakWordOut */
+        WeakWordOut: {
+            /** Attempts */
+            attempts: number;
+            /** Error Rate */
+            error_rate: number;
+            /** Incorrect */
+            incorrect: number;
+            /** Lapses */
+            lapses: number;
+            /** Retrievability */
+            retrievability?: number | null;
+            /** Slug */
+            slug: string;
+            /** Word */
+            word: string;
+            /** Word Id */
+            word_id: number;
+        };
         /** WordDetail */
         WordDetail: {
             /** Definitions */
@@ -529,6 +828,119 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    metrics_api_v1_analytics_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsOut"];
+                };
+            };
+        };
+    };
+    motivation_api_v1_analytics_motivation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MotivationCardOut"][];
+                };
+            };
+        };
+    };
+    plan_status_api_v1_analytics_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatusOut"];
+                };
+            };
+        };
+    };
+    get_plan_settings_api_v1_analytics_plan_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPlanOut"];
+                };
+            };
+        };
+    };
+    put_plan_settings_api_v1_analytics_plan_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPlanUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pile_counts_api_v1_catalog_piles_get: {
         parameters: {
             query?: never;

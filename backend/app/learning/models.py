@@ -40,7 +40,14 @@ class Rating(enum.IntEnum):
 
 
 class LearnerSettings(Base, TimestampMixin):
-    """Singleton-ish learner configuration (single-user MVP)."""
+    """Singleton-ish learner configuration (single-user MVP).
+
+    Also carries the *study plan*: the timezone, which weekdays are study days,
+    the daily new-word pace, an optional plan start date and target date. These
+    drive the schedule-drift analytics (``app.analytics.study_plan``). They are
+    plain configuration; analytics derives ahead/behind purely from them plus
+    the append-only review history, never the other way round.
+    """
 
     __tablename__ = "learner_settings"
 
@@ -52,11 +59,29 @@ class LearnerSettings(Base, TimestampMixin):
     scheduler_version: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     desired_retention: Mapped[float] = mapped_column(Float, default=0.9, nullable=False)
 
+    # --- Study plan -----------------------------------------------------------
+    # ISO weekdays (1=Mon..7=Sun) the learner studies on, JSON-encoded. Empty /
+    # null means every day. Stored as text for SQLite portability.
+    study_days: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Target new-words-per-study-day pace. Defaults to daily_new_limit when unset.
+    daily_target: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Local calendar dates (ISO ``YYYY-MM-DD``) for plan bounds. Local, not UTC:
+    # the plan is a human calendar artifact interpreted in ``timezone``.
+    plan_start_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    target_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # Optional explicit total words goal; defaults to the active catalog size.
+    target_total_words: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
     __table_args__ = (
         CheckConstraint("daily_new_limit >= 0", name="ck_daily_new_limit_nonneg"),
         CheckConstraint(
             "desired_retention > 0 AND desired_retention < 1",
             name="ck_desired_retention_range",
+        ),
+        CheckConstraint("daily_target IS NULL OR daily_target >= 0", name="ck_daily_target_nonneg"),
+        CheckConstraint(
+            "target_total_words IS NULL OR target_total_words >= 0",
+            name="ck_target_total_nonneg",
         ),
     )
 

@@ -1,6 +1,97 @@
 {
   "components": {
     "schemas": {
+      "AccuracyOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "correct"
+        ],
+        "title": "AccuracyOut",
+        "type": "object"
+      },
+      "ConfusionPairOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "other_slug": {
+            "title": "Other Slug",
+            "type": "string"
+          },
+          "other_word_id": {
+            "title": "Other Word Id",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "slug",
+          "other_word_id",
+          "other_slug",
+          "count"
+        ],
+        "title": "ConfusionPairOut",
+        "type": "object"
+      },
+      "DailyActivityOut": {
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "introduced": {
+            "title": "Introduced",
+            "type": "integer"
+          },
+          "reviews": {
+            "title": "Reviews",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "reviews",
+          "correct",
+          "introduced"
+        ],
+        "title": "DailyActivityOut",
+        "type": "object"
+      },
       "DefinitionOut": {
         "properties": {
           "definition": {
@@ -115,6 +206,39 @@
         "title": "ExampleOut",
         "type": "object"
       },
+      "GroupCompletionOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "group_number": {
+            "title": "Group Number",
+            "type": "integer"
+          },
+          "introduced": {
+            "title": "Introduced",
+            "type": "integer"
+          },
+          "introduced_fraction": {
+            "title": "Introduced Fraction",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_number",
+          "total",
+          "introduced",
+          "done",
+          "introduced_fraction"
+        ],
+        "title": "GroupCompletionOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -139,6 +263,180 @@
           "status"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "MetricsOut": {
+        "description": "Progress and confidence analytics report (read-only).",
+        "properties": {
+          "active_words": {
+            "title": "Active Words",
+            "type": "integer"
+          },
+          "confidence_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Confidence Distribution",
+            "type": "object"
+          },
+          "confusion_pairs": {
+            "items": {
+              "$ref": "#/components/schemas/ConfusionPairOut"
+            },
+            "title": "Confusion Pairs",
+            "type": "array"
+          },
+          "daily_activity": {
+            "items": {
+              "$ref": "#/components/schemas/DailyActivityOut"
+            },
+            "title": "Daily Activity",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "group_completion": {
+            "items": {
+              "$ref": "#/components/schemas/GroupCompletionOut"
+            },
+            "title": "Group Completion",
+            "type": "array"
+          },
+          "introduced_words": {
+            "title": "Introduced Words",
+            "type": "integer"
+          },
+          "overall_accuracy": {
+            "$ref": "#/components/schemas/AccuracyOut"
+          },
+          "recent_accuracy": {
+            "$ref": "#/components/schemas/AccuracyOut"
+          },
+          "recent_window": {
+            "title": "Recent Window",
+            "type": "integer"
+          },
+          "retention_estimate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Estimate"
+          },
+          "total_reviews": {
+            "title": "Total Reviews",
+            "type": "integer"
+          },
+          "weak_words": {
+            "items": {
+              "$ref": "#/components/schemas/WeakWordOut"
+            },
+            "title": "Weak Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "active_words",
+          "introduced_words",
+          "total_reviews",
+          "overall_accuracy",
+          "recent_accuracy",
+          "recent_window",
+          "confidence_distribution"
+        ],
+        "title": "MetricsOut",
+        "type": "object"
+      },
+      "MotivationCardOut": {
+        "description": "A dashboard motivation card.\n\n``kind`` distinguishes provenance so the UI can label it honestly:\n``sourced`` carries an attribution (from a curated fact) and ``generated``\nis model-authored pedagogy. ``progress`` is a factual, first-party status\nline derived from the plan (neither sourced nor generated prose).",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "canonical_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Url"
+          },
+          "generated": {
+            "default": false,
+            "title": "Generated",
+            "type": "boolean"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "license_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Url"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          }
+        },
+        "required": [
+          "kind",
+          "headline",
+          "body"
+        ],
+        "title": "MotivationCardOut",
         "type": "object"
       },
       "Pile": {
@@ -206,6 +504,144 @@
           "items"
         ],
         "title": "PileListOut",
+        "type": "object"
+      },
+      "PlanStatusOut": {
+        "description": "Study-plan schedule-drift status (analytics; read-only).",
+        "properties": {
+          "ahead_by_words": {
+            "title": "Ahead By Words",
+            "type": "integer"
+          },
+          "daily_target": {
+            "title": "Daily Target",
+            "type": "integer"
+          },
+          "days_since_activity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Since Activity"
+          },
+          "drift_study_days": {
+            "title": "Drift Study Days",
+            "type": "integer"
+          },
+          "elapsed_study_days": {
+            "title": "Elapsed Study Days",
+            "type": "integer"
+          },
+          "expected_words": {
+            "title": "Expected Words",
+            "type": "integer"
+          },
+          "inactive": {
+            "title": "Inactive",
+            "type": "boolean"
+          },
+          "introduced_words": {
+            "title": "Introduced Words",
+            "type": "integer"
+          },
+          "meets_target": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meets Target"
+          },
+          "pace": {
+            "title": "Pace",
+            "type": "string"
+          },
+          "projected_completion_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Completion Date"
+          },
+          "remaining_words": {
+            "title": "Remaining Words",
+            "type": "integer"
+          },
+          "required_daily_pace": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Daily Pace"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status_detail": {
+            "title": "Status Detail",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "total_words": {
+            "title": "Total Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "today",
+          "start_date",
+          "total_words",
+          "daily_target",
+          "introduced_words",
+          "elapsed_study_days",
+          "expected_words",
+          "remaining_words",
+          "ahead_by_words",
+          "drift_study_days",
+          "inactive",
+          "pace",
+          "status_label",
+          "status_detail"
+        ],
+        "title": "PlanStatusOut",
         "type": "object"
       },
       "PronunciationOut": {
@@ -618,6 +1054,167 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "StudyPlanOut": {
+        "description": "The configured study plan (settings), for the plan editor.",
+        "properties": {
+          "daily_new_limit": {
+            "title": "Daily New Limit",
+            "type": "integer"
+          },
+          "daily_target": {
+            "title": "Daily Target",
+            "type": "integer"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "study_days": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Study Days",
+            "type": "array"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "total_words": {
+            "title": "Total Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timezone",
+          "study_days",
+          "daily_target",
+          "daily_new_limit",
+          "total_words"
+        ],
+        "title": "StudyPlanOut",
+        "type": "object"
+      },
+      "StudyPlanUpdate": {
+        "description": "Partial update of the study plan. Only provided fields change.",
+        "properties": {
+          "clear_target_date": {
+            "default": false,
+            "title": "Clear Target Date",
+            "type": "boolean"
+          },
+          "daily_new_limit": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily New Limit"
+          },
+          "daily_target": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Target"
+          },
+          "plan_start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Start Date"
+          },
+          "study_days": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Days"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "target_total_words": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Total Words"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "StudyPlanUpdate",
+        "type": "object"
+      },
       "TutorRequest": {
         "description": "A request for one tutor action on a word.",
         "properties": {
@@ -749,6 +1346,60 @@
         "title": "VersionResponse",
         "type": "object"
       },
+      "WeakWordOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "error_rate": {
+            "title": "Error Rate",
+            "type": "number"
+          },
+          "incorrect": {
+            "title": "Incorrect",
+            "type": "integer"
+          },
+          "lapses": {
+            "title": "Lapses",
+            "type": "integer"
+          },
+          "retrievability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrievability"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "slug",
+          "word",
+          "attempts",
+          "incorrect",
+          "lapses",
+          "error_rate"
+        ],
+        "title": "WeakWordOut",
+        "type": "object"
+      },
       "WordDetail": {
         "properties": {
           "definitions": {
@@ -875,6 +1526,133 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/analytics/metrics": {
+      "get": {
+        "operationId": "metrics_api_v1_analytics_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Progress & confidence metrics",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/motivation": {
+      "get": {
+        "operationId": "motivation_api_v1_analytics_motivation_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MotivationCardOut"
+                  },
+                  "title": "Response Motivation Api V1 Analytics Motivation Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Dashboard motivation cards",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/plan": {
+      "get": {
+        "operationId": "plan_status_api_v1_analytics_plan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Study-plan drift status",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/plan/settings": {
+      "get": {
+        "operationId": "get_plan_settings_api_v1_analytics_plan_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Configured study plan",
+        "tags": [
+          "analytics"
+        ]
+      },
+      "put": {
+        "operationId": "put_plan_settings_api_v1_analytics_plan_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPlanUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update study plan",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/v1/catalog/piles": {
       "get": {
         "operationId": "pile_counts_api_v1_catalog_piles_get",

@@ -175,6 +175,136 @@ class ReviewSubmitResponse(BaseModel):
     created: bool
 
 
+class PlanStatusOut(BaseModel):
+    """Study-plan schedule-drift status (analytics; read-only)."""
+
+    today: dt.date
+    start_date: dt.date
+    target_date: dt.date | None = None
+    total_words: int
+    daily_target: int
+    introduced_words: int
+    elapsed_study_days: int
+    expected_words: int
+    remaining_words: int
+    ahead_by_words: int
+    drift_study_days: int
+    days_since_activity: int | None = None
+    inactive: bool
+    projected_completion_date: dt.date | None = None
+    required_daily_pace: float | None = None
+    meets_target: bool | None = None
+    pace: str
+    status_label: str
+    status_detail: str
+
+
+class StudyPlanOut(BaseModel):
+    """The configured study plan (settings), for the plan editor."""
+
+    timezone: str
+    study_days: list[int]
+    daily_target: int
+    daily_new_limit: int
+    total_words: int
+    start_date: dt.date | None = None
+    target_date: dt.date | None = None
+
+
+class StudyPlanUpdate(BaseModel):
+    """Partial update of the study plan. Only provided fields change."""
+
+    timezone: str | None = Field(default=None, max_length=64)
+    study_days: list[int] | None = Field(default=None)
+    daily_target: int | None = Field(default=None, ge=0, le=1000)
+    daily_new_limit: int | None = Field(default=None, ge=0, le=1000)
+    plan_start_date: dt.date | None = None
+    target_date: dt.date | None = None
+    clear_target_date: bool = False
+    target_total_words: int | None = Field(default=None, ge=0)
+
+
+class AccuracyOut(BaseModel):
+    total: int
+    correct: int
+    accuracy: float | None = None
+
+
+class WeakWordOut(BaseModel):
+    word_id: int
+    slug: str
+    word: str
+    attempts: int
+    incorrect: int
+    lapses: int
+    error_rate: float
+    retrievability: float | None = None
+
+
+class ConfusionPairOut(BaseModel):
+    word_id: int
+    slug: str
+    other_word_id: int
+    other_slug: str
+    count: int
+
+
+class DailyActivityOut(BaseModel):
+    day: dt.date
+    reviews: int
+    correct: int
+    introduced: int
+
+
+class GroupCompletionOut(BaseModel):
+    group_number: int
+    total: int
+    introduced: int
+    done: int
+    introduced_fraction: float
+
+
+class MetricsOut(BaseModel):
+    """Progress and confidence analytics report (read-only)."""
+
+    generated_at: dt.datetime
+    active_words: int
+    introduced_words: int
+    total_reviews: int
+    overall_accuracy: AccuracyOut
+    recent_accuracy: AccuracyOut
+    recent_window: int
+    retention_estimate: float | None = None
+    # Confidence bands mapped to counts (derived; not a scheduler input).
+    confidence_distribution: dict[str, int]
+    weak_words: list[WeakWordOut] = Field(default_factory=list)
+    confusion_pairs: list[ConfusionPairOut] = Field(default_factory=list)
+    daily_activity: list[DailyActivityOut] = Field(default_factory=list)
+    group_completion: list[GroupCompletionOut] = Field(default_factory=list)
+
+
+class MotivationCardOut(BaseModel):
+    """A dashboard motivation card.
+
+    ``kind`` distinguishes provenance so the UI can label it honestly:
+    ``sourced`` carries an attribution (from a curated fact) and ``generated``
+    is model-authored pedagogy. ``progress`` is a factual, first-party status
+    line derived from the plan (neither sourced nor generated prose).
+    """
+
+    kind: str  # sourced | generated | progress
+    headline: str
+    body: str
+    # Attribution (present for sourced cards).
+    source_name: str | None = None
+    license: str | None = None
+    license_url: str | None = None
+    canonical_url: str | None = None
+    # Provenance for generated cards.
+    generated: bool = False
+    model_name: str | None = None
+
+
 class TutorRequest(BaseModel):
     """A request for one tutor action on a word."""
 

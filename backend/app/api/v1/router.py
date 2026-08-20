@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.v1 import catalog, study, system, tutor
+from app.api.v1 import analytics, catalog, study, system, tutor
 
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(system.router)
 api_v1.include_router(catalog.router)
 api_v1.include_router(study.router)
+api_v1.include_router(analytics.router)
 api_v1.include_router(tutor.router)

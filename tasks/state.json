@@ -265,12 +265,26 @@
       "status": "completed"
     },
     "P5-001": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T02:37:02.402275+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T02:37:02.340512+00:00",
+          "text": "pytest tests/analytics/test_study_plan.py -q -> 36 passed. Covers DST spring-forward/fall-back local-date mapping, weekday study-day counting, ahead/behind reproducibility (equal on repeat), inactivity threshold, projection/target-date, non-punitive messaging. Migration 0005 upgrades to head (tests/migrations 3 passed). ruff+mypy clean on app/analytics."
+        }
+      ],
+      "started_at": "2026-08-20T02:29:55.947265+00:00",
+      "status": "completed"
     },
     "P5-002": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T02:45:31.633790+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T02:45:31.580511+00:00",
+          "text": "pytest tests/analytics/test_metrics.py -q -> 17 passed. Metrics reconcile with review events (accuracy/weak/group/activity counted straight from append-only ReviewEvent rows and asserted against raw event queries). Empty+sparse histories handled (accuracy=None not 0, retention=None). Confidence is derived from FSRS retrievability and proven not to mutate scheduler state. Added analytics API (plan, metrics, plan settings, motivation) + OpenAPI regenerated and in-sync; full backend suite 220 passed; frontend build OK."
+        }
+      ],
+      "started_at": "2026-08-20T02:37:12.554251+00:00",
+      "status": "completed"
     },
     "P5-003": {
       "notes": [],
@@ -293,6 +307,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T02:24:04.333352+00:00",
+  "updated_at": "2026-08-20T02:45:31.633897+00:00",
   "version": 1
 }
