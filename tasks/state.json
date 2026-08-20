@@ -89,13 +89,20 @@
       "status": "completed"
     },
     "P2-002": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:23:37.149954+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:23:37.087446+00:00",
+          "text": "cd backend && pytest tests/importer -q -> 7 passed. python -m app.cli import-fixture ../fixtures/vocabulary.json -> 'created=8 ... unchanged=False' exit 0. CLI idempotency verified: 2nd run -> created=0 unchanged=True (single import row). Malformed fixture via CLI -> exit 1, no partial population. Stages separated: adapters(fetch+validate)/normalize(deterministic sha256 hashes)/importer(transactional populate). Tests cover: deterministic import (8 words, cross-group abate, provenance on defs), stable content hash, idempotent reimport (same ids, 1 import row), malformed+duplicate-slug rollback (0 rows), removed->inactive (4 deactivated, group2), reactivation (4 reactivated). Full suite 31 passed. ruff/format/mypy(22 files strict) clean."
+        }
+      ],
       "started_at": "2026-08-20T00:20:40.951624+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P2-003": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:23:42.594444+00:00",
+      "status": "in_progress"
     },
     "P2-004": {
       "notes": [],
@@ -182,6 +189,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:20:40.951762+00:00",
+  "updated_at": "2026-08-20T00:23:42.594568+00:00",
   "version": 1
 }
