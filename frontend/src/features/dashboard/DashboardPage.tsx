@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Flex, Heading, Text, View } from '@adobe/react-spectrum';
+import { Flex, Heading, StatusLight, Text, View } from '@adobe/react-spectrum';
 import { Link as RouterLink } from 'react-router-dom';
 import { fetchPileCounts } from '../../api/catalog';
+import { fetchMotivation, fetchPlanStatus } from '../../api/analytics';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, ErrorState, LoadingState } from '../../components/states';
+import { MotivationCards } from '../progress/MotivationCards';
 
 interface PileCardProps {
   label: string;
@@ -37,6 +39,14 @@ function PileCard({ label, count, to, description, emphasis }: PileCardProps) {
   );
 }
 
+const PACE_VARIANT: Record<string, 'positive' | 'notice' | 'negative' | 'neutral'> = {
+  ahead: 'positive',
+  complete: 'positive',
+  on_track: 'positive',
+  behind: 'notice',
+  not_started: 'neutral',
+};
+
 export function DashboardPage() {
   const {
     data,
@@ -47,6 +57,17 @@ export function DashboardPage() {
   } = useQuery({
     queryKey: ['pileCounts'],
     queryFn: ({ signal }) => fetchPileCounts(signal),
+  });
+
+  // Motivation + plan status are supplementary: the dashboard renders even if
+  // these fail (the core pile view is the primary, required content).
+  const motivation = useQuery({
+    queryKey: ['analytics', 'motivation'],
+    queryFn: ({ signal }) => fetchMotivation(signal),
+  });
+  const plan = useQuery({
+    queryKey: ['analytics', 'plan'],
+    queryFn: ({ signal }) => fetchPlanStatus(signal),
   });
 
   if (isPending) {
@@ -68,6 +89,23 @@ export function DashboardPage() {
         You have <strong>{data.total}</strong> words in your catalog.
         {data.overdue > 0 ? ` ${data.overdue} are overdue.` : ''}
       </Text>
+      {plan.data ? (
+        <View marginTop="size-200" data-testid="dashboard-plan-status">
+          <StatusLight
+            variant={PACE_VARIANT[plan.data.pace] ?? 'neutral'}
+            role="status"
+            aria-label={plan.data.status_label}
+          >
+            {plan.data.status_label}
+          </StatusLight>
+          <Text>{plan.data.status_detail}</Text>
+        </View>
+      ) : null}
+      {motivation.data && motivation.data.length > 0 ? (
+        <View marginTop="size-300">
+          <MotivationCards cards={motivation.data} />
+        </View>
+      ) : null}
       <View marginTop="size-300">
         <Flex direction={{ base: 'column', M: 'row' }} gap="size-300" wrap>
           <PileCard

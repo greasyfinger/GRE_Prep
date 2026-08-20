@@ -287,8 +287,15 @@
       "status": "completed"
     },
     "P5-003": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T03:04:02.805025+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T03:04:02.745170+00:00",
+          "text": "Frontend progress feature: ProgressPage (plan status, accuracy/retention tiles, confidence + group-completion + daily-activity charts with text-alternative tables, weak words, confusion pairs), PlanSettingsForm (PUT round-trip, validation, save/error states), MotivationCards (progress/sourced/generated provenance labels reusing SourceAttribution), AccessibleBarChart (aria-hidden bars + semantic data table). Added /progress route + nav; dashboard now shows plan status + motivation card. New analytics API client. vitest src/features/progress -> 15 passed; full frontend 64 passed; lint+build clean. e2e progress.spec.ts -> 14 passed at desktop+mobile (screenshots progress-empty/progress-plan-edit under artifacts/P5-003). Fixed a real mobile form layout issue (removed Spectrum Form grid overlap)."
+        }
+      ],
+      "started_at": "2026-08-20T02:45:55.637301+00:00",
+      "status": "completed"
     },
     "P6-001": {
       "notes": [],
@@ -307,6 +314,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T02:45:31.633897+00:00",
+  "updated_at": "2026-08-20T03:04:02.805146+00:00",
   "version": 1
 }

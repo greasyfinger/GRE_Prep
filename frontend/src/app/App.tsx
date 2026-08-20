@@ -5,6 +5,7 @@ import { LearnPage } from '../features/learn/LearnPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { PilePage } from '../features/piles/PilePage';
 import { WordDetailPage } from '../features/words/WordDetailPage';
+import { ProgressPage } from '../features/progress/ProgressPage';
 import { EmptyState } from '../components/states';
 
 export function App() {
@@ -16,6 +17,7 @@ export function App() {
         <Route path="/words/:slug" element={<WordDetailPage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/review" element={<ReviewPage />} />
+        <Route path="/progress" element={<ProgressPage />} />
         <Route
           path="*"
           element={<EmptyState title="Page not found" description="That page does not exist." />}
