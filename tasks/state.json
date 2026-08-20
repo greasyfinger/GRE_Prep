@@ -144,13 +144,20 @@
       "status": "completed"
     },
     "P3-001": {
-      "notes": [],
+      "completed_at": "2026-08-20T00:43:49.351811+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T00:43:49.296102+00:00",
+          "text": "cd frontend && npm run test -- --run -> 5 files, 21 passed (DashboardPage: loading, counts reconcile w/ API via pile links, overdue banner shown/hidden, backend-unavailable on network error, error-state on API error; PilePage: lists words w/ total, empty state, unknown-pile guard, backend-unavailable). npm run build -> tsc -b + vite build OK. npm run lint -> clean. Dashboard cards link to /piles/{name}; counts+total reconcile with /catalog/piles. PilePage uses accessible Spectrum TableView, reconciles total with API. Responsive Flex base=column M=row."
+        }
+      ],
       "started_at": "2026-08-20T00:38:46.909834+00:00",
-      "status": "in_progress"
+      "status": "completed"
     },
     "P3-002": {
       "notes": [],
-      "status": "pending"
+      "started_at": "2026-08-20T00:43:55.427258+00:00",
+      "status": "in_progress"
     },
     "P3-003": {
       "notes": [],
@@ -217,6 +224,6 @@
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T00:38:46.909959+00:00",
+  "updated_at": "2026-08-20T00:43:55.427397+00:00",
   "version": 1
 }
