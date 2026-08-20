@@ -320,14 +320,21 @@
       "status": "completed"
     },
     "P6-003": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-20T03:22:44.742240+00:00",
+      "notes": [
+        {
+          "at": "2026-08-20T03:22:44.687853+00:00",
+          "text": "./scripts/security-check.sh -> exit 0 (all hard checks passed); ./scripts/offline-smoke.sh -> exit 0. security-check: tracked-file scan finds no committed db/model/env/dataset/secret artifacts; security pytest (tests/security, 14 passed) proves default localhost binding, localhost-only CORS w/ allow_credentials=False + unlisted origin not reflected, bounded input (idempotency key/pagination/tutor instruction -> 422), tutor allowlist == {lookup_etymology,lookup_lexical_relations} with fetch/shell/exec/write refused and extra args rejected; gitignore excludes *.db/.env/models/*.safetensors/artifacts; dependency audits best-effort (pip-audit absent -> skipped, npm audit run). offline-smoke: fresh temp DB, tutor disabled (GRE_TUTOR_BASE_URL empty, no outbound calls), 127.0.0.1 bind; drove queue->review over HTTP (created=true), piles reflect it, tutor endpoint returns available=false gracefully. Script hardened: refuses busy port + reaps server (ran twice clean). Full backend 247 passed; mypy clean."
+        }
+      ],
+      "started_at": "2026-08-20T03:15:23.429928+00:00",
+      "status": "completed"
     },
     "P6-004": {
       "notes": [],
       "status": "pending"
     }
   },
-  "updated_at": "2026-08-20T03:15:05.927984+00:00",
+  "updated_at": "2026-08-20T03:22:44.742353+00:00",
   "version": 1
 }
