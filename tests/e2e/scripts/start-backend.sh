@@ -14,6 +14,7 @@ rm -f "$DB_FILE" "$DB_FILE-shm" "$DB_FILE-wal"
 export GRE_ENV=test
 export GRE_DATABASE_URL="sqlite:///$DB_FILE"
 export GRE_ENABLE_TEST_CLOCK=1
+export GRE_ENABLE_TEST_JUDGE=1
 export GRE_DAILY_NEW_LIMIT=10
 export GRE_CORS_ORIGINS="http://127.0.0.1:4173,http://localhost:4173"
 

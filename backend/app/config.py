@@ -11,7 +11,7 @@ import sys
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import Field, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     # tests. MUST remain off outside E2E; never enabled in production.
     enable_test_clock: bool = Field(default=False)
 
+    # Enables a deterministic, keyword-matching judge (no model/network) so
+    # browser tests can exercise judge-driven grading without a running MLX
+    # server. MUST remain off outside E2E; never enabled in production.
+    enable_test_judge: bool = Field(default=False)
+
     @field_validator("database_url")
     @classmethod
     def _validate_database_url(cls, value: str) -> str:
@@ -68,6 +73,31 @@ class Settings(BaseSettings):
                 "(expected e.g. 'sqlite:///./gre_prep.db')"
             )
         return value
+
+    @model_validator(mode="after")
+    def _forbid_test_hooks_in_production(self) -> Settings:
+        """Refuse to start with test-only hooks enabled in production.
+
+        The test-support router (mounted only when ``enable_test_clock`` is
+        true) exposes unauthenticated endpoints that set the server clock and
+        delete all learner state (``reset-progress``), which would violate the
+        append-only review invariant. ``enable_test_judge`` replaces the real
+        LLM judge with a deterministic keyword matcher, which must never grade a
+        real learner. Both "MUST remain off outside E2E"; this validator makes
+        that a hard, fail-fast guarantee instead of a comment.
+        """
+        if self.enable_test_clock and self.env == "production":
+            raise ValueError(
+                "GRE_ENABLE_TEST_CLOCK must not be enabled when GRE_ENV=production "
+                "(the test-support router exposes clock control and a destructive "
+                "progress-reset endpoint)"
+            )
+        if self.enable_test_judge and self.env == "production":
+            raise ValueError(
+                "GRE_ENABLE_TEST_JUDGE must not be enabled when GRE_ENV=production "
+                "(it replaces the real LLM judge with a deterministic stub)"
+            )
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

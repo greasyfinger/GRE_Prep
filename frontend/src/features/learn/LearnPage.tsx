@@ -119,7 +119,8 @@ export function LearnPage() {
           />
           <Flex>
             <Button
-              variant="accent"
+              variant="primary"
+              style="fill"
               onPress={handleSubmit}
               isDisabled={understanding.trim().length === 0 || mutation.isPending}
               data-testid="submit-understanding"
@@ -158,7 +159,7 @@ export function LearnPage() {
             <WordReveal word={wordQuery.data} />
           )}
           <Flex>
-            <Button variant="accent" onPress={handleNext} data-testid="next-word">
+            <Button variant="primary" style="fill" onPress={handleNext} data-testid="next-word">
               Next word
             </Button>
           </Flex>

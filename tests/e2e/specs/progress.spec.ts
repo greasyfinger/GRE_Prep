@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { freshStart, screenshotPath, setClock, waitForBackendOnline } from './helpers';
+import {
+  freshStart,
+  screenshotPath,
+  setClock,
+  submitUnderstanding,
+  waitForBackendOnline,
+} from './helpers';
 
 const BACKEND = 'http://127.0.0.1:8099';
 
@@ -80,10 +86,7 @@ test('metrics reconcile with API after learning a word', async ({ page }) => {
   // Learn one word so introduced/accuracy become non-zero.
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await page.getByTestId('reveal-button').click();
-  await expect(page.getByTestId('word-reveal')).toBeVisible();
-  await page.keyboard.press('3'); // Good
-  await expect(page.getByTestId('recall-input')).toBeVisible();
+  await submitUnderstanding(page);
 
   await page.goto('/progress');
   await expect(page.getByTestId('progress-page')).toBeVisible();

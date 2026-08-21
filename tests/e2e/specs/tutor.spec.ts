@@ -1,12 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { advanceClock, freshStart, screenshotPath, waitForBackendOnline } from './helpers';
+import {
+  advanceClock,
+  freshStart,
+  screenshotPath,
+  submitUnderstanding,
+  waitForBackendOnline,
+} from './helpers';
 
 /**
- * P4-007: the tutor panel and its graceful fallback.
+ * P4-007 / M4: the optional "go deeper" tutor panel and its graceful fallback.
  *
- * The E2E backend runs with NO tutor model configured, so the tutor endpoint
- * returns a graceful `available: false` envelope. This is exactly the
- * "model unavailable" state we must prove never blocks the core study flow.
+ * The E2E backend runs with NO generation tutor model configured (only the
+ * deterministic test judge), so the tutor-actions endpoint returns a graceful
+ * `available: false` envelope. This is the "generation model unavailable" state
+ * that must never block the core judge-driven study flow.
  */
 
 test.beforeEach(async ({ request }) => {
@@ -20,7 +27,7 @@ test('tutor panel shows a graceful fallback when the model is unavailable @respo
   await waitForBackendOnline(page);
   await expect(page.getByTestId('tutor-panel')).toBeVisible();
 
-  // Ask for an explanation; with no model configured the panel falls back.
+  // Ask for an explanation; with no generation model configured the panel falls back.
   await page.getByTestId('tutor-action-explain').click();
   const fallback = page.getByTestId('tutor-fallback');
   await expect(fallback).toBeVisible();
@@ -31,26 +38,23 @@ test('tutor panel shows a graceful fallback when the model is unavailable @respo
   await page.screenshot({ path: screenshotPath('tutor-fallback.png'), fullPage: true });
 });
 
-test('tutor being down never blocks learning and rating a word', async ({ page, request }) => {
-  // Go through a full learn-and-rate flow while the tutor is unavailable.
+test('generation tutor being down never blocks the judge-driven study flow', async ({
+  page,
+  request,
+}) => {
+  // Full learn flow while the generation tutor is unavailable (judge still grades).
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await page.getByTestId('reveal-button').click();
-  await expect(page.getByTestId('word-reveal')).toBeVisible();
-
-  // Rate the word — this must succeed regardless of tutor availability.
-  await page.keyboard.press('3'); // Good
-  await expect(page.getByTestId('recall-input')).toBeVisible(); // advanced to next word
+  await submitUnderstanding(page);
 
   // Confirm the review actually persisted (Not Done dropped).
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Not Done/ })).toContainText('7');
 
-  // And a due review still works with the tutor down.
+  // And a due review still works with the generation tutor down.
   await advanceClock(request, 365 * 24 * 60 * 60);
   await page.goto('/review');
-  await page.getByTestId('reveal-button').click();
-  await expect(page.getByTestId('word-reveal')).toBeVisible();
-  await page.keyboard.press('3');
-  await expect(page.getByTestId('result-feedback')).toBeVisible();
+  await submitUnderstanding(page);
+  await expect(page.getByTestId('judge-verdict')).toBeVisible();
 });
+

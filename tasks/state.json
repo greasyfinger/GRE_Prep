@@ -100,8 +100,15 @@
       "status": "completed"
     },
     "M4-008": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-21T20:03:16.169902+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T20:03:16.109518+00:00",
+          "text": "Judge-driven Playwright journey + full validation sweep. Added gated E2E test judge (GRE_ENABLE_TEST_JUDGE, forbidden in production): app/tutor/e2e_judge.py TestJudge grades by token overlap with the curated definition (deterministic, no model/network), wired into get_judge_service and enabled in tests/e2e/scripts/start-backend.sh. Migrated all 5 e2e specs (core-journey, a11y, responsive, progress, tutor) + helpers.ts to the blind-recall flow (type understanding -> submit -> judge verdict), with a shared submitUnderstanding() helper. VALIDATION (real output): full Playwright suite -> 63 passed, 1 skipped across desktop+mobile projects; ./scripts/validate-all.sh -> OVERALL: PASS (all 13 gates: ruff/format/mypy/pytest, frontend lint/test/build, openapi drift, security, offline-smoke, e2e journeys/a11y/responsive). Fixed along the way: (1) JudgeVerdictCard color-contrast axe violation (replaced low-opacity gray text + borderline accent button with Spectrum StatusLight + variant=primary style=fill, all AA); (2) offline-smoke.sh updated to the judge-driven contract (asserts graded=false ungraded attempt + no schedule change when the judge is disabled = honest offline behavior); (3) scoped the 200%-zoom reflow test to desktop (mobile 390px/2=195px is below the WCAG 320px floor). ADVERSARIAL PASS: core-journey proves relearning on a wrong understanding (data-grade=again + correction shown); a11y test asserts NO self-score/rating group before or after grading and that the correction is a role=status live region; the request body carries understanding_text and never a rating; screenshots archived under artifacts/P6-004/playwright."
+        }
+      ],
+      "started_at": "2026-08-21T19:15:43.325506+00:00",
+      "status": "completed"
     },
     "M4-009": {
       "notes": [],
@@ -460,6 +467,6 @@
       "status": "completed"
     }
   },
-  "updated_at": "2026-08-21T19:13:05.313165+00:00",
+  "updated_at": "2026-08-21T20:03:16.170073+00:00",
   "version": 1
 }

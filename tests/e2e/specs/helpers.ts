@@ -48,3 +48,23 @@ export async function freshStart(request: APIRequestContext): Promise<void> {
 export async function waitForBackendOnline(page: Page): Promise<void> {
   await page.getByRole('status', { name: /backend online/i }).waitFor({ timeout: 15_000 });
 }
+
+/** A generic understanding with broad token overlap (grades good/easy under the test judge). */
+export const GENERIC_GOOD_UNDERSTANDING =
+  'to become less intense or widespread and reduce in degree or amount';
+
+/**
+ * Complete one blind-recall study step on the current /learn or /review page:
+ * type an understanding, submit, and wait for the judge verdict. Returns once
+ * the verdict is shown.
+ */
+export async function submitUnderstanding(
+  page: Page,
+  understanding: string = GENERIC_GOOD_UNDERSTANDING,
+): Promise<void> {
+  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(understanding);
+  const submit = page.getByTestId('submit-understanding');
+  await submit.scrollIntoViewIfNeeded();
+  await submit.click();
+  await page.getByTestId('judge-verdict').waitFor({ timeout: 15_000 });
+}

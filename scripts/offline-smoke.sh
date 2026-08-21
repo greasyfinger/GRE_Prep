@@ -97,12 +97,16 @@ PY
 )"
 log "  first queued word_id: $WORD_ID"
 
-# Submit a review (the core write path) — must succeed with the tutor disabled.
+# Submit a review (the core write path) — must succeed with the judge disabled.
+# With no judge model configured the attempt is recorded UNGRADED and the
+# schedule is left unchanged (the documented offline behaviour: no self-scoring
+# fallback, no fabricated grade).
 REVIEW="$(curl -fsS -X POST "$BASE/study/reviews" \
   -H 'Content-Type: application/json' \
-  -d "{\"word_id\": $WORD_ID, \"rating\": 3, \"idempotency_key\": \"offline-smoke-1\", \"mode\": \"learn\"}")"
+  -d "{\"word_id\": $WORD_ID, \"understanding_text\": \"a first attempt at the meaning\", \"idempotency_key\": \"offline-smoke-1\", \"mode\": \"learn\"}")"
 log "  review response: $REVIEW"
-echo "$REVIEW" | grep -q '"created": *true' || { log "review was not created"; exit 1; }
+echo "$REVIEW" | grep -q '"attempt_id"' || { log "no attempt was recorded"; exit 1; }
+echo "$REVIEW" | grep -q '"graded": *false' || { log "expected ungraded attempt with the judge disabled"; exit 1; }
 
 # Pile counts must reflect the introduced word.
 PILES="$(curl -fsS "$BASE/catalog/piles")"

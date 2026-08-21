@@ -79,6 +79,12 @@ def get_judge_service(
     from app.tutor.judge_service import JudgeService
     from app.tutor.llm import LlmClient, build_chat_client
 
+    # E2E: a deterministic keyword-matching judge, no model/network (gated).
+    if settings.enable_test_judge:
+        from app.tutor.e2e_judge import TestJudge
+
+        return TestJudge(session)  # type: ignore[return-value]
+
     client: LlmClient | None = build_chat_client(
         base_url=settings.tutor_base_url,
         model_name=settings.tutor_model_name,
