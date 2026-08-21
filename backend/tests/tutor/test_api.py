@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tests.tutor.conftest import FakeModel, final
+from tests.tutor.conftest import FakeLlm, final
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
 CATALOG = FIXTURES / "vocabulary.json"
@@ -58,12 +58,12 @@ def test_tutor_endpoint_returns_generated_answer_with_fake_model(
     app: FastAPI, client: TestClient, seeded_api: Session
 ) -> None:
     # Inject a fake model via the dependency so no network/real model is used.
-    model = FakeModel([final('{"explanation": "to become less intense"}')])
+    model = FakeLlm([final('{"explanation": "to become less intense"}')])
 
     def _fake_service() -> TutorService:
         return TutorService(
             seeded_api,
-            model=model,
+            client=model,
             model_name="fake",
             model_revision="rev-1",
             quantization="q4",

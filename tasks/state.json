@@ -1,5 +1,81 @@
 {
   "tasks": {
+    "M4-000": {
+      "completed_at": "2026-08-21T05:08:50.650602+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T05:08:50.601397+00:00",
+          "text": "Wrote docs/BACKEND_GUIDE.md: module map table (each module -> responsibility + owning invariant), 'who owns what' scheduling/grading/facts table, target+current review-lifecycle sequence diagrams, ordered 10-step reading path, 'where does X live' lookup, and readability rubric. CONVENTIONS.md now links it as the backend entry point. Validation: taskctl validate OK (41 tasks acyclic); test -f docs/BACKEND_GUIDE.md present. Adversarial pass: verified every file named in the guide exists (normalize.py, settings_service.py, clock.py, tools.py, backup.py, study_plan.py all OK); verified 'fsrs imported in exactly one file' claim is literally true (only scheduler.py). Inconsistency found: docs/DECISIONS.md:24 still says 'Self-grading for ambiguous free-text recall' which contradicts the M4 judge-driven direction -> already in scope of M4-004 (updates DECISIONS.md + AGENTS invariants), not duplicating."
+        }
+      ],
+      "started_at": "2026-08-20T22:32:43.039023+00:00",
+      "status": "completed"
+    },
+    "M4-001": {
+      "completed_at": "2026-08-21T05:49:07.965449+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T05:49:07.933835+00:00",
+          "text": "Added app/tutor/judge_schemas.py (JudgeGrade enum, JudgeVerdict{content_type=Literal generated, grade, correction, matched/missed_points, confidence 0..1, JudgeMeta}, grade_to_rating single-source mapping, JUDGE_PROMPT/SCHEMA/RUBRIC_VERSION) + app/tutor/eval/JUDGE_RUBRIC.md (grade boundaries table + again/hard/good/easy boundary guidance + 5 worked examples incl. candor fabrication trap + 'grade ONLY against curated definition' hard rule). VALIDATION (real output): ruff check app/tutor -> All checks passed; mypy app/tutor -> Success 11 files strict; pytest tests/tutor/test_judge_schemas.py -q -> 9 passed. Tests prove: grade enum == {again,hard,good,easy}; grade_to_rating 1:1 onto Rating (all covered, distinct); content_type fixed generated (curated rejected); confidence out-of-range rejected; invalid grade rejected; extra fields forbidden; judge versions distinct from tutor versions; meta carries rubric_version. ADVERSARIAL PASS: rubric has 5 worked examples (>=4), hard rule present, exactly ONE grade->rating mapping in app/ (single source of truth, no duplication). No new inconsistencies found."
+        }
+      ],
+      "started_at": "2026-08-21T05:46:38.912472+00:00",
+      "status": "completed"
+    },
+    "M4-002": {
+      "completed_at": "2026-08-21T06:00:35.201591+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T06:00:35.171226+00:00",
+          "text": "Built JudgeService (app/tutor/judge_service.py) on the shared LangChain seam: single-shot, no tools, client.structured(messages, JudgeVerdictDraft). Split schema into JudgeVerdictDraft (model-facing: grade/correction/matched+missed_points/confidence) vs JudgeVerdict (server adds JudgeMeta+content_type via from_draft) so the model is never asked to fill server-owned provenance. Seam pinned method='function_calling' (mlx_lm supports function-calling, NOT json_mode/json_schema). Judge grades ONLY curated definitions (sourced etymology/relations deliberately excluded from prompt). Timeout via ThreadPoolExecutor shutdown(wait=False); any failure/unparseable -> JudgeResult(graded=False) ungraded, never raises. Added FakeJudge (unit tests only) + judge-smoke.sh + app/tutor/eval/judge_smoke.py (real-model, non-fabricating). VALIDATION (real output): pytest tests/tutor/test_judge_service.py + test_judge_schemas.py -> 19 passed; full backend pytest -> 269 passed (was 250); mypy app -> Success 64 files; ruff check app tests -> All checks passed. REAL MODEL smoke against mlx-community/Qwen2.5-7B-Instruct-4bit via mlx_lm server: 'to lessen'->good(rating3), 'to grow'->again(rating1) with grounded correction; JUDGE SMOKE PASS (artifacts/M4-002/real-model-smoke.txt). ADVERSARIAL PASS caught+fixed 2 real bugs during smoke: (1) meta was a required model field -> with_structured_output demanded it and model omitted it -> split into Draft; (2) judge_smoke selected word by normalized 'abate' which has 2 rows (cross-group) -> MultipleResultsFound -> switched to unique slug. Confirmed judge_service.py has ZERO session mutations (read-only, cannot touch scheduler/review/notes); FakeJudge.generate_with_tools raises to prove judge never routes through tools."
+        }
+      ],
+      "started_at": "2026-08-21T05:49:33.234567+00:00",
+      "status": "completed"
+    },
+    "M4-002b": {
+      "notes": [],
+      "status": "pending"
+    },
+    "M4-003": {
+      "notes": [],
+      "status": "pending"
+    },
+    "M4-004": {
+      "notes": [],
+      "status": "pending"
+    },
+    "M4-005": {
+      "notes": [],
+      "status": "pending"
+    },
+    "M4-006": {
+      "notes": [],
+      "status": "pending"
+    },
+    "M4-007": {
+      "completed_at": "2026-08-21T05:43:47.479477+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T05:43:47.451610+00:00",
+          "text": "LangChain-first restructure done. Created app/tutor/llm.py shared seam: LlmClient protocol {structured(messages,schema) via with_structured_output; generate_with_tools(messages,tools) via bind_tools} + ChatModelClient over langchain_openai.ChatOpenAI (lazy) + build_chat_client()->None when no URL. DELETED app/tutor/model.py (bespoke ModelMessage/ModelTurn/ToolCall/OpenAICompatibleModel). Rewired graph.py (real LangChain SystemMessage/HumanMessage/AIMessage, client.generate_with_tools), service.py (PydanticOutputParser owns schema validation; server injects authoritative meta + forces content_type), deps.py + eval/harness.py + eval/benchmark_cli.py (model=->client=, TutorModel->LlmClient). Migrated conftest FakeModel->FakeLlm and all tutor tests to the LangChain interface. VALIDATION (real output): pytest tests/tutor -q -> 54 passed (== prior baseline); full pytest -q -> 250 passed (== prior baseline, no regression); ruff check app tests -> All checks passed; ruff format --check . -> 114 files formatted; mypy app -> Success 61 files strict. Docs updated: ARCHITECTURE.md (tutor module line + Tutor graph seam paragraph), BACKEND_GUIDE.md section 5 (llm.py seam). Safety bounds preserved+proven: MAX_TOOL_CALLS=2, allowlist gate (not-allowlisted refused pre-exec, no SSRF content), sanitized TOOL_RESULT prefix, wall-clock timeout with shutdown(wait=False), cache incl. word-collision key test, graceful fallback + core-API-when-tutor-down. ADVERSARIAL PASS: confirmed model.py gone + zero app refs to deleted plumbing; 21 genuine langchain symbol uses in app/tutor; FINDING logged as new task M4-010 (residual _extract_json in service.py isolates JSON before server injects meta/content_type - defensible but slightly inconsistent with 'no bespoke scraping'; deferred for cleaner parse-then-inject investigation)."
+        }
+      ],
+      "started_at": "2026-08-21T05:09:05.491562+00:00",
+      "status": "completed"
+    },
+    "M4-008": {
+      "notes": [],
+      "status": "pending"
+    },
+    "M4-009": {
+      "notes": [],
+      "status": "pending"
+    },
+    "M4-010": {
+      "notes": [],
+      "status": "pending"
+    },
     "P0-001": {
       "completed_at": "2026-08-19T23:53:13.547832+00:00",
       "notes": [
@@ -342,6 +418,6 @@
       "status": "completed"
     }
   },
-  "updated_at": "2026-08-20T03:31:11.435834+00:00",
+  "updated_at": "2026-08-21T06:00:35.201705+00:00",
   "version": 1
 }

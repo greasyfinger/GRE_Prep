@@ -48,18 +48,16 @@ def get_tutor_service(
     service returns graceful "unavailable" results — the core study API stays
     fully usable regardless.
     """
-    from app.tutor.model import OpenAICompatibleModel, TutorModel
+    from app.tutor.llm import LlmClient, build_chat_client
     from app.tutor.service import TutorService
 
-    model: TutorModel | None = None
-    if settings.tutor_base_url.strip():
-        model = OpenAICompatibleModel(
-            base_url=settings.tutor_base_url,
-            model_name=settings.tutor_model_name,
-        )
+    client: LlmClient | None = build_chat_client(
+        base_url=settings.tutor_base_url,
+        model_name=settings.tutor_model_name,
+    )
     return TutorService(
         session,
-        model=model,
+        client=client,
         model_name=settings.tutor_model_name,
         model_revision=settings.tutor_model_revision,
         quantization=settings.tutor_quantization,

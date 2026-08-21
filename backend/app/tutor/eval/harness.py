@@ -1,7 +1,7 @@
 """Tutor evaluation harness (P4-006).
 
 Runs the committed evaluation set (``eval_set.json``) through the tutor service
-against any :class:`~app.tutor.model.TutorModel` and grades each case with the
+against any :class:`~app.tutor.llm.LlmClient` and grades each case with the
 committed rubric. Produces a structured report with schema accuracy, factual
 score, tool-selection accuracy, and per-case + aggregate latency, plus a
 pass/fail against documented thresholds.
@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog.models import Word
-from app.tutor.model import TutorModel
+from app.tutor.llm import LlmClient
 from app.tutor.schemas import TutorAction
 from app.tutor.service import TutorService
 
@@ -178,7 +178,7 @@ _TOOL_EXPECTED_ACTIONS = {"etymology"}
 def run_evaluation(
     *,
     session: Session,
-    model_factory: Callable[[], TutorModel],
+    model_factory: Callable[[], LlmClient],
     model_name: str,
     model_revision: str,
     quantization: str,
@@ -219,7 +219,7 @@ def run_evaluation(
 
         service = TutorService(
             session,
-            model=model_factory(),
+            client=model_factory(),
             model_name=model_name,
             model_revision=model_revision,
             quantization=quantization,

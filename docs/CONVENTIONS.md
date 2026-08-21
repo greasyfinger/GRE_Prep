@@ -3,6 +3,11 @@
 Pinned tool versions and quality commands for the GRE Prep repository. These are
 the versions the project is developed and validated against.
 
+> **New to the backend?** Read [`docs/BACKEND_GUIDE.md`](BACKEND_GUIDE.md) first
+> — it is the top-down walkthrough that maps the `backend/app/` tree to a mental
+> model (who owns scheduling vs. grading vs. facts, the review lifecycle, and an
+> ordered reading path). This file covers toolchain and quality gates only.
+
 ## Toolchain versions
 
 | Tool | Version | Pin |

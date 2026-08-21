@@ -7,9 +7,9 @@ This repository is intended for autonomous, long-running implementation work. Re
 - Build a single-user, local-first GRE vocabulary tutor.
 - Backend: Python 3.12+, FastAPI, SQLAlchemy, Alembic, SQLite.
 - Frontend: React + TypeScript + Vite using Adobe React Spectrum components and tokens.
-- Tutor: local MLX model (candidate selected by benchmark, <=10B, start at 4-bit), integrated through LangChain; use LangGraph only for the bounded tool loop.
+- Tutor: local MLX model (Qwen2.5-7B-Instruct-4bit for the current prototype; env-swappable with no code change), integrated through LangChain; use LangGraph only for the bounded tool loop. FakeJudge/FakeModel are for offline CI tests only — never the running prototype's grader.
 - Factual enrichment: attributed Wiktionary/Kaikki etymology and Open English WordNet lexical relationships.
-- The LLM never owns scheduling, pile membership, objective grading, learner progress, or factual etymology.
+- Learners never self-score. An LLM judge grades the learner's typed understanding against the curated definition and produces the FSRS rating. The judge grade is persisted, attributable (model/prompt/schema/rubric versions), and human-overridable; the FSRS adapter still owns all scheduling math. The LLM never *silently* owns scheduling, pile membership, learner progress, or factual etymology.
 
 ## Working protocol
 
@@ -21,8 +21,9 @@ This repository is intended for autonomous, long-running implementation work. Re
 6. Run the task's validation commands, then the relevant quality gates in `docs/VALIDATION.md`.
 7. Store screenshots, traces, reports, or benchmark output under `artifacts/TASK-ID/` when required. Artifacts are ignored by Git.
 8. Add a concise evidence note: `python3 scripts/taskctl.py note TASK-ID "what ran and what passed"`.
-9. Mark complete only after every acceptance criterion is demonstrably satisfied: `python3 scripts/taskctl.py complete TASK-ID`.
-10. If blocked, use `python3 scripts/taskctl.py block TASK-ID "specific blocker"`. Do not fabricate results or mark partial work complete.
+9. Adversarial verification before closing: run (or delegate to a subagent) a focused review that actively hunts for issues and inconsistencies in the just-completed work — fabricated/hopeful results, self-score leakage, schedule corruption on bad grades, fake-vs-real drift, doc/code mismatch, missing tests. Log every genuine finding as a NEW backlog task via `python3 scripts/taskctl.py add`. A task is closed only after real (never fabricated) command output confirms every acceptance criterion AND the adversarial pass is recorded in the note.
+10. Mark complete only after every acceptance criterion is demonstrably satisfied and step 9 is done: `python3 scripts/taskctl.py complete TASK-ID`.
+11. If blocked, use `python3 scripts/taskctl.py block TASK-ID "specific blocker"`. Do not fabricate results or mark partial work complete.
 
 ## Task modification rules
 

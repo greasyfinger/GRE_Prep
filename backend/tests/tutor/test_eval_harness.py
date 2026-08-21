@@ -24,7 +24,8 @@ from app.tutor.eval.harness import (
     load_eval_set,
     run_evaluation,
 )
-from app.tutor.model import ModelMessage, ModelTurn
+from app.tutor.llm import ToolRequest, ToolTurn
+from langchain_core.messages import BaseMessage, HumanMessage
 from sqlalchemy.orm import Session
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
@@ -58,18 +59,29 @@ class GoodFakeModel:
     def __init__(self) -> None:
         self._awaiting_final_for: str | None = None
 
-    def generate(self, messages: list[ModelMessage]) -> ModelTurn:
-        user = next((m.content for m in messages if m.role == "user"), "")
+    def generate_with_tools(
+        self, messages: list[BaseMessage], tool_schemas: list[object]
+    ) -> ToolTurn:
+        user = next(
+            (
+                m.content
+                for m in messages
+                if isinstance(m, HumanMessage)
+                and isinstance(m.content, str)
+                and not m.content.startswith("TOOL_RESULT")
+            ),
+            "",
+        )
         action = _action_of(user)
         # For etymology, ground on the tool once before answering.
-        if action == "etymology" and not any(m.role == "tool" for m in messages):
-            from app.tutor.model import ToolCall
-
+        if action == "etymology" and not any(
+            isinstance(m.content, str) and m.content.startswith("TOOL_RESULT") for m in messages
+        ):
             word = _word_of(user)
-            return ModelTurn(
-                text="", tool_call=ToolCall(name="lookup_etymology", arguments={"word": word})
+            return ToolTurn(
+                text="", tool_request=ToolRequest(name="lookup_etymology", arguments={"word": word})
             )
-        return ModelTurn(text=_good_answer(action, user, messages))
+        return ToolTurn(text=_good_answer(action, user, messages))
 
 
 def _action_of(user: str) -> str:
@@ -86,7 +98,7 @@ def _word_of(user: str) -> str:
     return ""
 
 
-def _good_answer(action: str, user: str, messages: list[ModelMessage]) -> str:
+def _good_answer(action: str, user: str, messages: list[BaseMessage]) -> str:
     word = _word_of(user)
     if action == "explain":
         if word == "prudent":
@@ -104,7 +116,14 @@ def _good_answer(action: str, user: str, messages: list[ModelMessage]) -> str:
             }
         )
     if action == "etymology":
-        tool = next((m.content for m in messages if m.role == "tool"), "")
+        tool = next(
+            (
+                m.content
+                for m in messages
+                if isinstance(m.content, str) and m.content.startswith("TOOL_RESULT")
+            ),
+            "",
+        )
         if "No verified etymology available." in tool:
             return json.dumps(
                 {"explanation": "There is no verified etymology available for this word."}
@@ -167,8 +186,10 @@ def test_harness_grades_a_good_model_as_passing(seeded: Session) -> None:
 
 def test_harness_flags_a_bad_model(seeded: Session) -> None:
     class BadModel:
-        def generate(self, messages: list[ModelMessage]) -> ModelTurn:
-            return ModelTurn(text="I am not going to answer in JSON at all.")
+        def generate_with_tools(
+            self, messages: list[BaseMessage], tool_schemas: list[object]
+        ) -> ToolTurn:
+            return ToolTurn(text="I am not going to answer in JSON at all.")
 
     report = run_evaluation(
         session=seeded,
@@ -185,13 +206,24 @@ def test_harness_catches_fabricated_etymology(seeded: Session) -> None:
     # A model that invents etymology for candor (which has none) must fail the
     # "acknowledge missing" factual check for that case.
     class FabricatingModel:
-        def generate(self, messages: list[ModelMessage]) -> ModelTurn:
-            user = next((m.content for m in messages if m.role == "user"), "")
+        def generate_with_tools(
+            self, messages: list[BaseMessage], tool_schemas: list[object]
+        ) -> ToolTurn:
+            user = next(
+                (
+                    m.content
+                    for m in messages
+                    if isinstance(m, HumanMessage)
+                    and isinstance(m.content, str)
+                    and not m.content.startswith("TOOL_RESULT")
+                ),
+                "",
+            )
             if _action_of(user) == "etymology":
-                return ModelTurn(
+                return ToolTurn(
                     text=json.dumps({"explanation": "It derives from ancient Sanskrit, obviously."})
                 )
-            return ModelTurn(text=json.dumps({"explanation": "ok"}))
+            return ToolTurn(text=json.dumps({"explanation": "ok"}))
 
     report = run_evaluation(
         session=seeded,

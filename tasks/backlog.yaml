@@ -8,8 +8,15 @@
     "priority": 100,
     "depends_on": [],
     "description": "Initialize Git and pin repository layout, Python/Node versions, formatting, linting, and test conventions.",
-    "acceptance": ["Git repository exists with documented tool versions", "Backend and frontend quality commands have configuration files", "Ignored files cover secrets, databases, datasets, models, build products, and artifacts"],
-    "validation": ["git status --short --branch", "python3 scripts/taskctl.py validate"],
+    "acceptance": [
+      "Git repository exists with documented tool versions",
+      "Backend and frontend quality commands have configuration files",
+      "Ignored files cover secrets, databases, datasets, models, build products, and artifacts"
+    ],
+    "validation": [
+      "git status --short --branch",
+      "python3 scripts/taskctl.py validate"
+    ],
     "artifacts": []
   },
   {
@@ -19,10 +26,18 @@
     "milestone": "M0 Foundation",
     "workstream": "data",
     "priority": 95,
-    "depends_on": ["P0-001"],
+    "depends_on": [
+      "P0-001"
+    ],
     "description": "Create a small original fixture across two groups plus malformed and duplicate fixture variants.",
-    "acceptance": ["Fixture includes definitions, examples, synonyms, pronunciation, and provenance", "Malformed and duplicate fixtures cover importer failure paths", "No production third-party dataset is committed"],
-    "validation": ["python -m pytest backend/tests/contracts -q"],
+    "acceptance": [
+      "Fixture includes definitions, examples, synonyms, pronunciation, and provenance",
+      "Malformed and duplicate fixtures cover importer failure paths",
+      "No production third-party dataset is committed"
+    ],
+    "validation": [
+      "python -m pytest backend/tests/contracts -q"
+    ],
     "artifacts": []
   },
   {
@@ -32,10 +47,20 @@
     "milestone": "M0 Foundation",
     "workstream": "backend",
     "priority": 90,
-    "depends_on": ["P0-001"],
+    "depends_on": [
+      "P0-001"
+    ],
     "description": "Create typed settings, application factory, API v1 router, health/readiness/version endpoints, Ruff, mypy, and pytest.",
-    "acceptance": ["Application starts with one documented command", "Health, readiness, and version endpoints have integration tests", "Invalid configuration fails with an actionable message"],
-    "validation": ["cd backend && ruff check .", "cd backend && mypy app", "cd backend && pytest -q"],
+    "acceptance": [
+      "Application starts with one documented command",
+      "Health, readiness, and version endpoints have integration tests",
+      "Invalid configuration fails with an actionable message"
+    ],
+    "validation": [
+      "cd backend && ruff check .",
+      "cd backend && mypy app",
+      "cd backend && pytest -q"
+    ],
     "artifacts": []
   },
   {
@@ -45,10 +70,20 @@
     "milestone": "M0 Foundation",
     "workstream": "frontend",
     "priority": 90,
-    "depends_on": ["P0-001"],
+    "depends_on": [
+      "P0-001"
+    ],
     "description": "Create Vite React TypeScript app, Spectrum provider/application shell, routing, linting, Vitest, and API configuration.",
-    "acceptance": ["Application renders with Adobe React Spectrum", "Desktop and mobile shell tests pass", "Loading and backend-unavailable states are represented"],
-    "validation": ["cd frontend && npm run lint", "cd frontend && npm run test -- --run", "cd frontend && npm run build"],
+    "acceptance": [
+      "Application renders with Adobe React Spectrum",
+      "Desktop and mobile shell tests pass",
+      "Loading and backend-unavailable states are represented"
+    ],
+    "validation": [
+      "cd frontend && npm run lint",
+      "cd frontend && npm run test -- --run",
+      "cd frontend && npm run build"
+    ],
     "artifacts": []
   },
   {
@@ -58,10 +93,19 @@
     "milestone": "M0 Foundation",
     "workstream": "persistence",
     "priority": 88,
-    "depends_on": ["P1-001"],
+    "depends_on": [
+      "P1-001"
+    ],
     "description": "Add SQLAlchemy sessions, SQLite pragmas, Alembic, and migration testing.",
-    "acceptance": ["Fresh database upgrades to head", "Foreign keys and WAL behavior are configured", "Migration smoke test runs against a temporary database"],
-    "validation": ["cd backend && alembic upgrade head", "cd backend && pytest tests/migrations -q"],
+    "acceptance": [
+      "Fresh database upgrades to head",
+      "Foreign keys and WAL behavior are configured",
+      "Migration smoke test runs against a temporary database"
+    ],
+    "validation": [
+      "cd backend && alembic upgrade head",
+      "cd backend && pytest tests/migrations -q"
+    ],
     "artifacts": []
   },
   {
@@ -71,11 +115,24 @@
     "milestone": "M0 Foundation",
     "workstream": "infra",
     "priority": 80,
-    "depends_on": ["P1-001", "P1-002", "P1-003"],
+    "depends_on": [
+      "P1-001",
+      "P1-002",
+      "P1-003"
+    ],
     "description": "Containerize frontend/backend development and production-like startup with persistent SQLite storage.",
-    "acceptance": ["Compose starts healthy services", "SQLite state survives service recreation", "README contains verified startup and teardown commands"],
-    "validation": ["docker compose config", "./scripts/smoke-compose.sh"],
-    "artifacts": ["artifacts/P1-004/commands.txt"]
+    "acceptance": [
+      "Compose starts healthy services",
+      "SQLite state survives service recreation",
+      "README contains verified startup and teardown commands"
+    ],
+    "validation": [
+      "docker compose config",
+      "./scripts/smoke-compose.sh"
+    ],
+    "artifacts": [
+      "artifacts/P1-004/commands.txt"
+    ]
   },
   {
     "id": "P1-005",
@@ -84,10 +141,19 @@
     "milestone": "M0 Foundation",
     "workstream": "contract",
     "priority": 78,
-    "depends_on": ["P1-001", "P1-002"],
+    "depends_on": [
+      "P1-001",
+      "P1-002"
+    ],
     "description": "Generate or validate frontend API types from backend OpenAPI and fail on drift.",
-    "acceptance": ["Frontend uses typed API contracts", "Schema regeneration is deterministic", "CI-style drift check fails on uncommitted contract changes"],
-    "validation": ["./scripts/check-openapi.sh"],
+    "acceptance": [
+      "Frontend uses typed API contracts",
+      "Schema regeneration is deterministic",
+      "CI-style drift check fails on uncommitted contract changes"
+    ],
+    "validation": [
+      "./scripts/check-openapi.sh"
+    ],
     "artifacts": []
   },
   {
@@ -97,10 +163,19 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "data",
     "priority": 75,
-    "depends_on": ["P0-002", "P1-003"],
+    "depends_on": [
+      "P0-002",
+      "P1-003"
+    ],
     "description": "Add sources, imports, vocabulary, definitions, examples, relations, etymology, and provenance models/migration.",
-    "acceptance": ["All factual records can retain source/version/license/hash metadata", "Duplicate normalized words in different groups are representable", "Deleting an import cannot cascade into learner state"],
-    "validation": ["cd backend && pytest tests/catalog tests/migrations -q"],
+    "acceptance": [
+      "All factual records can retain source/version/license/hash metadata",
+      "Duplicate normalized words in different groups are representable",
+      "Deleting an import cannot cascade into learner state"
+    ],
+    "validation": [
+      "cd backend && pytest tests/catalog tests/migrations -q"
+    ],
     "artifacts": []
   },
   {
@@ -110,10 +185,20 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "data",
     "priority": 74,
-    "depends_on": ["P2-001"],
+    "depends_on": [
+      "P2-001"
+    ],
     "description": "Separate fetch, normalize, validate, and populate; provide fixture import CLI and source adapter protocol.",
-    "acceptance": ["Fixture imports deterministically", "Reimport is idempotent", "Malformed input fails without partial population", "Removed upstream entries become inactive rather than deleted"],
-    "validation": ["cd backend && pytest tests/importer -q", "cd backend && python -m app.cli import-fixture ../fixtures/vocabulary.json"],
+    "acceptance": [
+      "Fixture imports deterministically",
+      "Reimport is idempotent",
+      "Malformed input fails without partial population",
+      "Removed upstream entries become inactive rather than deleted"
+    ],
+    "validation": [
+      "cd backend && pytest tests/importer -q",
+      "cd backend && python -m app.cli import-fixture ../fixtures/vocabulary.json"
+    ],
     "artifacts": []
   },
   {
@@ -123,10 +208,19 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "learning",
     "priority": 73,
-    "depends_on": ["P1-003", "P2-001"],
+    "depends_on": [
+      "P1-003",
+      "P2-001"
+    ],
     "description": "Add learner settings, scheduler state, study sessions, review events, notes, and idempotency records.",
-    "acceptance": ["Review events are append-only", "Review idempotency keys are unique", "Catalog reimport tests prove learner rows remain intact"],
-    "validation": ["cd backend && pytest tests/learning/test_models.py tests/importer/test_preserves_progress.py -q"],
+    "acceptance": [
+      "Review events are append-only",
+      "Review idempotency keys are unique",
+      "Catalog reimport tests prove learner rows remain intact"
+    ],
+    "validation": [
+      "cd backend && pytest tests/learning/test_models.py tests/importer/test_preserves_progress.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -136,10 +230,19 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "learning",
     "priority": 72,
-    "depends_on": ["P2-003"],
+    "depends_on": [
+      "P2-003"
+    ],
     "description": "Wrap a maintained FSRS package behind domain types, injectable clock, and persisted algorithm version.",
-    "acceptance": ["Again/Hard/Good/Easy transitions are frozen-clock tested", "Incorrect review creates relearning", "Timezone conversion does not alter UTC due instants", "Algorithm package/version is recorded"],
-    "validation": ["cd backend && pytest tests/learning/test_scheduler.py -q"],
+    "acceptance": [
+      "Again/Hard/Good/Easy transitions are frozen-clock tested",
+      "Incorrect review creates relearning",
+      "Timezone conversion does not alter UTC due instants",
+      "Algorithm package/version is recorded"
+    ],
+    "validation": [
+      "cd backend && pytest tests/learning/test_scheduler.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -149,10 +252,18 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "learning",
     "priority": 71,
-    "depends_on": ["P2-004"],
+    "depends_on": [
+      "P2-004"
+    ],
     "description": "Implement Not Done, Revision, Done queries and daily queue ordering without redundant pile state.",
-    "acceptance": ["Piles are mutually consistent derived views", "Learning and overdue items precede due-today and new items", "Display limits never erase or conceal overdue counts"],
-    "validation": ["cd backend && pytest tests/learning/test_piles.py tests/learning/test_queue.py -q"],
+    "acceptance": [
+      "Piles are mutually consistent derived views",
+      "Learning and overdue items precede due-today and new items",
+      "Display limits never erase or conceal overdue counts"
+    ],
+    "validation": [
+      "cd backend && pytest tests/learning/test_piles.py tests/learning/test_queue.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -162,10 +273,20 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "backend",
     "priority": 70,
-    "depends_on": ["P2-002", "P2-005"],
+    "depends_on": [
+      "P2-002",
+      "P2-005"
+    ],
     "description": "Expose word detail, pile counts/lists, session creation, answer reveal, and idempotent review submission.",
-    "acceptance": ["Complete learn/review API workflow passes", "Duplicate review submission has no duplicate effect", "Errors follow the documented API error contract"],
-    "validation": ["cd backend && pytest tests/api/test_study_flow.py -q", "./scripts/check-openapi.sh"],
+    "acceptance": [
+      "Complete learn/review API workflow passes",
+      "Duplicate review submission has no duplicate effect",
+      "Errors follow the documented API error contract"
+    ],
+    "validation": [
+      "cd backend && pytest tests/api/test_study_flow.py -q",
+      "./scripts/check-openapi.sh"
+    ],
     "artifacts": []
   },
   {
@@ -175,10 +296,20 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "frontend",
     "priority": 65,
-    "depends_on": ["P1-005", "P2-006"],
+    "depends_on": [
+      "P1-005",
+      "P2-006"
+    ],
     "description": "Create Spectrum dashboard cards and browsable Not Done, Revision, and Done views.",
-    "acceptance": ["Counts reconcile with API", "Loading, empty, and failure states are accessible", "Layout is usable at desktop and mobile widths"],
-    "validation": ["cd frontend && npm run test -- --run", "cd frontend && npm run build"],
+    "acceptance": [
+      "Counts reconcile with API",
+      "Loading, empty, and failure states are accessible",
+      "Layout is usable at desktop and mobile widths"
+    ],
+    "validation": [
+      "cd frontend && npm run test -- --run",
+      "cd frontend && npm run build"
+    ],
     "artifacts": []
   },
   {
@@ -188,10 +319,19 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "frontend",
     "priority": 64,
-    "depends_on": ["P3-001"],
+    "depends_on": [
+      "P3-001"
+    ],
     "description": "Implement recall-before-reveal and Again/Hard/Good/Easy controls with source distinction.",
-    "acceptance": ["Learner can complete a new-word flow by keyboard", "Double submission is prevented", "Reload safely resumes or clearly abandons the active session"],
-    "validation": ["cd frontend && npm run test -- --run src/features/learn", "cd frontend && npm run build"],
+    "acceptance": [
+      "Learner can complete a new-word flow by keyboard",
+      "Double submission is prevented",
+      "Reload safely resumes or clearly abandons the active session"
+    ],
+    "validation": [
+      "cd frontend && npm run test -- --run src/features/learn",
+      "cd frontend && npm run build"
+    ],
     "artifacts": []
   },
   {
@@ -201,10 +341,19 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "frontend",
     "priority": 63,
-    "depends_on": ["P3-001"],
+    "depends_on": [
+      "P3-001"
+    ],
     "description": "Implement due-review recall and self-rating, including relearning feedback.",
-    "acceptance": ["Correct and incorrect workflows show resulting schedule/state", "Keyboard and screen-reader labels cover all controls", "No due item silently disappears after an error"],
-    "validation": ["cd frontend && npm run test -- --run src/features/review", "cd frontend && npm run build"],
+    "acceptance": [
+      "Correct and incorrect workflows show resulting schedule/state",
+      "Keyboard and screen-reader labels cover all controls",
+      "No due item silently disappears after an error"
+    ],
+    "validation": [
+      "cd frontend && npm run test -- --run src/features/review",
+      "cd frontend && npm run build"
+    ],
     "artifacts": []
   },
   {
@@ -214,11 +363,25 @@
     "milestone": "M1 Core Vertical Slice",
     "workstream": "qa",
     "priority": 62,
-    "depends_on": ["P1-004", "P3-002", "P3-003"],
+    "depends_on": [
+      "P1-004",
+      "P3-002",
+      "P3-003"
+    ],
     "description": "Automate fresh dashboard, learn, controlled due review, correct/incorrect paths, reload/restart persistence, desktop/mobile screenshots, and axe checks.",
-    "acceptance": ["Critical journeys pass at 1440x900 and 390x844", "Named screenshots and traces are produced", "No serious or critical axe violations", "Tests use deterministic fixture and clock"],
-    "validation": ["npm --prefix tests/e2e run test", "npm --prefix tests/e2e run test:a11y"],
-    "artifacts": ["artifacts/P3-004/playwright/"]
+    "acceptance": [
+      "Critical journeys pass at 1440x900 and 390x844",
+      "Named screenshots and traces are produced",
+      "No serious or critical axe violations",
+      "Tests use deterministic fixture and clock"
+    ],
+    "validation": [
+      "npm --prefix tests/e2e run test",
+      "npm --prefix tests/e2e run test:a11y"
+    ],
+    "artifacts": [
+      "artifacts/P3-004/playwright/"
+    ]
   },
   {
     "id": "P4-001",
@@ -227,10 +390,19 @@
     "milestone": "M2 Enrichment and Tutor",
     "workstream": "enrichment",
     "priority": 55,
-    "depends_on": ["P2-002"],
+    "depends_on": [
+      "P2-002"
+    ],
     "description": "Normalize etymology, lemma, IPA, and audio metadata from a pinned structured fixture/snapshot with full provenance.",
-    "acceptance": ["Multiple etymology/POS records are handled", "Lemma fallback is source-supported only", "Missing etymology is explicit", "CC BY-SA provenance is persisted and displayed"],
-    "validation": ["cd backend && pytest tests/enrichment/test_wiktionary.py -q"],
+    "acceptance": [
+      "Multiple etymology/POS records are handled",
+      "Lemma fallback is source-supported only",
+      "Missing etymology is explicit",
+      "CC BY-SA provenance is persisted and displayed"
+    ],
+    "validation": [
+      "cd backend && pytest tests/enrichment/test_wiktionary.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -240,10 +412,18 @@
     "milestone": "M2 Enrichment and Tutor",
     "workstream": "enrichment",
     "priority": 54,
-    "depends_on": ["P2-002"],
+    "depends_on": [
+      "P2-002"
+    ],
     "description": "Pin OEWN 2025 and normalize senses, examples, antonyms, hypernyms, and related terms.",
-    "acceptance": ["Dataset version and both required attributions are retained", "Sense/POS ambiguity is preserved", "Tests run from local fixed data without network"],
-    "validation": ["cd backend && pytest tests/enrichment/test_oewn.py -q"],
+    "acceptance": [
+      "Dataset version and both required attributions are retained",
+      "Sense/POS ambiguity is preserved",
+      "Tests run from local fixed data without network"
+    ],
+    "validation": [
+      "cd backend && pytest tests/enrichment/test_oewn.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -253,11 +433,24 @@
     "milestone": "M2 Enrichment and Tutor",
     "workstream": "enrichment",
     "priority": 53,
-    "depends_on": ["P4-001", "P4-002", "P3-001"],
+    "depends_on": [
+      "P4-001",
+      "P4-002",
+      "P3-001"
+    ],
     "description": "Add idempotent enrichment command, coverage report, and source/license display on word detail.",
-    "acceptance": ["Command can resume safely", "Coverage and missing-data report is generated", "Every displayed factual enrichment has accessible source attribution"],
-    "validation": ["cd backend && pytest tests/enrichment/test_pipeline.py -q", "npm --prefix tests/e2e run test -- attribution.spec.ts"],
-    "artifacts": ["artifacts/P4-003/coverage/"]
+    "acceptance": [
+      "Command can resume safely",
+      "Coverage and missing-data report is generated",
+      "Every displayed factual enrichment has accessible source attribution"
+    ],
+    "validation": [
+      "cd backend && pytest tests/enrichment/test_pipeline.py -q",
+      "npm --prefix tests/e2e run test -- attribution.spec.ts"
+    ],
+    "artifacts": [
+      "artifacts/P4-003/coverage/"
+    ]
   },
   {
     "id": "P4-004",
@@ -266,10 +459,19 @@
     "milestone": "M2 Enrichment and Tutor",
     "workstream": "tutor",
     "priority": 52,
-    "depends_on": ["P2-006", "P4-003"],
+    "depends_on": [
+      "P2-006",
+      "P4-003"
+    ],
     "description": "Build minimal per-request context and Pydantic schemas for explanations, examples, mnemonics, comparisons, citations, and quiz prompts.",
-    "acceptance": ["Context excludes unrelated history and secrets", "Curated, sourced, and generated fields remain distinguishable", "Prompt and schema versions are explicit"],
-    "validation": ["cd backend && pytest tests/tutor/test_context.py tests/tutor/test_schemas.py -q"],
+    "acceptance": [
+      "Context excludes unrelated history and secrets",
+      "Curated, sourced, and generated fields remain distinguishable",
+      "Prompt and schema versions are explicit"
+    ],
+    "validation": [
+      "cd backend && pytest tests/tutor/test_context.py tests/tutor/test_schemas.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -279,10 +481,19 @@
     "milestone": "M2 Enrichment and Tutor",
     "workstream": "tutor",
     "priority": 51,
-    "depends_on": ["P4-004"],
+    "depends_on": [
+      "P4-004"
+    ],
     "description": "Add OpenAI-compatible MLX adapter, semantic source tools, two-step graph limit, structured validation/repair, timeout, and cache.",
-    "acceptance": ["Zero-tool and tool paths work with fakes", "Arbitrary URLs and mutation/code tools are impossible", "Malformed calls, source prompt injection, timeout, and step limit are safe", "Core API remains usable when tutor is down"],
-    "validation": ["cd backend && pytest tests/tutor -q"],
+    "acceptance": [
+      "Zero-tool and tool paths work with fakes",
+      "Arbitrary URLs and mutation/code tools are impossible",
+      "Malformed calls, source prompt injection, timeout, and step limit are safe",
+      "Core API remains usable when tutor is down"
+    ],
+    "validation": [
+      "cd backend && pytest tests/tutor -q"
+    ],
     "artifacts": []
   },
   {
@@ -292,11 +503,22 @@
     "milestone": "M2 Enrichment and Tutor",
     "workstream": "tutor",
     "priority": 50,
-    "depends_on": ["P4-005"],
+    "depends_on": [
+      "P4-005"
+    ],
     "description": "Evaluate available 7B-10B MLX instruct candidates at 4-bit; compare 8-bit only if quality needs it.",
-    "acceptance": ["Fixed evaluation set and rubric are committed", "Report includes exact model revision, quantization, latency, throughput, memory, schema and tool accuracy", "Chosen model meets documented thresholds or blocker is recorded"],
-    "validation": ["cd backend && pytest tests/tutor/test_eval_harness.py -q", "./scripts/benchmark-mlx.sh"],
-    "artifacts": ["artifacts/P4-006/benchmarks/"]
+    "acceptance": [
+      "Fixed evaluation set and rubric are committed",
+      "Report includes exact model revision, quantization, latency, throughput, memory, schema and tool accuracy",
+      "Chosen model meets documented thresholds or blocker is recorded"
+    ],
+    "validation": [
+      "cd backend && pytest tests/tutor/test_eval_harness.py -q",
+      "./scripts/benchmark-mlx.sh"
+    ],
+    "artifacts": [
+      "artifacts/P4-006/benchmarks/"
+    ]
   },
   {
     "id": "P4-007",
@@ -305,11 +527,24 @@
     "milestone": "M2 Enrichment and Tutor",
     "workstream": "frontend",
     "priority": 49,
-    "depends_on": ["P4-005", "P3-002"],
+    "depends_on": [
+      "P4-005",
+      "P3-002"
+    ],
     "description": "Add Spectrum tutor actions, generated labels, citations, streaming/loading states, cache display, and model-unavailable fallback.",
-    "acceptance": ["Every generated item is labeled", "Citations are keyboard accessible", "Tutor failure never blocks rating or review", "Repeated cached request is represented correctly"],
-    "validation": ["cd frontend && npm run test -- --run src/features/tutor", "npm --prefix tests/e2e run test -- tutor.spec.ts"],
-    "artifacts": ["artifacts/P4-007/playwright/"]
+    "acceptance": [
+      "Every generated item is labeled",
+      "Citations are keyboard accessible",
+      "Tutor failure never blocks rating or review",
+      "Repeated cached request is represented correctly"
+    ],
+    "validation": [
+      "cd frontend && npm run test -- --run src/features/tutor",
+      "npm --prefix tests/e2e run test -- tutor.spec.ts"
+    ],
+    "artifacts": [
+      "artifacts/P4-007/playwright/"
+    ]
   },
   {
     "id": "P5-001",
@@ -318,10 +553,18 @@
     "milestone": "M3 Full MVP",
     "workstream": "analytics",
     "priority": 40,
-    "depends_on": ["P2-003"],
+    "depends_on": [
+      "P2-003"
+    ],
     "description": "Store study days, timezone, target date/pace, and compute expected progress, ahead/behind words/days, and inactivity.",
-    "acceptance": ["DST and timezone boundary tests pass", "Ahead/behind values are reproducible from plan/history", "Messages are factual and non-punitive"],
-    "validation": ["cd backend && pytest tests/analytics/test_study_plan.py -q"],
+    "acceptance": [
+      "DST and timezone boundary tests pass",
+      "Ahead/behind values are reproducible from plan/history",
+      "Messages are factual and non-punitive"
+    ],
+    "validation": [
+      "cd backend && pytest tests/analytics/test_study_plan.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -331,10 +574,19 @@
     "milestone": "M3 Full MVP",
     "workstream": "analytics",
     "priority": 39,
-    "depends_on": ["P2-005", "P2-006"],
+    "depends_on": [
+      "P2-005",
+      "P2-006"
+    ],
     "description": "Compute recent accuracy, retention estimate, confidence, weak words, confusion pairs, daily activity, and group completion.",
-    "acceptance": ["Metrics reconcile with review events", "Empty and sparse histories are handled", "Confidence is derived and not the scheduler source of truth"],
-    "validation": ["cd backend && pytest tests/analytics/test_metrics.py -q"],
+    "acceptance": [
+      "Metrics reconcile with review events",
+      "Empty and sparse histories are handled",
+      "Confidence is derived and not the scheduler source of truth"
+    ],
+    "validation": [
+      "cd backend && pytest tests/analytics/test_metrics.py -q"
+    ],
     "artifacts": []
   },
   {
@@ -344,11 +596,25 @@
     "milestone": "M3 Full MVP",
     "workstream": "frontend",
     "priority": 38,
-    "depends_on": ["P5-001", "P5-002", "P3-001"],
+    "depends_on": [
+      "P5-001",
+      "P5-002",
+      "P3-001"
+    ],
     "description": "Add Spectrum progress views, plan settings, in-app reminders, and sourced/generated motivation cards.",
-    "acceptance": ["Metrics and plan status reconcile with API", "Charts have text alternatives", "Motivation content clearly indicates source/generated status", "Mobile layout is usable"],
-    "validation": ["cd frontend && npm run test -- --run src/features/progress", "npm --prefix tests/e2e run test -- progress.spec.ts"],
-    "artifacts": ["artifacts/P5-003/playwright/"]
+    "acceptance": [
+      "Metrics and plan status reconcile with API",
+      "Charts have text alternatives",
+      "Motivation content clearly indicates source/generated status",
+      "Mobile layout is usable"
+    ],
+    "validation": [
+      "cd frontend && npm run test -- --run src/features/progress",
+      "npm --prefix tests/e2e run test -- progress.spec.ts"
+    ],
+    "artifacts": [
+      "artifacts/P5-003/playwright/"
+    ]
   },
   {
     "id": "P6-001",
@@ -357,11 +623,21 @@
     "milestone": "M3 Full MVP",
     "workstream": "operations",
     "priority": 30,
-    "depends_on": ["P2-006"],
+    "depends_on": [
+      "P2-006"
+    ],
     "description": "Export learner data and provenance, create consistent SQLite backup, and restore with validation.",
-    "acceptance": ["Backup during normal operation is consistent", "Restore reproduces catalog links, progress, and history", "Corrupt/incompatible backups fail safely"],
-    "validation": ["cd backend && pytest tests/operations/test_backup_restore.py -q"],
-    "artifacts": ["artifacts/P6-001/test-results/"]
+    "acceptance": [
+      "Backup during normal operation is consistent",
+      "Restore reproduces catalog links, progress, and history",
+      "Corrupt/incompatible backups fail safely"
+    ],
+    "validation": [
+      "cd backend && pytest tests/operations/test_backup_restore.py -q"
+    ],
+    "artifacts": [
+      "artifacts/P6-001/test-results/"
+    ]
   },
   {
     "id": "P6-002",
@@ -370,11 +646,25 @@
     "milestone": "M3 Full MVP",
     "workstream": "qa",
     "priority": 29,
-    "depends_on": ["P3-004", "P4-007", "P5-003"],
+    "depends_on": [
+      "P3-004",
+      "P4-007",
+      "P5-003"
+    ],
     "description": "Audit keyboard, focus, announcements, contrast, reduced motion, zoom, and desktop/mobile layouts.",
-    "acceptance": ["Core flow completes keyboard-only", "No serious/critical axe violations", "Focus and status announcements are correct", "200% zoom remains operable"],
-    "validation": ["npm --prefix tests/e2e run test:a11y", "npm --prefix tests/e2e run test:responsive"],
-    "artifacts": ["artifacts/P6-002/playwright/"]
+    "acceptance": [
+      "Core flow completes keyboard-only",
+      "No serious/critical axe violations",
+      "Focus and status announcements are correct",
+      "200% zoom remains operable"
+    ],
+    "validation": [
+      "npm --prefix tests/e2e run test:a11y",
+      "npm --prefix tests/e2e run test:responsive"
+    ],
+    "artifacts": [
+      "artifacts/P6-002/playwright/"
+    ]
   },
   {
     "id": "P6-003",
@@ -383,11 +673,24 @@
     "milestone": "M3 Full MVP",
     "workstream": "qa",
     "priority": 28,
-    "depends_on": ["P4-005", "P6-001"],
+    "depends_on": [
+      "P4-005",
+      "P6-001"
+    ],
     "description": "Verify localhost binding, CORS, input limits, URL allowlist, source sanitization, secret scans, dependency audits, and offline study flow.",
-    "acceptance": ["Services bind to localhost by default", "Tutor cannot escape source/tool allowlists", "Core learn/review works with network/model disabled", "No committed secret/dataset/model artifacts"],
-    "validation": ["./scripts/security-check.sh", "./scripts/offline-smoke.sh"],
-    "artifacts": ["artifacts/P6-003/test-results/"]
+    "acceptance": [
+      "Services bind to localhost by default",
+      "Tutor cannot escape source/tool allowlists",
+      "Core learn/review works with network/model disabled",
+      "No committed secret/dataset/model artifacts"
+    ],
+    "validation": [
+      "./scripts/security-check.sh",
+      "./scripts/offline-smoke.sh"
+    ],
+    "artifacts": [
+      "artifacts/P6-003/test-results/"
+    ]
   },
   {
     "id": "P6-004",
@@ -396,10 +699,321 @@
     "milestone": "M3 Full MVP",
     "workstream": "release",
     "priority": 20,
-    "depends_on": ["P6-001", "P6-002", "P6-003"],
+    "depends_on": [
+      "P6-001",
+      "P6-002",
+      "P6-003"
+    ],
     "description": "Run all static, unit, integration, browser, accessibility, persistence, backup, offline, and documentation checks from a clean checkout.",
-    "acceptance": ["All documented gates pass from clean checkout", "Screenshots/reports are archived under the task artifact directory", "README commands match executed commands", "Known limitations are documented"],
-    "validation": ["./scripts/validate-all.sh"],
-    "artifacts": ["artifacts/P6-004/"]
+    "acceptance": [
+      "All documented gates pass from clean checkout",
+      "Screenshots/reports are archived under the task artifact directory",
+      "README commands match executed commands",
+      "Known limitations are documented"
+    ],
+    "validation": [
+      "./scripts/validate-all.sh"
+    ],
+    "artifacts": [
+      "artifacts/P6-004/"
+    ]
+  },
+  {
+    "id": "M4-000",
+    "title": "Backend code-walkthrough doc and readability baseline",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "docs",
+    "priority": 200,
+    "depends_on": [],
+    "description": "Write docs/BACKEND_GUIDE.md: an intuitive, top-down walkthrough of the backend that a newcomer can follow to understand the code. Explain the module map (config, db, catalog, learning, enrichment, tutor, analytics, api, operations), the request lifecycle for a review, who owns scheduling vs grading vs facts, and the object model (services vs adapters vs ORM). Include a 'read these files in this order' path and one sequence diagram (text) for the learn flow. No behavior change; this is orientation for every later M4 task. Establish the readability rubric used by later refactors (small focused modules, documented public methods, OO seams behind protocols, no dead code).",
+    "acceptance": [
+      "docs/BACKEND_GUIDE.md exists and links each backend module to its responsibility and its owning invariant",
+      "Guide includes an ordered reading path and a text sequence diagram of the current review flow",
+      "Guide states explicitly who owns scheduling, grading, pile membership, and factual etymology",
+      "docs/CONVENTIONS.md references the guide as the entry point for backend readers"
+    ],
+    "validation": [
+      "python3 scripts/taskctl.py validate",
+      "test -f docs/BACKEND_GUIDE.md"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-001",
+    "title": "Define judge/evaluator schemas and rubric",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "tutor",
+    "priority": 190,
+    "depends_on": [
+      "M4-000"
+    ],
+    "description": "Add the evaluator (judge) contract in app/tutor/judge_schemas.py and a committed rubric app/tutor/eval/JUDGE_RUBRIC.md. The judge receives a learner's free-text understanding of one word plus the curated definition(s) and returns a structured verdict: an FSRS grade (again|hard|good|easy), a short factual correction of any misconception, matched/missed key sense points, and a confidence. Reuse the existing GenerationMeta/versioning pattern (PROMPT_VERSION/SCHEMA_VERSION bump) and the fixed content_type='generated' label. The grade enum must map 1:1 onto learning.models.Rating. The rubric defines how understanding maps to each grade with worked examples and forbids grading on facts absent from the curated definition.",
+    "acceptance": [
+      "JudgeVerdict pydantic schema validates grade in {again,hard,good,easy}, correction, matched/missed points, confidence 0..1, and carries GenerationMeta",
+      "Grade enum maps 1:1 to app.learning.models.Rating with a tested converter",
+      "Judge prompt+schema versions are explicit and distinct from the generation-tutor versions",
+      "JUDGE_RUBRIC.md defines grade boundaries with at least four worked examples and the 'no facts beyond curated definition' rule"
+    ],
+    "validation": [
+      "cd backend && ruff check app/tutor && mypy app/tutor",
+      "cd backend && pytest tests/tutor/test_judge_schemas.py -q"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-002",
+    "title": "Implement LangChain-idiomatic judge chain",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "tutor",
+    "priority": 180,
+    "depends_on": [
+      "M4-001",
+      "M4-007"
+    ],
+    "description": "Build the judge as an idiomatic LangChain runnable: a ChatPromptTemplate piped into a chat model bound with structured output (with_structured_output / PydanticOutputParser) that returns a JudgeVerdict directly, replacing hand-rolled JSON extraction and manual repair for this path. The judge grades ONLY against the curated definition passed in context; it must not invent facts. It has no tools and cannot mutate progress. Provide a deterministic FakeJudge for tests. Wall-clock timeout and graceful fallback: if the judge is unavailable, return a safe 'ungraded' verdict so the learn/review flow still works (see M4-005 for how an ungraded attempt is handled). Add a JudgeService mirroring TutorService's safety envelope but far simpler.",
+    "acceptance": [
+      "Judge is a LangChain runnable using structured output (no bespoke JSON scraping on the happy path)",
+      "Judge grades a typed understanding end-to-end against the REAL local Qwen2.5-7B-Instruct-4bit served via mlx_lm server (OpenAI-compatible, configured by GRE_TUTOR_BASE_URL) and returns a valid JudgeVerdict; model is config-driven and swappable via env with no code change",
+      "FakeJudge is used ONLY for offline unit tests (CI determinism); it is never the running prototype's grader",
+      "Judge cannot call tools or mutate scheduler/review/notes state (proven by test)",
+      "Judge timeout/failure yields a safe ungraded verdict and never raises into the caller",
+      "Judge grades strictly against curated definition; a fabricated-fact probe is caught by a test"
+    ],
+    "validation": [
+      "cd backend && ruff check app/tutor && mypy app/tutor",
+      "cd backend && pytest tests/tutor/test_judge_service.py -q",
+      "./scripts/judge-smoke.sh"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-003",
+    "title": "Persist append-only understanding attempts and judge verdicts",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "learning",
+    "priority": 170,
+    "depends_on": [
+      "M4-001"
+    ],
+    "description": "Add an append-only UnderstandingAttempt model + Alembic migration capturing: word_id, session_id, the learner's raw text, the judge grade, correction, matched/missed points, confidence, judge model/prompt/schema/rubric versions, an optional human_override_grade, and reviewed_at (UTC). This is the persisted, attributable, auditable record that makes the judge grade transparent and override-able. It links to the ReviewEvent it produced. Reimport must never touch these rows (extend the preserves-progress test).",
+    "acceptance": [
+      "UnderstandingAttempt rows are append-only and record judge grade + full judge provenance (model/prompt/schema/rubric versions)",
+      "human_override_grade is nullable and, when set, is what downstream reads treat as authoritative",
+      "Each attempt can be linked to the ReviewEvent it produced",
+      "Catalog reimport leaves UnderstandingAttempt rows intact (test extended)",
+      "Migration upgrades and downgrades cleanly with no drift"
+    ],
+    "validation": [
+      "cd backend && pytest tests/learning/test_models.py tests/importer/test_preserves_progress.py tests/migrations -q",
+      "cd backend && alembic upgrade head && alembic downgrade -1 && alembic upgrade head"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-004",
+    "title": "Judge grade drives FSRS; remove self-scoring from the domain",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "learning",
+    "priority": 160,
+    "depends_on": [
+      "M4-002",
+      "M4-002b",
+      "M4-003"
+    ],
+    "description": "Rewire StudyService so a review is submitted with the learner's typed understanding, not a self-chosen rating. The service calls the JudgeService, converts the verdict grade (or human_override_grade when present) to an fsrs Rating, applies it via the FSRS adapter, appends the ReviewEvent, and records the linked UnderstandingAttempt in one transaction. The FSRS adapter still owns all scheduling math; the judge only supplies the rating input that the human used to supply. When the judge is unavailable, do not silently fabricate a grade: persist the attempt as ungraded and leave the schedule unchanged (surfaced to the UI as 'needs grading later'). Update docs/DECISIONS.md (retire 'self-grading') and the AGENTS.md invariant wording so the LLM 'grades understanding' but never 'silently owns scheduling' (grade is persisted, attributable, human-overridable).",
+    "acceptance": [
+      "submit_review takes learner understanding text and derives the FSRS rating from the judge verdict, not from a client-supplied rating",
+      "human_override_grade, when set, overrides the judge grade before it reaches FSRS (tested)",
+      "FSRS adapter remains the sole scheduler; frozen-clock tests show again/hard/good/easy transitions driven by judge grades including relearning on 'again'",
+      "Judge-unavailable path records an ungraded attempt and makes no schedule change (tested)",
+      "Review submission remains idempotent by idempotency_key",
+      "docs/DECISIONS.md and AGENTS.md invariants updated to reflect judge-driven grading"
+    ],
+    "validation": [
+      "cd backend && pytest tests/learning tests/api/test_study_flow.py -q",
+      "cd backend && ruff check app && mypy app"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-005",
+    "title": "Judge-driven study API and OpenAPI contract",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "backend",
+    "priority": 150,
+    "depends_on": [
+      "M4-004"
+    ],
+    "description": "Update the study API for the blind-recall flow: POST /study/reviews accepts { word_id, understanding_text, idempotency_key, mode, session_id } and returns the judge verdict (grade, correction, matched/missed points), the resulting scheduler state, and the attempt id. Remove the client 'rating' field from the request contract. Add PATCH /study/attempts/{id} to set a human_override_grade (re-applies the schedule for that review deterministically or records an audit correction per the documented rule). Regenerate contracts/openapi.json + frontend schema and pass the drift gate. Errors follow the existing problem-details contract.",
+    "acceptance": [
+      "Review request no longer accepts a self-chosen rating; it accepts understanding_text and returns the judge verdict + scheduler state + attempt id",
+      "Override endpoint updates the authoritative grade with an audited, documented effect on the schedule",
+      "OpenAPI regenerated deterministically and the drift check passes",
+      "Problem-details errors preserved for not-found/conflict/validation"
+    ],
+    "validation": [
+      "cd backend && pytest tests/api -q",
+      "./scripts/check-openapi.sh"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-006",
+    "title": "Blind-recall learn/review UI (type understanding, no self-score)",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "frontend",
+    "priority": 140,
+    "depends_on": [
+      "M4-005"
+    ],
+    "description": "Replace the Again/Hard/Good/Easy self-rating controls in the learn and review flows with a blind-recall step: the learner types what they think the word means BEFORE any reveal, submits, and sees the judge's grade, the curated definition, and the correction of any misconception. Remove RatingControls from these flows (keep only if reused elsewhere; otherwise delete). The judge grade is displayed, clearly labeled generated, and shown as the schedule driver. Provide an accessible 'this needs grading later' state when the judge is unavailable, and keep the flow keyboard-completable. Update Vitest unit tests.",
+    "acceptance": [
+      "Learner types free-text understanding before any reveal in both learn and review flows",
+      "Self-scoring rating controls are gone from learn/review; no path lets the human pick the grade directly",
+      "Judge grade + correction + curated definition render accessibly and are labeled generated vs curated",
+      "Judge-unavailable renders a clear ungraded state and never blocks moving on",
+      "Flows remain keyboard-completable; unit tests updated and passing"
+    ],
+    "validation": [
+      "cd frontend && npm run lint",
+      "cd frontend && npm run test -- --run src/features/learn src/features/review",
+      "cd frontend && npm run build"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-007",
+    "title": "Restructure tutor to LangChain-first (remove bespoke model plumbing)",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "tutor",
+    "priority": 195,
+    "depends_on": [
+      "M4-000"
+    ],
+    "description": "LangChain-first restructure of the tutor so the LLM interaction is owned by LangChain, not a hand-rolled shim. REMOVE the bespoke raw-completion-style plumbing: the ModelMessage/ModelTurn/ToolCall dataclasses, manual role-stringifying in model.py, the _extract_json scraper and the hand-written repair turn in service.py. REPLACE with real LangChain: LC message types (SystemMessage/HumanMessage/AIMessage/ToolMessage), with_structured_output (PydanticOutputParser) for getting validated Pydantic objects directly, and bind_tools for the allowlisted tools inside the existing bounded LangGraph loop. Extract ONE small, documented shared seam (app/tutor/llm.py) exposing (a) lazy construction of the LangChain chat model over the local MLX server and (b) a structured-output helper; the judge (M4-002) and reactive tutor (M4-002b) both reuse it. Because small local MLX models are unreliable at native structured output, the resilience layer stays \u2014 but it must be LangChain's (with_structured_output/PydanticOutputParser), not our own _extract_json. This CHANGES tests: FakeModel becomes a fake that returns structured objects via the seam rather than raw JSON text, and the service tests' JSON-scraping mechanics are rewritten to assert the SAME safety guarantees through the LangChain interface. Do NOT weaken any safety assertion. Update docs/ARCHITECTURE.md (tutor section) and docs/BACKEND_GUIDE.md.",
+    "acceptance": [
+      "app/tutor/llm.py shared seam exists (lazy LangChain MLX model + structured-output helper), documented, reused by judge and tutor",
+      "Bespoke ModelMessage/ModelTurn/ToolCall and _extract_json/manual-repair plumbing is deleted; LangChain owns messages, parsing, and tool-binding",
+      "Every safety bound preserved and still proven by tests: <=2 tool calls, allowlist gate (arbitrary/mutation tools refused pre-execution), sanitized tool output, wall-clock timeout (shutdown(wait=False) behavior kept), cache, graceful fallback; core API works when tutor is down",
+      "Tests updated to drive the LangChain structured interface while asserting the same safety guarantees (no safety assertion weakened); tutor test count >= prior 54 and all green",
+      "docs/ARCHITECTURE.md and docs/BACKEND_GUIDE.md reflect the LangChain-first seam"
+    ],
+    "validation": [
+      "cd backend && pytest tests/tutor -q",
+      "cd backend && ruff check app/tutor && mypy app/tutor"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-008",
+    "title": "Judge-driven journey: Playwright suite + full validation sweep",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "qa",
+    "priority": 120,
+    "depends_on": [
+      "M4-006",
+      "M4-007"
+    ],
+    "description": "Add/adjust Playwright specs for the blind-recall journey. Use a deterministic FakeJudge wired into the test backend for the REPEATABLE CI journey (learner types an understanding, receives a grade + correction, the word schedules accordingly, a subsequent due review is judge-graded, a wrong understanding drives relearning; assert no self-score control exists; desktop+mobile screenshots + axe green). SEPARATELY, prove the same journey once against the REAL local Qwen2.5-7B-Instruct-4bit (mlx_lm server up, GRE_TUTOR_BASE_URL set) so we know real grading works end-to-end, and archive that evidence. Then run the whole gate suite (./scripts/validate-all.sh) from a clean state and archive reports. Confirm the offline/security gates still hold (judge disabled -> ungraded path; core flow works). Adversarial verification: before this task is closed, a reviewing subagent must actively hunt for issues/inconsistencies (fake-vs-real drift, self-score leakage, schedule corruption on bad grades, doc/code mismatch) and log any finding as a NEW backlog task via scripts/taskctl.py add; the task is closed only after real (not fabricated) command output confirms every acceptance item.",
+    "acceptance": [
+      "E2E blind-recall journey passes at desktop and mobile with screenshots and traces (FakeJudge, repeatable)",
+      "The blind-recall journey is proven ONCE end-to-end against the real local Qwen2.5-7B judge with archived evidence (transcript/screenshot)",
+      "Test asserts the absence of any human self-grade control anywhere in learn/review",
+      "Judge-disabled offline run still completes the core study flow (ungraded) and passes the offline gate",
+      "./scripts/validate-all.sh passes overall with archived reports; no serious/critical axe violations",
+      "A reviewing subagent's adversarial pass is recorded; any issue found is logged as a new backlog task before closure"
+    ],
+    "validation": [
+      "npm --prefix tests/e2e run test",
+      "./scripts/validate-all.sh"
+    ],
+    "artifacts": [
+      "artifacts/M4-008/"
+    ]
+  },
+  {
+    "id": "M4-009",
+    "title": "End-to-end Docker prototype on the real local model",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "release",
+    "priority": 110,
+    "depends_on": [
+      "M4-008"
+    ],
+    "description": "Deliver the runnable prototype: `make up` brings the containerized backend+frontend healthy, `make seed` imports the fixture, and the app talks to the real local Qwen2.5-7B-Instruct-4bit judge served by mlx_lm server on the host (configured via GRE_TUTOR_BASE_URL; model name/revision/quantization are env-driven and swappable with NO code change). Prove the full learner loop in a browser: open the app, learn a word by typing an understanding, receive a real judge grade + correction, see the word schedule, advance to a due review, be graded again, and confirm state persists across a container restart. Document the exact run commands and the model-swap procedure in README.md and docs/BACKEND_GUIDE.md so a new engineer can reproduce it. Adversarial verification: a reviewing subagent must attempt to break the running prototype (judge down mid-session, gibberish understanding, container restart, wrong model name) and log any inconsistency as a new backlog task; close only on real, captured evidence.",
+    "acceptance": [
+      "make up + make seed yield a healthy containerized stack serving the app",
+      "Running app grades a typed understanding via the REAL local Qwen2.5-7B judge and schedules the word (browser-verified, screenshot archived)",
+      "Model is swappable via env (GRE_TUTOR_MODEL_NAME/GRE_TUTOR_BASE_URL) with no code change, documented in README + BACKEND_GUIDE",
+      "Learner state persists across a container restart (verified)",
+      "Judge-down mid-session degrades gracefully to the ungraded path without blocking study",
+      "README + docs give a new engineer copy-paste commands to run the prototype and swap the model",
+      "Reviewing subagent's break-it pass recorded; any finding logged as a new backlog task before closure"
+    ],
+    "validation": [
+      "docker compose config",
+      "./scripts/smoke-compose.sh"
+    ],
+    "artifacts": [
+      "artifacts/M4-009/"
+    ]
+  },
+  {
+    "id": "M4-002b",
+    "title": "Reactive tutor: remediate the judge's specific finding",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "tutor",
+    "priority": 175,
+    "depends_on": [
+      "M4-002",
+      "M4-007"
+    ],
+    "description": "Build the REACTIVE tutor loop on the shared LangChain seam (app/tutor/llm.py). After the judge produces a verdict, the tutor takes the word + curated definition + sourced facts + the judge's correction and missed points, and returns ONE structured remediation targeted at THIS learner's THIS gap: what they got wrong, why, one short original example sentence, and one memory hook. Single MLX call via with_structured_output; it MAY use the existing bounded LangGraph tool loop ONLY to fetch sourced etymology/relations (same <=2 tool-call allowlist bounds). It must not invent facts, must be labeled generated, and must degrade gracefully (tutor down -> the judge grade + correction still stand; remediation is simply omitted). The six legacy tutor actions (explain/etymology/examples/compare/mnemonic/quiz) are retained ONLY as optional on-demand 'go deeper' calls, not the main loop. Provide a deterministic FakeTutor for tests. Document the reactive loop in docs/BACKEND_GUIDE.md.",
+    "acceptance": [
+      "A RemediationResponse schema exists (what-was-wrong, why, example, memory hook), labeled generated with GenerationMeta",
+      "Given a judge verdict + curated facts, the reactive tutor returns remediation grounded in the correction, using the shared seam and structured output (no bespoke JSON scraping)",
+      "Reactive tutor obeys the same tool bounds (<=2 allowlisted semantic tool calls; arbitrary/mutation tools impossible) and never invents facts (fabrication probe tested)",
+      "Tutor-down degrades gracefully: judge grade + correction still returned, remediation omitted, study never blocked (tested)",
+      "The six legacy actions remain available as optional on-demand calls only; they are not invoked by the main learn/review loop",
+      "FakeTutor drives unit tests offline; docs/BACKEND_GUIDE.md documents the reactive loop"
+    ],
+    "validation": [
+      "cd backend && ruff check app/tutor && mypy app/tutor",
+      "cd backend && pytest tests/tutor -q"
+    ],
+    "artifacts": []
+  },
+  {
+    "id": "M4-010",
+    "title": "Remove residual _extract_json from tutor service (use LangChain parse fully)",
+    "phase": 7,
+    "milestone": "M4 Judge-Driven Tutoring",
+    "workstream": "tutor",
+    "priority": 90,
+    "depends_on": [
+      "M4-007"
+    ],
+    "description": "Adversarial-review finding from M4-007: app/tutor/service.py still contains a small _extract_json helper that isolates a JSON object from model text before the server injects authoritative meta and strips content_type, then validates via PydanticOutputParser. This exists only because the server must stamp provenance BEFORE validation and LangChain's parser offers no pre-validation injection hook. It is defensible but is residual hand-rolled JSON handling that is slightly inconsistent with the M4-007 goal of 'no bespoke JSON scraping'. Investigate a cleaner approach: e.g. validate with the parser first, then override the server-owned fields on the resulting object (meta, content_type) and re-dump; or add a thin post-parse hook. Keep all 54+ tutor tests green and all safety bounds intact. Small/local-model resilience must not regress. If after investigation the current approach is genuinely the simplest correct option, document WHY in service.py and close with that justification rather than churn.",
+    "acceptance": [
+      "Either _extract_json is removed in favor of parse-then-inject, OR service.py documents precisely why pre-validation JSON isolation is required and it is the simplest correct option",
+      "All tutor tests remain green (>=54) and no safety bound weakened",
+      "ruff + mypy clean on app/tutor"
+    ],
+    "validation": [
+      "cd backend && pytest tests/tutor -q",
+      "cd backend && ruff check app/tutor && mypy app/tutor"
+    ],
+    "artifacts": []
   }
 ]

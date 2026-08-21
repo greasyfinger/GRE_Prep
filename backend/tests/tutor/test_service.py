@@ -6,18 +6,18 @@ import datetime as dt
 import time
 
 from app.catalog.models import CatalogImport, Definition, Source, Word
-from app.tutor.model import ModelMessage, ModelTurn
+from app.tutor.llm import ToolTurn
 from app.tutor.schemas import TutorAction
 from app.tutor.service import TutorService
 from sqlalchemy.orm import Session
 
-from tests.tutor.conftest import FakeModel, final
+from tests.tutor.conftest import FakeLlm, final
 
 
 def _service(session: Session, model: object, **kw: object) -> TutorService:
     return TutorService(
         session,
-        model=model,  # type: ignore[arg-type]
+        client=model,  # type: ignore[arg-type]
         model_name="fake",
         model_revision="rev-1",
         quantization="q4",
@@ -27,7 +27,7 @@ def _service(session: Session, model: object, **kw: object) -> TutorService:
 
 
 def test_valid_response_is_validated_and_labeled(seeded: Session, word_id: int) -> None:
-    model = FakeModel([final('{"explanation": "to become less intense"}')])
+    model = FakeLlm([final('{"explanation": "to become less intense"}')])
     result = _service(seeded, model).generate(word_id=word_id, action=TutorAction.explain)
     assert result.available is True
     assert result.response is not None
@@ -41,7 +41,7 @@ def test_valid_response_is_validated_and_labeled(seeded: Session, word_id: int) 
 def test_model_cannot_forge_content_type(seeded: Session, word_id: int) -> None:
     # Even if the model claims content_type "curated", the schema forces
     # "generated".
-    model = FakeModel([final('{"explanation": "x", "content_type": "curated"}')])
+    model = FakeLlm([final('{"explanation": "x", "content_type": "curated"}')])
     result = _service(seeded, model).generate(word_id=word_id, action=TutorAction.explain)
     assert result.available is True
     assert result.response is not None
@@ -50,7 +50,7 @@ def test_model_cannot_forge_content_type(seeded: Session, word_id: int) -> None:
 
 def test_malformed_output_is_repaired(seeded: Session, word_id: int) -> None:
     # First output is prose (not JSON); the repair turn returns valid JSON.
-    model = FakeModel(
+    model = FakeLlm(
         [
             final("Sure! Here's an explanation: abate means to lessen."),
             final('{"explanation": "abate means to lessen"}'),
@@ -64,7 +64,7 @@ def test_malformed_output_is_repaired(seeded: Session, word_id: int) -> None:
 
 def test_unrepairable_output_falls_back(seeded: Session, word_id: int) -> None:
     # Both the answer and the repair are non-JSON prose -> safe fallback.
-    model = FakeModel([final("not json"), final("still not json")])
+    model = FakeLlm([final("not json"), final("still not json")])
     result = _service(seeded, model).generate(word_id=word_id, action=TutorAction.explain)
     assert result.available is False
     assert result.response is None
@@ -74,14 +74,16 @@ def test_unrepairable_output_falls_back(seeded: Session, word_id: int) -> None:
 def test_no_model_configured_is_graceful(seeded: Session, word_id: int) -> None:
     # Tutor down/not configured: never raises; returns an unavailable result so
     # the core study flow keeps working.
-    result = TutorService(seeded, model=None).generate(word_id=word_id, action=TutorAction.explain)
+    result = TutorService(seeded, client=None).generate(word_id=word_id, action=TutorAction.explain)
     assert result.available is False
     assert result.error
 
 
 def test_model_exception_is_caught(seeded: Session, word_id: int) -> None:
     class BoomModel:
-        def generate(self, messages: list[ModelMessage]) -> ModelTurn:
+        def generate_with_tools(
+            self, messages: list[object], tool_schemas: list[object]
+        ) -> ToolTurn:
             raise RuntimeError("model crashed")
 
     result = _service(seeded, BoomModel()).generate(word_id=word_id, action=TutorAction.explain)
@@ -91,7 +93,9 @@ def test_model_exception_is_caught(seeded: Session, word_id: int) -> None:
 
 def test_timeout_is_enforced(seeded: Session, word_id: int) -> None:
     class SlowModel:
-        def generate(self, messages: list[ModelMessage]) -> ModelTurn:
+        def generate_with_tools(
+            self, messages: list[object], tool_schemas: list[object]
+        ) -> ToolTurn:
             time.sleep(2.0)
             return final('{"explanation": "too late"}')
 
@@ -103,7 +107,7 @@ def test_timeout_is_enforced(seeded: Session, word_id: int) -> None:
 
 
 def test_identical_request_is_cached(seeded: Session, word_id: int) -> None:
-    model = FakeModel(
+    model = FakeLlm(
         [
             final('{"explanation": "first"}'),
             final('{"explanation": "second"}'),
@@ -171,7 +175,7 @@ def test_cache_key_distinguishes_words_with_identical_sources(seeded: Session) -
         ids[slug] = w.id
     seeded.commit()
 
-    model = FakeModel(
+    model = FakeLlm(
         [final('{"explanation": "answer for A"}'), final('{"explanation": "answer for B"}')]
     )
     svc = _service(seeded, model)
@@ -191,7 +195,9 @@ def test_timeout_returns_within_wall_clock(seeded: Session, word_id: int) -> Non
     # ThreadPoolExecutor context manager's shutdown(wait=True) previously made
     # generate() block for the model's full duration despite the timeout firing.
     class HangingModel:
-        def generate(self, messages: list[ModelMessage]) -> ModelTurn:
+        def generate_with_tools(
+            self, messages: list[object], tool_schemas: list[object]
+        ) -> ToolTurn:
             time.sleep(3.0)
             return final('{"explanation": "too late"}')
 
@@ -208,7 +214,7 @@ def test_timeout_returns_within_wall_clock(seeded: Session, word_id: int) -> Non
 
 
 def test_quiz_action_produces_valid_quiz(seeded: Session, word_id: int) -> None:
-    model = FakeModel(
+    model = FakeLlm(
         [final('{"question": "abate means?", "options": ["lessen", "grow"], "answer_index": 0}')]
     )
     result = _service(seeded, model).generate(word_id=word_id, action=TutorAction.quiz)

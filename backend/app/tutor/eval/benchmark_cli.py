@@ -36,7 +36,7 @@ from app.db.base import Base
 from app.db.session import get_engine, get_session_factory
 from app.enrichment.pipeline import EnrichmentSources, enrich_all
 from app.tutor.eval.harness import DEFAULT_THRESHOLDS, run_evaluation
-from app.tutor.model import OpenAICompatibleModel
+from app.tutor.llm import ChatModelClient
 
 
 def _probe_server(base_url: str, timeout: float = 5.0) -> str | None:
@@ -102,8 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     session = factory()
     try:
 
-        def _model() -> OpenAICompatibleModel:
-            return OpenAICompatibleModel(base_url=args.base_url, model_name=args.model)
+        def _model() -> ChatModelClient:
+            return ChatModelClient(base_url=args.base_url, model_name=args.model)
 
         started = time.perf_counter()
         report = run_evaluation(

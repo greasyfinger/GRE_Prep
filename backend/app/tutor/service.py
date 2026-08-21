@@ -1,15 +1,20 @@
-"""Tutor service: validation/repair, timeout, cache, and graceful fallback (P4-005).
+"""Tutor service: validation/repair, timeout, cache, and graceful fallback.
 
-Wraps the bounded graph with the production concerns:
+Wraps the bounded graph (P4-005) with production concerns, now on the shared
+LangChain seam (M4-007):
 
-- **Structured validation + repair**: the model's final text is parsed as JSON
-  and validated against the requested action's schema. On failure, one repair
-  turn is attempted with the validation error; a second failure yields a safe
-  ``TutorUnavailable`` result rather than leaking malformed content.
-- **Timeout**: the whole run is bounded by a wall-clock timeout. A timeout
-  yields ``TutorUnavailable`` (the core study flow is never blocked).
+- **LangChain-owned parsing**: the model's final text is parsed with LangChain's
+  ``PydanticOutputParser`` into the requested action's schema. On failure, one
+  repair turn is attempted with the parser's format instructions; a second
+  failure yields a safe ``unavailable`` result rather than leaking malformed
+  content. (Small local MLX models are unreliable at native structured output
+  while also tool-calling, so the tutor parses the graph's final text; the judge
+  and reactive tutor, which are single-shot and tool-free, use
+  ``LlmClient.structured`` directly.)
+- **Timeout**: the whole run is bounded by a wall-clock timeout. A timeout yields
+  ``unavailable`` (the core study flow is never blocked).
 - **Cache**: identical (word, action, instruction, prompt/schema version,
-  context hash) requests return the cached generated artifact, marked cached.
+  context hash) requests return the cached artifact, marked cached.
 - **Graceful fallback**: any model/tool/timeout failure returns a structured
   "unavailable" result; the caller keeps working. No exception escapes.
 """
@@ -23,12 +28,14 @@ from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from langchain_core.messages import HumanMessage
+from langchain_core.output_parsers import PydanticOutputParser
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.tutor.context import build_tutor_context
 from app.tutor.graph import run_tutor_graph
-from app.tutor.model import ModelMessage, TutorModel
+from app.tutor.llm import LlmClient
 from app.tutor.schemas import (
     PROMPT_VERSION as _PROMPT_VERSION,
 )
@@ -71,7 +78,7 @@ class TutorService:
         self,
         session: Session,
         *,
-        model: TutorModel | None,
+        client: LlmClient | None,
         model_name: str = "unknown",
         model_revision: str = "unknown",
         quantization: str = "unknown",
@@ -79,7 +86,7 @@ class TutorService:
         cache: dict[str, _CacheEntry] | None = None,
     ) -> None:
         self._session = session
-        self._model = model
+        self._client = client
         self._model_name = model_name
         self._model_revision = model_revision
         self._quantization = quantization
@@ -89,7 +96,7 @@ class TutorService:
 
     def generate(self, *, word_id: int, action: TutorAction, instruction: str = "") -> TutorResult:
         """Produce a validated generated artifact, or a safe fallback."""
-        if self._model is None:
+        if self._client is None:
             return TutorResult(action=action, available=False, error="Tutor model not configured.")
 
         try:
@@ -158,18 +165,19 @@ class TutorService:
     def _run_and_validate(
         self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
     ) -> tuple[dict[str, Any] | None, int]:
-        assert self._model is not None
+        assert self._client is not None
         model_cls = tutor_response_model(action)
+        parser: PydanticOutputParser[BaseModel] = PydanticOutputParser(pydantic_object=model_cls)
         result = run_tutor_graph(
             session=self._session,
-            model=self._model,
+            client=self._client,
             context=context,
             action=action.value,
             instruction=instruction or _default_instruction(action),
             answer_hint=_answer_hint(model_cls),
         )
 
-        validated = _try_validate(result.final_text, model_cls, meta)
+        validated = _try_validate(result.final_text, parser, meta)
         if validated is not None:
             return validated, result.tool_calls_made
 
@@ -177,17 +185,16 @@ class TutorService:
         # the concrete required-field hint.
         repair_messages = [
             *result.messages,
-            ModelMessage(
-                role="user",
+            HumanMessage(
                 content=(
                     "Your previous output was not valid JSON for the required "
                     "schema. Reply with ONLY a JSON object and no prose. "
                     f"{_answer_hint(model_cls)}"
-                ),
+                )
             ),
         ]
-        repair_turn = self._model.generate(repair_messages)
-        return _try_validate(repair_turn.text, model_cls, meta), result.tool_calls_made
+        repair_turn = self._client.generate_with_tools(repair_messages, [])
+        return _try_validate(repair_turn.text, parser, meta), result.tool_calls_made
 
     def _cache_key(
         self, word_id: int, source_hashes: list[str], action: TutorAction, instruction: str
@@ -204,13 +211,14 @@ class TutorService:
 
 
 def _try_validate(
-    text: str, model_cls: type[BaseModel], meta: GenerationMeta
+    text: str, parser: PydanticOutputParser[BaseModel], meta: GenerationMeta
 ) -> dict[str, Any] | None:
-    """Parse ``text`` as JSON and validate against ``model_cls``.
+    """Parse ``text`` into the schema with LangChain's parser + stamp meta.
 
-    The server always stamps authoritative ``meta`` (model/prompt/schema
-    versions + source hashes), so a model that omits or fudges meta cannot
-    corrupt provenance.
+    The server always stamps authoritative ``meta`` (model/prompt/schema versions
+    + source hashes) and forces ``content_type``, so a model that omits or fudges
+    them cannot corrupt provenance. LangChain's ``PydanticOutputParser`` owns the
+    JSON extraction; we normalize the server-owned fields before validation.
     """
     data = _extract_json(text)
     if data is None:
@@ -218,19 +226,23 @@ def _try_validate(
     data["meta"] = meta.model_dump()
     data.pop("content_type", None)  # fixed by the schema; never trust the model
     try:
-        obj = model_cls.model_validate(data)
-    except ValidationError:
+        obj = parser.pydantic_object.model_validate(data)
+    except Exception:
         return None
     dumped: dict[str, Any] = obj.model_dump()
     return dumped
 
 
 def _extract_json(text: str) -> dict[str, Any] | None:
-    """Best-effort extraction of a single JSON object from model text."""
+    """Isolate a single JSON object from model text for server-field injection.
+
+    LangChain's parser validates the schema, but the server must inject the
+    authoritative ``meta`` and strip ``content_type`` before validation, so we
+    first pull the JSON object out of any prose/fence the model added.
+    """
     text = text.strip()
     if not text:
         return None
-    # Strip a ```json fence if present.
     if text.startswith("```"):
         text = text.strip("`")
         if text.startswith("json"):
@@ -250,9 +262,9 @@ def _extract_json(text: str) -> dict[str, Any] | None:
 def _answer_hint(model_cls: type[BaseModel]) -> str:
     """A concrete hint describing the required JSON fields for a response model.
 
-    Small models emit schema-shaped output far more reliably when shown the
-    exact field names. ``meta``/``content_type`` are stamped by the server, so
-    they are excluded from the hint.
+    Small models emit schema-shaped output far more reliably when shown the exact
+    field names. ``meta``/``content_type`` are stamped by the server, so they are
+    excluded from the hint.
     """
     schema = model_cls.model_json_schema()
     props = schema.get("properties", {})

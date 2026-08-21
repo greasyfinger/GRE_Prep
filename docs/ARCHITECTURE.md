@@ -21,7 +21,7 @@ infra/                    Docker and local orchestration
 - `learning`: learner settings, FSRS state, derived piles, queue selection.
 - `reviews`: sessions, idempotent submissions, append-only events.
 - `enrichment`: fetch/normalize/validate/cache adapters with provenance.
-- `tutor`: context builder, LangChain model adapter, bounded LangGraph tools, structured responses, cache.
+- `tutor`: context builder, shared LangChain seam (`llm.py`), bounded LangGraph tool loop, structured responses, cache.
 - `analytics`: progress, confidence, retention, schedule drift, streaks.
 - `api`: versioned HTTP routers and error contracts.
 
@@ -74,6 +74,8 @@ build_context -> call_model -> final?
 ```
 
 At most two tool calls. Pydantic validates tool arguments and final output. Tools are semantic (`lookup_etymology`, `lookup_lexical_relations`), implementation-controlled, and allowlisted. No arbitrary URL, shell, code, or progress-write capability.
+
+All model interaction goes through one shared LangChain seam, `app/tutor/llm.py` (`LlmClient` protocol + `ChatModelClient` over `langchain_openai.ChatOpenAI`). It exposes exactly two capabilities: `structured(messages, schema)` for single-shot parsed output (used by the judge and reactive tutor) and `generate_with_tools(messages, tools)` for one bounded-loop turn. LangChain owns messages, `with_structured_output` parsing, and `bind_tools`; there is no bespoke JSON scraping. The seam returns `None` when no model URL is configured, which is the graceful-degradation signal that keeps the core study flow working.
 
 Start model evaluation with an available Qwen-family 7B–9B instruct MLX model at 4-bit and a 16K operational context. The exact model and quantization are pinned only after the benchmark task passes quality and latency thresholds.
 
