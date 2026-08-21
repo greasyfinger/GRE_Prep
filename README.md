@@ -30,6 +30,34 @@ persistence-across-recreation) with:
 ./scripts/smoke-compose.sh
 ```
 
+### Judge-driven grading with the real local model
+
+The learner types their understanding of a word; a local LLM **judge** grades it
+against the curated definition and that grade drives FSRS scheduling (the learner
+never self-scores). Point the containerized backend at a local MLX server:
+
+```bash
+# 1) Serve the model on the host (Metal). Use a port other than 8080 (the UI):
+cd backend && source .venv/bin/activate
+python -m mlx_lm server --model mlx-community/Qwen2.5-7B-Instruct-4bit --port 8090
+
+# 2) Start the stack. The backend defaults to the host MLX server via
+#    host.docker.internal:8090 (see docker-compose.yml):
+make up && make seed
+# open http://localhost:8080/learn, type an understanding, submit -> real grade.
+```
+
+**Swap the model with no code change** — everything is env-driven:
+
+```bash
+GRE_TUTOR_MODEL_NAME=mlx-community/Qwen2.5-14B-Instruct-4bit \
+GRE_TUTOR_BASE_URL=http://host.docker.internal:8090/v1 \
+  docker compose up -d --build
+```
+
+Leave `GRE_TUTOR_BASE_URL` empty to run fully offline: reviews are recorded
+**ungraded** and the schedule is left unchanged (no self-scoring fallback).
+
 ## Run locally without Docker
 
 Backend and frontend can also run directly; see `backend/README.md` and

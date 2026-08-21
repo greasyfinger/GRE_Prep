@@ -233,6 +233,21 @@ Two single-shot components sit on the same seam and define the study loop:
 > LangChain idiom, not two. FakeJudge / FakeModel exist **only** for offline CI
 > tests — never for the running prototype.
 
+**Running the judge on a real model (env-swappable, no code change).** The model
+is chosen entirely by config (`app/config.py`), so swapping it is an env change:
+
+- `GRE_TUTOR_BASE_URL` — OpenAI-compatible endpoint (e.g. a host `mlx_lm server`
+  at `http://host.docker.internal:8090/v1` from inside Docker). Empty ⇒ the judge
+  is unconfigured and every review is recorded **ungraded** (schedule unchanged).
+- `GRE_TUTOR_MODEL_NAME` — e.g. `mlx-community/Qwen2.5-7B-Instruct-4bit` (swap to
+  the 14B by changing only this var).
+
+`build_chat_client()` returns `None` when the URL is empty, which is how the core
+study flow stays fully usable with no model/network. See README → "Judge-driven
+grading with the real local model" for the exact `mlx_lm server` + `make up`
+commands. `GRE_ENABLE_TEST_JUDGE` (a deterministic keyword matcher for E2E) is
+forbidden in `GRE_ENV=production` by a config validator.
+
 ---
 
 ## 6. Reading path for a new engineer

@@ -20,6 +20,14 @@ services:
       GRE_HOST: 0.0.0.0
       GRE_PORT: "8000"
       GRE_CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      # Judge/tutor model. Defaults to a local MLX server on the host
+      # (`mlx_lm server` on the Mac); containers reach the host via
+      # host.docker.internal. Leave GRE_TUTOR_BASE_URL empty to run fully
+      # offline (reviews are recorded ungraded, schedule unchanged).
+      GRE_TUTOR_BASE_URL: ${GRE_TUTOR_BASE_URL-http://host.docker.internal:8090/v1}
+      GRE_TUTOR_MODEL_NAME: ${GRE_TUTOR_MODEL_NAME-mlx-community/Qwen2.5-7B-Instruct-4bit}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - gre_data:/data
     expose:
