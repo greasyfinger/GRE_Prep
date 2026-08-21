@@ -18,10 +18,10 @@ infra/                    Docker and local orchestration
 - `config`: typed environment configuration.
 - `db`: SQLAlchemy engine/session and Alembic migrations.
 - `catalog`: sources, imports, words, definitions, examples, lexical relations.
-- `learning`: learner settings, FSRS state, derived piles, queue selection.
+- `learning`: learner settings, FSRS state, derived piles, queue selection, judge-driven review submission + append-only understanding attempts.
 - `reviews`: sessions, idempotent submissions, append-only events.
 - `enrichment`: fetch/normalize/validate/cache adapters with provenance.
-- `tutor`: context builder, shared LangChain seam (`llm.py`), bounded LangGraph tool loop, structured responses, cache.
+- `tutor`: context builder, shared LangChain seam (`llm.py`), the judge/evaluator (`judge_service.py`) + reactive tutor (`remediation_service.py`), bounded LangGraph tool loop for the optional generation actions, structured responses, cache.
 - `analytics`: progress, confidence, retention, schedule drift, streaks.
 - `api`: versioned HTTP routers and error contracts.
 
@@ -46,15 +46,15 @@ Sources, snapshots, vocabulary, definitions, examples, etymologies, pronunciatio
 
 ### Learner
 
-Settings, scheduler state, review events, study sessions, notes, and plan. Imports cannot delete or overwrite this domain.
+Settings, scheduler state, review events, study sessions, notes, understanding attempts (append-only, with the judge grade + any human override), and plan. Imports cannot delete or overwrite this domain.
 
 ### Generated
 
-Tutor output with content type, model/revision, quantization, prompt version, source hashes, citations, generation time, and approval status.
+Tutor and judge output with content type, model/revision, quantization, prompt version, source hashes, citations, generation time, and approval status.
 
 ## Scheduling
 
-Use a maintained Python FSRS implementation behind a local adapter. Persist the algorithm state and version. Queue ordering:
+Use a maintained Python FSRS implementation behind a local adapter. Persist the algorithm state and version. The FSRS rating is **not** self-chosen: the learner types their understanding, an LLM judge grades it against the curated definition, and that grade (or a human override) is the rating the adapter consumes. The adapter still owns all scheduling math; the judge only supplies the rating input. When the judge is unavailable the attempt is recorded ungraded and the schedule is left unchanged. Queue ordering:
 
 1. Due learning/relearning.
 2. Overdue review by risk/lateness.

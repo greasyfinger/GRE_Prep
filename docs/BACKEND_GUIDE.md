@@ -43,11 +43,10 @@ that is almost always a bug.
   attributable, and human-overridable — so the LLM advises the schedule, it does
   not secretly own it.
 
-> **M4 note:** the judge-driven grading described above is the *target* design
-> being built in milestone **M4** (tasks `M4-001`…`M4-009`). If you are reading
-> a checkout where `POST /study/reviews` still accepts a client-chosen `rating`,
-> that is the pre-M4 self-scoring path being replaced. This guide documents the
-> destination and flags the current state inline.
+> **M4 status:** judge-driven grading is **implemented** (tasks M4-001…M4-005).
+> `POST /study/reviews` takes the learner's typed understanding — there is no
+> client-chosen `rating` anymore. The frontend blind-recall UI (M4-006) and the
+> containerized real-model prototype (M4-009) are the remaining pieces.
 
 ---
 
@@ -68,23 +67,26 @@ app/
     importer.py        Transactional populate (idempotent, reimport-safe).
     import_cli.py      `python -m app.cli import-fixture ...`
   learning/          The learner's world: scheduling + review history.
-    models.py          ORM: LearnerSettings, SchedulerState, StudySession, ReviewEvent, Note
+    models.py          ORM: LearnerSettings, SchedulerState, StudySession, ReviewEvent, Note, UnderstandingAttempt
     scheduler.py       FsrsSchedulerAdapter — the ONLY owner of due-date math.
     clock.py           Clock protocol (SystemClock / FixedClock) injected everywhere time matters.
-    service.py         StudyService — transactional seam: apply a grade, append a review.
+    service.py         StudyService — judge-driven review submission + append-only attempt (the transactional seam).
     piles.py           Derived Not Done / Revision / Done views (no separate pile table).
     queue.py           Daily study queue ordering.
     settings_service.py  Read/update LearnerSettings + study plan.
   enrichment/        Sourced facts (Wiktionary/Kaikki etymology, Open English WordNet).
     wiktionary.py, oewn.py, pipeline.py, enrich_cli.py
-  tutor/             The LLM layer. LangChain model + bounded LangGraph loop.
+  tutor/             The LLM layer. One shared LangChain seam; LangGraph loop for optional actions.
+    llm.py             Shared LangChain seam (LlmClient): structured() + generate_with_tools() over local MLX.
     context.py         Builds a minimal, per-word context (no secrets, no history).
-    model.py           LangChain OpenAI-compatible model adapter (local MLX server).
-    graph.py           Bounded LangGraph StateGraph (<=2 tool calls, allowlisted tools).
+    judge_schemas.py   JudgeVerdict/Draft + RemediationResponse/Draft; grade<->FSRS Rating mapping.
+    judge_service.py   JudgeService — grades typed understanding (single-shot, read-only, no tools).
+    remediation_service.py  RemediationService — reactive tutor: explains the judge's specific gap.
+    graph.py           Bounded LangGraph StateGraph (<=2 tool calls) for the optional generation actions.
     tools.py           The two allowlisted semantic tools + authorization gate.
-    schemas.py         Pydantic response schemas (every artifact labeled "generated").
-    service.py         TutorService — validation/repair, timeout, cache, graceful fallback.
-    eval/              Benchmark harness + rubric for choosing/pinning the model.
+    schemas.py         Pydantic response schemas for the optional actions (every artifact labeled "generated").
+    service.py         TutorService — optional generation actions: validation/repair, timeout, cache, fallback.
+    eval/              Benchmark harness + rubric + judge rubric + real-model smoke.
   analytics/         Progress, retention, confidence, schedule-drift (study plan).
   operations/        Backup, export, restore.
   api/               Versioned HTTP: /api/v1 routers, problem-details errors, deps.
@@ -97,7 +99,7 @@ the readability rubric every M4 refactor must preserve:
 
 1. **ORM models** (`*/models.py`) — dumb data. They describe tables and
    relationships. **No business logic.**
-2. **Adapters** (`scheduler.py`, `catalog/adapters.py`, `tutor/model.py`) — wrap
+2. **Adapters** (`scheduler.py`, `catalog/adapters.py`, `tutor/llm.py`) — wrap
    an external thing (the `fsrs` package, a data file, a LangChain model) behind
    a small domain interface. The rest of the app depends on the interface, not
    the external library. This is why `fsrs` is imported in exactly one file.
@@ -114,7 +116,7 @@ so tests inject deterministic fakes with no network and no wall-clock.
 This is what happens when a learner studies one word. Follow it once and the
 rest of the backend makes sense.
 
-### Target (M4) sequence — judge-driven, no self-scoring
+### The review lifecycle — judge-driven, no self-scoring
 
 ```text
 Learner types what they think the word means (blind: BEFORE any reveal)
@@ -126,9 +128,9 @@ POST /study/reviews { word_id, understanding_text, idempotency_key, mode }   (ap
 StudyService.submit_review(...)                                              (app/learning/service.py)
         |
         |-- 1. Idempotency check: has this idempotency_key been seen?
-        |        yes -> replay the original ReviewEvent, change nothing. Done.
+        |        yes -> replay the original attempt/event, change nothing. Done.
         |
-        |-- 2. JudgeService.grade(understanding_text, curated_definition)     (app/tutor -> judge)
+        |-- 2. JudgeService.grade(understanding_text, curated_definition)     (app/tutor/judge_service.py)
         |        LLM compares understanding to the curated definition.
         |        Returns a JudgeVerdict: grade (again|hard|good|easy) + correction.
         |        If the judge is unavailable/timed out -> "ungraded":
@@ -140,19 +142,16 @@ StudyService.submit_review(...)                                              (ap
         |        Computes the new due date, stability, difficulty, state.
         |        THIS is the only place the schedule is computed.
         |
-        |-- 5. Append exactly one ReviewEvent (+ linked UnderstandingAttempt)
-        |        Append-only. Never updated or deleted.
+        |-- 5. Append exactly one ReviewEvent + linked UnderstandingAttempt
+        |        Both append-only. Never updated (except a human grade override).
         |
         v
 Response: judge verdict (grade + correction) + new scheduler state + attempt id
 ```
 
-### Current (pre-M4) sequence — self-scored
-
-Today steps 2–3 are replaced by the client sending a `rating` it chose itself
-(the Again/Hard/Good/Easy buttons). Everything else — idempotency, the FSRS
-adapter owning the math, the append-only `ReviewEvent` — is already exactly as
-above. M4 removes the self-score and inserts the judge.
+A human can later correct a grade via `PATCH /study/attempts/{id}`; that sets
+`human_override_grade` (authoritative, audited) and re-applies the schedule. The
+original judge grade is preserved.
 
 ### Why it is safe
 
@@ -228,11 +227,11 @@ Two single-shot components sit on the same seam and define the study loop:
   remediation is omitted. The six legacy actions become optional "go deeper"
   calls, not the main loop.
 
-> **M4 note:** the **judge** (grading understanding) is built as an *idiomatic*
-> LangChain runnable using structured output (`with_structured_output`), and the
-> existing generation tutor is refactored onto that same shared seam (task
-> `M4-007`) so there is one consistent LangChain idiom, not two. FakeJudge /
-> FakeModel exist **only** for offline CI tests — never for the running prototype.
+> **Note:** the **judge** grades understanding as an idiomatic LangChain runnable
+> using structured output (`with_structured_output`), and the generation tutor
+> was refactored onto that same shared seam (M4-007) so there is one consistent
+> LangChain idiom, not two. FakeJudge / FakeModel exist **only** for offline CI
+> tests — never for the running prototype.
 
 ---
 
@@ -259,7 +258,7 @@ Read these files in this order. Each builds on the previous.
 | --- | --- |
 | How a due date is computed | `app/learning/scheduler.py` |
 | What happens on a review submission | `app/learning/service.py` |
-| How understanding is graded | `app/tutor` (JudgeService — M4) |
+| How understanding is graded | `app/tutor/judge_service.py` (JudgeService) |
 | The three piles' definitions | `app/learning/piles.py` |
 | The daily queue order | `app/learning/queue.py` |
 | Word/definition/etymology tables | `app/catalog/models.py` |

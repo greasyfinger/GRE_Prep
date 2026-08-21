@@ -21,11 +21,11 @@
 Critical journeys:
 
 1. Fresh database and initial dashboard.
-2. Learn a new word and rate it.
-3. Due review answered correctly.
-4. Due review answered incorrectly and relearned.
+2. Learn a new word by typing an understanding the judge grades (no self-score control present).
+3. Due review: a correct understanding is graded and the schedule advances.
+4. Due review: a wrong understanding is graded `again` and the word relearns.
 5. State persists after application restart/reload.
-6. Tutor unavailable without blocking study.
+6. Judge/tutor unavailable without blocking study (attempt recorded ungraded).
 7. Source attribution visible for etymology.
 8. Study plan ahead/behind state.
 

@@ -20,15 +20,15 @@ Show new words planned today, reviews due/overdue, completion progress, streak/l
 
 ### Learn
 
-Show the next catalog word; allow an initial recall attempt; reveal definition, examples, etymology, relations, and tutor intuition; collect Again/Hard/Good/Easy; create the first schedule.
+Show the next catalog word; the learner types what they think it means (blind recall, before any reveal). An LLM judge grades that understanding against the curated definition, producing the FSRS grade (Again/Hard/Good/Easy) — the learner never self-scores. Then reveal the curated definition, examples, etymology, relations, the judge's correction, and a reactive tutor explanation of the specific gap; create the first schedule from the judge's grade.
 
 ### Review
 
-Prioritize learning/relearning and overdue items; support recall, multiple choice, synonym/antonym, and sentence completion; store the response and rating; incorrect items enter relearning.
+Prioritize learning/relearning and overdue items. The learner types their current understanding; the judge grades it and that grade drives the schedule. Store the typed understanding, the judge verdict (grade + correction), and the append-only attempt; incorrect understandings enter relearning. If the judge is unavailable the attempt is recorded ungraded and the schedule is left unchanged (no self-scoring fallback).
 
 ### Tutor
 
-For one word: explain simply, explain sourced etymology, create generated examples, contrast a confusable word, create a mnemonic, or quiz the learner. The study flow must work if the tutor is unavailable.
+The reactive tutor runs automatically after grading to explain the specific gap the judge found (what was wrong, why, an example, a memory hook), grounded only in curated facts and clearly labeled generated. Optional on-demand actions for one word: explain simply, explain sourced etymology, create generated examples, contrast a confusable word, create a mnemonic, or quiz the learner. The study flow must work if the tutor/judge model is unavailable.
 
 ### Progress and plan
 
@@ -62,9 +62,8 @@ Show counts, recent accuracy, retention estimate, confidence distribution, group
 - Remote/public hosting and authentication.
 - External push/email/SMS reminders.
 - Full GRE quantitative/verbal preparation.
-- LLM-only semantic grading.
 - Unrestricted tutor web browsing.
 
 ## Core acceptance scenario
 
-A clean checkout can start locally, import a deterministic fixture, display all three piles, learn and rate a word, advance controlled time until it is due, review it correctly or incorrectly, show the resulting pile/history, restart services, and retain state. Playwright covers this journey at desktop and mobile widths with screenshots.
+A clean checkout can start locally, import a deterministic fixture, display all three piles, learn a word by typing an understanding that the judge grades, advance controlled time until it is due, review it (correctly or incorrectly) via another judged understanding, show the resulting pile/history, restart services, and retain state. Playwright covers this journey at desktop and mobile widths with screenshots, using a deterministic fake judge.
