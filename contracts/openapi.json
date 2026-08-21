@@ -829,7 +829,7 @@
         "type": "string"
       },
       "Rating": {
-        "description": "Learner self-rating, matching FSRS grades.",
+        "description": "FSRS grade (1..4). Produced by the judge or a human override — never learner self-rating.",
         "enum": [
           1,
           2,

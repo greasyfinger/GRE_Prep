@@ -8,8 +8,6 @@ export type ReviewSubmitRequest = components['schemas']['ReviewSubmitRequest'];
 export type ReviewSubmitResponse = components['schemas']['ReviewSubmitResponse'];
 export type Session = components['schemas']['SessionOut'];
 
-export type RatingValue = 1 | 2 | 3 | 4;
-
 export function fetchQueue(signal?: AbortSignal): Promise<Queue> {
   return apiRequest<Queue>('/study/queue', { signal });
 }

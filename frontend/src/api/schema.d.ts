@@ -148,7 +148,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Readiness probe */
+        /**
+         * Readiness probe
+         * @description Report whether dependencies (the database) are reachable.
+         *
+         *     On a database failure this returns a structured ``503`` problem response
+         *     (``database`` unreachable) rather than letting the error surface as an
+         *     unhandled ``500`` — a readiness probe must fail cleanly and on-contract.
+         */
         get: operations["ready_api_v1_ready_get"];
         put?: never;
         post?: never;
@@ -156,6 +163,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/attempts/{attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Human-override the judge grade for an attempt */
+        patch: operations["override_attempt_api_v1_study_attempts__attempt_id__patch"];
         trace?: never;
     };
     "/api/v1/study/queue": {
@@ -273,6 +297,21 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * AttemptOverrideRequest
+         * @description A human correction of the judge grade for one attempt.
+         */
+        AttemptOverrideRequest: {
+            grade: components["schemas"]["Rating"];
+        };
+        /** AttemptOverrideResponse */
+        AttemptOverrideResponse: {
+            /** Attempt Id */
+            attempt_id: number;
+            /** Effective Grade */
+            effective_grade: number;
+            scheduler_state?: components["schemas"]["SchedulerStateOut"] | null;
+        };
         /** ConfusionPairOut */
         ConfusionPairOut: {
             /** Count */
@@ -364,6 +403,22 @@ export interface components {
         HealthResponse: {
             /** Status */
             status: string;
+        };
+        /**
+         * JudgeVerdictOut
+         * @description The judge's grade of the learner's understanding (generated, labeled).
+         */
+        JudgeVerdictOut: {
+            /** Confidence */
+            confidence: number;
+            /** Correction */
+            correction: string;
+            /** Grade */
+            grade: string;
+            /** Matched Points */
+            matched_points?: string[];
+            /** Missed Points */
+            missed_points?: string[];
         };
         /**
          * MetricsOut
@@ -543,7 +598,7 @@ export interface components {
         QueueReason: "learning" | "overdue" | "due_today" | "new";
         /**
          * Rating
-         * @description Learner self-rating, matching FSRS grades.
+         * @description FSRS grade (1..4). Produced by the judge or a human override — never learner self-rating.
          * @enum {integer}
          */
         Rating: 1 | 2 | 3 | 4;
@@ -611,18 +666,30 @@ export interface components {
              * @default recall
              */
             mode: string;
-            rating: components["schemas"]["Rating"];
             /** Session Id */
             session_id?: number | null;
+            /** Understanding Text */
+            understanding_text: string;
             /** Word Id */
             word_id: number;
         };
-        /** ReviewSubmitResponse */
+        /**
+         * ReviewSubmitResponse
+         * @description The outcome of a judge-driven review.
+         *
+         *     ``graded`` is False when the judge was unavailable: ``verdict``/``event`` are
+         *     null and the schedule was left unchanged (the attempt is still recorded).
+         */
         ReviewSubmitResponse: {
+            /** Attempt Id */
+            attempt_id: number;
             /** Created */
             created: boolean;
-            event: components["schemas"]["ReviewEventOut"];
-            scheduler_state: components["schemas"]["SchedulerStateOut"];
+            event?: components["schemas"]["ReviewEventOut"] | null;
+            /** Graded */
+            graded: boolean;
+            scheduler_state?: components["schemas"]["SchedulerStateOut"] | null;
+            verdict?: components["schemas"]["JudgeVerdictOut"] | null;
         };
         /** SchedulerStateOut */
         SchedulerStateOut: {
@@ -1062,6 +1129,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+        };
+    };
+    override_attempt_api_v1_study_attempts__attempt_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptOverrideResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

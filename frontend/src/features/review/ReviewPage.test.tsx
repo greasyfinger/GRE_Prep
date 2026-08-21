@@ -34,8 +34,18 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function reviewResponse(state: string, isCorrect: boolean): unknown {
+function verdictResponse(grade: string, isCorrect: boolean, state: string): unknown {
   return {
+    graded: true,
+    attempt_id: 7,
+    created: true,
+    verdict: {
+      grade,
+      correction: isCorrect ? '' : 'Abate means to lessen, not to grow.',
+      matched_points: isCorrect ? ['to lessen'] : [],
+      missed_points: isCorrect ? [] : ['means to lessen'],
+      confidence: 0.9,
+    },
     event: {
       id: 10,
       word_id: 1,
@@ -53,7 +63,6 @@ function reviewResponse(state: string, isCorrect: boolean): unknown {
       algorithm: 'fsrs',
       algorithm_version: '4.1.2',
     },
-    created: true,
   };
 }
 
@@ -70,7 +79,7 @@ function installFetch(handlers: Handlers = {}) {
       if (url.includes('/catalog/words/abate')) return Promise.resolve(json(WORD));
       if (url.includes('/study/reviews')) {
         if (handlers.review) return Promise.resolve(handlers.review(url));
-        return Promise.resolve(json(reviewResponse('review', true)));
+        return Promise.resolve(json(verdictResponse('good', true, 'review')));
       }
       if (url.includes('/catalog/piles')) {
         return Promise.resolve(json({ not_done: 0, revision: 1, done: 0, overdue: 1, total: 8 }));
@@ -89,61 +98,52 @@ describe('ReviewPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('reveals a due word and shows keyboard-labeled rating controls', async () => {
+  it('asks for the understanding of a due word, with no self-score control', async () => {
     installFetch();
-    const user = userEvent.setup();
     renderWithProviders(<ReviewPage />);
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-    const group = screen.getByRole('group', { name: /rate your recall/i });
-    expect(group).toBeInTheDocument();
-    // Each rating button names its keyboard shortcut in its label.
-    expect(screen.getByRole('button', { name: /Again \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Easy \(4\)/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    expect(screen.queryByTestId('word-reveal')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /rate/i })).not.toBeInTheDocument();
   });
 
-  it('correct workflow shows the resulting schedule state', async () => {
-    installFetch({ review: () => json(reviewResponse('review', true)) });
+  it('correct understanding shows a positive judge verdict + reveal', async () => {
+    installFetch({ review: () => json(verdictResponse('good', true, 'review')) });
     const user = userEvent.setup();
     renderWithProviders(<ReviewPage />);
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-    await user.keyboard('3'); // Good
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to lessen');
+    await user.click(screen.getByTestId('submit-understanding'));
 
-    const feedback = await screen.findByTestId('result-feedback');
-    expect(feedback).toHaveAttribute('data-state', 'review');
-    expect(feedback).toHaveTextContent(/Correct/);
+    const verdict = await screen.findByTestId('judge-verdict');
+    expect(verdict).toHaveAttribute('data-grade', 'good');
+    expect(screen.getByTestId('generated-label')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
   });
 
-  it('incorrect workflow shows relearning feedback', async () => {
-    installFetch({ review: () => json(reviewResponse('relearning', false)) });
+  it('wrong understanding shows an "again" verdict with the correction', async () => {
+    installFetch({ review: () => json(verdictResponse('again', false, 'relearning')) });
     const user = userEvent.setup();
     renderWithProviders(<ReviewPage />);
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-    await user.keyboard('1'); // Again
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to grow larger');
+    await user.click(screen.getByTestId('submit-understanding'));
 
-    const feedback = await screen.findByTestId('result-feedback');
-    expect(feedback).toHaveAttribute('data-state', 'relearning');
-    expect(feedback).toHaveTextContent(/relearning/i);
+    const verdict = await screen.findByTestId('judge-verdict');
+    expect(verdict).toHaveAttribute('data-grade', 'again');
+    expect(screen.getByTestId('judge-correction')).toHaveTextContent(/lessen, not to grow/i);
   });
 
   it('does not lose the due item when the submission fails', async () => {
     installFetch({ review: () => json({ title: 'Server error', status: 500 }, 500) });
     const user = userEvent.setup();
     renderWithProviders(<ReviewPage />);
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-    await user.keyboard('3');
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to lessen');
+    await user.click(screen.getByTestId('submit-understanding'));
 
-    // An error is shown and the word is still present to re-rate (not dropped).
+    // An error is shown and the word is still present to re-submit (not dropped).
     await waitFor(() => expect(screen.getByTestId('review-error')).toBeInTheDocument());
-    expect(screen.getByTestId('word-reveal')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: /rate your recall/i })).toBeInTheDocument();
+    expect(screen.getByTestId('understanding-input')).toBeInTheDocument();
   });
 
   it('uses a fresh idempotency key when the same word is reviewed again', async () => {
@@ -159,7 +159,7 @@ describe('ReviewPage', () => {
         if (url.includes('/catalog/words/abate')) return Promise.resolve(json(WORD));
         if (url.includes('/study/reviews')) {
           bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return Promise.resolve(json(reviewResponse('relearning', false)));
+          return Promise.resolve(json(verdictResponse('again', false, 'relearning')));
         }
         if (url.includes('/catalog/piles')) {
           return Promise.resolve(json({ not_done: 0, revision: 1, done: 0, overdue: 1, total: 8 }));
@@ -171,23 +171,25 @@ describe('ReviewPage', () => {
     renderWithProviders(<ReviewPage />);
 
     // First review of the (same) due word.
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-    await user.keyboard('1'); // Again -> relearning, comes back due
-    await screen.findByTestId('result-feedback');
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to grow');
+    await user.click(screen.getByTestId('submit-understanding'));
+    await screen.findByTestId('judge-verdict');
 
-    // The same word is still due (queue unchanged); review it again.
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-    await user.keyboard('1');
+    // Continue -> the same word is still due; review it again.
+    await user.click(screen.getByTestId('next-word'));
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to grow again');
+    await user.click(screen.getByTestId('submit-understanding'));
     await waitFor(() => expect(bodies).toHaveLength(2));
 
     const [firstBody, secondBody] = bodies;
     expect(firstBody?.idempotency_key).toBeTruthy();
     expect(secondBody?.idempotency_key).toBeTruthy();
     expect(secondBody?.idempotency_key).not.toBe(firstBody?.idempotency_key);
+    // And the request carries the typed understanding, never a self-chosen rating.
+    expect(firstBody).not.toHaveProperty('rating');
+    expect(firstBody?.understanding_text).toBeTruthy();
   });
 
   it('shows an empty state when nothing is due', async () => {

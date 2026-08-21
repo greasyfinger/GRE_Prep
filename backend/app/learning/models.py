@@ -31,7 +31,7 @@ from app.db.mixins import TimestampMixin, UtcDateTime, utcnow
 
 
 class Rating(enum.IntEnum):
-    """Learner self-rating, matching FSRS grades."""
+    """FSRS grade (1..4). Produced by the judge or a human override — never learner self-rating."""
 
     again = 1
     hard = 2

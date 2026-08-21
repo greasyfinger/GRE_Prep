@@ -2,23 +2,25 @@ import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
+  Content,
   Flex,
   Heading,
-  TextField,
+  InlineAlert,
+  TextArea,
   View,
 } from '@adobe/react-spectrum';
 import { fetchWord } from '../../api/catalog';
-import { fetchQueue, submitReview, type RatingValue } from '../../api/study';
+import { fetchQueue, submitReview, type ReviewSubmitResponse } from '../../api/study';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { RatingControls } from '../study/RatingControls';
 import { WordReveal } from '../study/WordReveal';
+import { JudgeVerdictCard } from '../study/JudgeVerdictCard';
 import { useAttemptKey } from '../study/useAttemptKey';
 
 export function LearnPage() {
   const queryClient = useQueryClient();
-  const [revealed, setRevealed] = useState(false);
-  const [recall, setRecall] = useState('');
+  const [understanding, setUnderstanding] = useState('');
+  const [result, setResult] = useState<ReviewSubmitResponse | null>(null);
 
   const queueQuery = useQuery({
     queryKey: ['queue'],
@@ -30,46 +32,48 @@ export function LearnPage() {
     [queueQuery.data],
   );
 
+  // The word is only revealed once an understanding has been submitted (blind
+  // recall): the learner must commit to an answer before seeing the definition.
   const wordQuery = useQuery({
     queryKey: ['word', nextNew?.slug],
     queryFn: ({ signal }) => fetchWord(nextNew!.slug, signal),
-    enabled: nextNew != null && revealed,
+    enabled: nextNew != null && result != null,
   });
 
   // A stable idempotency key per (word) attempt, persisted so a reload during
-  // an in-flight rating cannot cause a double submission.
+  // an in-flight submission cannot cause a double submission.
   const { key: attemptKey, reset: resetAttemptKey } = useAttemptKey(
     nextNew ? `learn:${nextNew.word_id}` : null,
   );
 
   const mutation = useMutation({
-    mutationFn: (rating: RatingValue) =>
+    mutationFn: () =>
       submitReview({
         word_id: nextNew!.word_id,
-        rating,
+        understanding_text: understanding.trim(),
         idempotency_key: attemptKey!,
         mode: 'learn',
       }),
-    onSuccess: () => {
-      // The rating landed: rotate the key so a later attempt of the same word
-      // is a fresh review, not an idempotent replay of this one.
-      resetAttemptKey();
-      // Move to the next word: reset local state and refetch the queue.
-      setRevealed(false);
-      setRecall('');
-      void queryClient.invalidateQueries({ queryKey: ['queue'] });
+    onSuccess: (data) => {
+      setResult(data);
       void queryClient.invalidateQueries({ queryKey: ['pileCounts'] });
     },
   });
 
-  const handleRate = useCallback(
-    (rating: RatingValue) => {
-      if (mutation.isPending) return; // guard double submission
-      if (!attemptKey) return; // key not minted yet; avoid a keyless submit
-      mutation.mutate(rating);
-    },
-    [mutation, attemptKey],
-  );
+  const handleSubmit = useCallback(() => {
+    if (mutation.isPending) return; // guard double submission
+    if (!attemptKey) return; // key not minted yet
+    if (understanding.trim().length === 0) return; // require an answer
+    mutation.mutate();
+  }, [mutation, attemptKey, understanding]);
+
+  const handleNext = useCallback(() => {
+    // Move to the next word: rotate the key, clear local state, refetch queue.
+    resetAttemptKey();
+    setResult(null);
+    setUnderstanding('');
+    void queryClient.invalidateQueries({ queryKey: ['queue'] });
+  }, [resetAttemptKey, queryClient]);
 
   if (queueQuery.isPending) {
     return <LoadingState label="Loading learn session" />;
@@ -102,27 +106,47 @@ export function LearnPage() {
   return (
     <View data-testid="learn-page">
       <Heading level={2}>Learn a new word</Heading>
-      {!revealed ? (
+      {result == null ? (
         <Flex direction="column" gap="size-200" maxWidth="size-4600">
           <Heading level={3}>{nextNew.slug}</Heading>
-          <TextField
-            label="What do you think it means? (optional)"
-            value={recall}
-            onChange={setRecall}
-            data-testid="recall-input"
+          <TextArea
+            label="What do you think this word means?"
+            description="Type your understanding. The tutor will grade it and correct any gaps."
+            value={understanding}
+            onChange={setUnderstanding}
+            isRequired
+            data-testid="understanding-input"
           />
           <Flex>
             <Button
               variant="accent"
-              onPress={() => setRevealed(true)}
-              data-testid="reveal-button"
+              onPress={handleSubmit}
+              isDisabled={understanding.trim().length === 0 || mutation.isPending}
+              data-testid="submit-understanding"
             >
-              Reveal
+              {mutation.isPending ? 'Grading…' : 'Submit'}
             </Button>
           </Flex>
+          {mutation.isError ? (
+            <InlineAlert variant="negative" data-testid="learn-error">
+              <Heading>Could not submit</Heading>
+              <Content>Your progress was not changed. Try submitting again.</Content>
+            </InlineAlert>
+          ) : null}
         </Flex>
       ) : (
         <Flex direction="column" gap="size-300">
+          {result.graded && result.verdict ? (
+            <JudgeVerdictCard verdict={result.verdict} />
+          ) : (
+            <InlineAlert variant="info" data-testid="ungraded-notice">
+              <Heading>Saved — needs grading later</Heading>
+              <Content>
+                The tutor model was unavailable, so this attempt was recorded but not
+                graded and your schedule was not changed.
+              </Content>
+            </InlineAlert>
+          )}
           {wordQuery.isPending ? (
             <LoadingState label="Revealing word" />
           ) : wordQuery.isError ? (
@@ -133,17 +157,11 @@ export function LearnPage() {
           ) : (
             <WordReveal word={wordQuery.data} />
           )}
-          <View>
-            <Heading level={3}>How well did you recall it?</Heading>
-            <RatingControls onRate={handleRate} isSubmitting={mutation.isPending} />
-          </View>
-          {mutation.isError ? (
-            <ErrorState
-              title="Could not save your rating"
-              description="Your progress was not changed. Try again."
-              onRetry={() => {}}
-            />
-          ) : null}
+          <Flex>
+            <Button variant="accent" onPress={handleNext} data-testid="next-word">
+              Next word
+            </Button>
+          </Flex>
         </Flex>
       )}
     </View>

@@ -27,6 +27,36 @@ const WORD = {
   examples: [],
 };
 
+const GRADED_RESPONSE = {
+  graded: true,
+  attempt_id: 5,
+  created: true,
+  verdict: {
+    grade: 'good',
+    correction: '',
+    matched_points: ['to lessen'],
+    missed_points: [],
+    confidence: 0.9,
+  },
+  event: {
+    id: 10,
+    word_id: 1,
+    rating: 3,
+    mode: 'learn',
+    is_correct: true,
+    reviewed_at: '2026-01-01T12:00:00Z',
+    state_after: 'learning',
+  },
+  scheduler_state: {
+    state: 'learning',
+    due: '2026-01-01T12:10:00Z',
+    reps: 1,
+    lapses: 0,
+    algorithm: 'fsrs',
+    algorithm_version: '4.1.2',
+  },
+};
+
 function routeResponse(url: string): Response {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -35,28 +65,7 @@ function routeResponse(url: string): Response {
     });
   if (url.includes('/study/queue')) return json(QUEUE);
   if (url.includes('/catalog/words/abate')) return json(WORD);
-  if (url.includes('/study/reviews')) {
-    return json({
-      event: {
-        id: 10,
-        word_id: 1,
-        rating: 3,
-        mode: 'learn',
-        is_correct: true,
-        reviewed_at: '2026-01-01T12:00:00Z',
-        state_after: 'learning',
-      },
-      scheduler_state: {
-        state: 'learning',
-        due: '2026-01-01T12:10:00Z',
-        reps: 1,
-        lapses: 0,
-        algorithm: 'fsrs',
-        algorithm_version: '4.1.2',
-      },
-      created: true,
-    });
-  }
+  if (url.includes('/study/reviews')) return json(GRADED_RESPONSE);
   if (url.includes('/catalog/piles')) {
     return json({ not_done: 7, revision: 1, done: 0, overdue: 0, total: 8 });
   }
@@ -76,39 +85,44 @@ describe('LearnPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows the recall prompt before revealing', async () => {
+  it('asks for the learner understanding before revealing (blind recall)', async () => {
     renderWithProviders(<LearnPage />);
     await waitFor(() => expect(screen.getByTestId('learn-page')).toBeInTheDocument());
-    expect(screen.getByTestId('recall-input')).toBeInTheDocument();
-    // The definition is not shown before reveal.
+    expect(screen.getByTestId('understanding-input')).toBeInTheDocument();
+    // The definition and verdict are not shown before submitting.
     expect(screen.queryByTestId('word-reveal')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('judge-verdict')).not.toBeInTheDocument();
   });
 
-  it('reveals the definition with a source label', async () => {
+  it('has no self-score control anywhere in the flow', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LearnPage />);
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    // Before submit: no rating group.
+    expect(screen.queryByRole('group', { name: /rate/i })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox'), 'to lessen');
+    await user.click(screen.getByTestId('submit-understanding'));
+    await waitFor(() => expect(screen.getByTestId('judge-verdict')).toBeInTheDocument());
+    // After grading: still no Again/Hard/Good/Easy self-score buttons.
+    expect(screen.queryByRole('button', { name: /^Good$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /recall/i })).not.toBeInTheDocument();
+  });
+
+  it('grades the typed understanding then reveals the definition + verdict', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LearnPage />);
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to lessen or die down');
+    await user.click(screen.getByTestId('submit-understanding'));
+
+    // Judge verdict shown (grade + generated label), definition revealed.
+    await waitFor(() => expect(screen.getByTestId('judge-verdict')).toBeInTheDocument());
+    expect(screen.getByTestId('judge-grade')).toHaveTextContent(/Good/i);
+    expect(screen.getByTestId('generated-label')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
     expect(screen.getByText('to lessen')).toBeInTheDocument();
-    // Imported/source distinction is visible.
-    expect(screen.getByText(/Imported · GRE Prep Deterministic Fixture/)).toBeInTheDocument();
-    // Rating controls are present.
-    expect(screen.getByRole('group', { name: /rate your recall/i })).toBeInTheDocument();
-  });
 
-  it('can be completed by keyboard (reveal, then rate with number keys)', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<LearnPage />);
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-
-    // Press "3" (Good) to rate via keyboard.
-    await user.keyboard('3');
-
-    // After submission the flow resets to the recall prompt for the next word.
-    await waitFor(() => expect(screen.getByTestId('recall-input')).toBeInTheDocument());
+    // Exactly one review submission.
     const reviewCalls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter((c) =>
       String(c[0]).includes('/study/reviews'),
     );
@@ -118,20 +132,39 @@ describe('LearnPage', () => {
   it('prevents double submission with the same idempotency key', async () => {
     const user = userEvent.setup();
     renderWithProviders(<LearnPage />);
-    await waitFor(() => expect(screen.getByTestId('reveal-button')).toBeInTheDocument());
-    await user.click(screen.getByTestId('reveal-button'));
-    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
-
-    const goodButton = screen.getByRole('button', { name: /Good/ });
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to lessen');
+    const submit = screen.getByTestId('submit-understanding');
     // Rapid double click.
-    await user.click(goodButton);
-    await waitFor(() => expect(screen.getByTestId('recall-input')).toBeInTheDocument());
+    await user.click(submit);
+    await waitFor(() => expect(screen.getByTestId('judge-verdict')).toBeInTheDocument());
 
     const reviewCalls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter((c) =>
       String(c[0]).includes('/study/reviews'),
     );
-    // Only one review submission despite the rapid interaction.
     expect(reviewCalls.length).toBe(1);
+  });
+
+  it('renders an ungraded notice when the judge is unavailable', async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation((input: RequestInfo | URL) => {
+      const u = String(input);
+      if (u.includes('/study/reviews')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ graded: false, attempt_id: 6, created: true, verdict: null, event: null, scheduler_state: null }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(routeResponse(u));
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<LearnPage />);
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+    await user.type(screen.getByRole('textbox'), 'to lessen');
+    await user.click(screen.getByTestId('submit-understanding'));
+    await waitFor(() => expect(screen.getByTestId('ungraded-notice')).toBeInTheDocument());
+    expect(screen.queryByTestId('judge-verdict')).not.toBeInTheDocument();
   });
 
   it('shows an empty state when there are no new words', async () => {

@@ -1,26 +1,25 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Flex, Heading, InlineAlert, Content, Text, View } from '@adobe/react-spectrum';
+import { Button, Flex, Heading, InlineAlert, Content, TextArea, View } from '@adobe/react-spectrum';
 import { fetchWord } from '../../api/catalog';
 import {
   fetchQueue,
   submitReview,
   type QueueItem,
-  type RatingValue,
   type ReviewSubmitResponse,
 } from '../../api/study';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { RatingControls } from '../study/RatingControls';
 import { WordReveal } from '../study/WordReveal';
+import { JudgeVerdictCard } from '../study/JudgeVerdictCard';
 import { useAttemptKey } from '../study/useAttemptKey';
 
 const DUE_REASONS = new Set(['learning', 'overdue', 'due_today']);
 
 export function ReviewPage() {
   const queryClient = useQueryClient();
-  const [revealed, setRevealed] = useState(false);
-  const [lastResult, setLastResult] = useState<ReviewSubmitResponse | null>(null);
+  const [understanding, setUnderstanding] = useState('');
+  const [result, setResult] = useState<ReviewSubmitResponse | null>(null);
 
   const queueQuery = useQuery({
     queryKey: ['queue'],
@@ -32,10 +31,11 @@ export function ReviewPage() {
     [queueQuery.data],
   );
 
+  // Blind recall: the word is only revealed after an understanding is submitted.
   const wordQuery = useQuery({
     queryKey: ['word', nextDue?.slug],
     queryFn: ({ signal }) => fetchWord(nextDue!.slug, signal),
-    enabled: nextDue != null && revealed,
+    enabled: nextDue != null && result != null,
   });
 
   const { key: attemptKey, reset: resetAttemptKey } = useAttemptKey(
@@ -43,32 +43,34 @@ export function ReviewPage() {
   );
 
   const mutation = useMutation({
-    mutationFn: (rating: RatingValue) =>
+    mutationFn: () =>
       submitReview({
         word_id: nextDue!.word_id,
-        rating,
+        understanding_text: understanding.trim(),
         idempotency_key: attemptKey!,
         mode: 'recall',
       }),
-    onSuccess: (result) => {
-      // Rotate the key so this word coming due again (e.g. relearning) is a
-      // fresh review rather than a replay that would stall its schedule.
-      resetAttemptKey();
-      setLastResult(result);
-      setRevealed(false);
-      void queryClient.invalidateQueries({ queryKey: ['queue'] });
+    onSuccess: (data) => {
+      setResult(data);
       void queryClient.invalidateQueries({ queryKey: ['pileCounts'] });
     },
   });
 
-  const handleRate = useCallback(
-    (rating: RatingValue) => {
-      if (mutation.isPending) return;
-      if (!attemptKey) return; // key not minted yet; avoid a keyless submit
-      mutation.mutate(rating);
-    },
-    [mutation, attemptKey],
-  );
+  const handleSubmit = useCallback(() => {
+    if (mutation.isPending) return;
+    if (!attemptKey) return; // key not minted yet; avoid a keyless submit
+    if (understanding.trim().length === 0) return; // require an answer
+    mutation.mutate();
+  }, [mutation, attemptKey, understanding]);
+
+  const handleNext = useCallback(() => {
+    // Rotate the key so this word coming due again (e.g. relearning) is a fresh
+    // review rather than a replay that would stall its schedule.
+    resetAttemptKey();
+    setResult(null);
+    setUnderstanding('');
+    void queryClient.invalidateQueries({ queryKey: ['queue'] });
+  }, [resetAttemptKey, queryClient]);
 
   if (queueQuery.isPending) {
     return <LoadingState label="Loading review session" />;
@@ -91,25 +93,24 @@ export function ReviewPage() {
     <View data-testid="review-page">
       <Heading level={2}>Review</Heading>
 
-      {lastResult ? <ResultFeedback result={lastResult} /> : null}
-
-      {!nextDue ? (
+      {!nextDue && result == null ? (
         <EmptyState
           title="Nothing due right now"
           description="You're all caught up. New words are available in the Learn tab."
         />
-      ) : !revealed ? (
-        <Flex direction="column" gap="size-200" maxWidth="size-4600">
-          <Heading level={3}>{nextDue.slug}</Heading>
-          <Text>Try to recall the meaning, then reveal to check.</Text>
-          <Flex>
-            <Button variant="accent" onPress={() => setRevealed(true)} data-testid="reveal-button">
-              Reveal
-            </Button>
-          </Flex>
-        </Flex>
-      ) : (
+      ) : result != null ? (
         <Flex direction="column" gap="size-300">
+          {result.graded && result.verdict ? (
+            <JudgeVerdictCard verdict={result.verdict} />
+          ) : (
+            <InlineAlert variant="info" data-testid="ungraded-notice">
+              <Heading>Saved — needs grading later</Heading>
+              <Content>
+                The tutor model was unavailable, so this attempt was recorded but not
+                graded and your schedule was not changed.
+              </Content>
+            </InlineAlert>
+          )}
           {wordQuery.isPending ? (
             <LoadingState label="Revealing word" />
           ) : wordQuery.isError ? (
@@ -120,41 +121,43 @@ export function ReviewPage() {
           ) : (
             <WordReveal word={wordQuery.data} />
           )}
-          <View>
-            <Heading level={3}>How well did you recall it?</Heading>
-            <RatingControls onRate={handleRate} isSubmitting={mutation.isPending} />
-          </View>
+          <Flex>
+            <Button variant="accent" onPress={handleNext} data-testid="next-word">
+              Continue
+            </Button>
+          </Flex>
+        </Flex>
+      ) : (
+        <Flex direction="column" gap="size-200" maxWidth="size-4600">
+          <Heading level={3}>{nextDue!.slug}</Heading>
+          <TextArea
+            label="What does this word mean?"
+            description="Type your understanding. The tutor will grade it and correct any gaps."
+            value={understanding}
+            onChange={setUnderstanding}
+            isRequired
+            data-testid="understanding-input"
+          />
+          <Flex>
+            <Button
+              variant="accent"
+              onPress={handleSubmit}
+              isDisabled={understanding.trim().length === 0 || mutation.isPending}
+              data-testid="submit-understanding"
+            >
+              {mutation.isPending ? 'Grading…' : 'Submit'}
+            </Button>
+          </Flex>
           {mutation.isError ? (
             <InlineAlert variant="negative" data-testid="review-error">
-              <Heading>Could not save your rating</Heading>
+              <Heading>Could not submit</Heading>
               <Content>
-                This word is still due — your progress was not changed. Try rating it again.
+                This word is still due — your progress was not changed. Try submitting again.
               </Content>
             </InlineAlert>
           ) : null}
         </Flex>
       )}
-    </View>
-  );
-}
-
-function ResultFeedback({ result }: { result: ReviewSubmitResponse }) {
-  const relearning = result.scheduler_state.state === 'relearning';
-  const isCorrect = result.event.is_correct;
-  return (
-    <View marginBottom="size-300">
-      <InlineAlert
-        variant={isCorrect ? 'positive' : 'notice'}
-        data-testid="result-feedback"
-        data-state={result.scheduler_state.state}
-      >
-        <Heading>{isCorrect ? 'Correct' : 'Marked for relearning'}</Heading>
-        <Content>
-          {relearning
-            ? 'This word entered relearning and will come back soon.'
-            : `Next review scheduled. Current state: ${result.scheduler_state.state}.`}
-        </Content>
-      </InlineAlert>
     </View>
   );
 }
