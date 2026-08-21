@@ -213,6 +213,21 @@ through **LangChain**; **LangGraph** runs a bounded tool loop.
   `GenerationMeta` (model, revision, quantization, prompt/schema versions,
   source hashes) — provenance the model cannot forge because the server stamps it.
 
+### The judge-driven loop (M4)
+
+Two single-shot components sit on the same seam and define the study loop:
+
+- **Judge** (`judge_service.py`): given the learner's typed understanding + the
+  curated definition, returns a `JudgeVerdict` (grade + correction + matched/
+  missed points). The grade *is* the FSRS rating — the learner never self-scores.
+  Read-only, no tools; unavailable → ungraded (schedule unchanged).
+- **Reactive tutor** (`remediation_service.py`): runs *after* the judge and
+  explains the specific gap the judge found (what was wrong, why, one example,
+  one memory hook), grounded in the curated definition + the judge's correction.
+  Read-only, no tools; unavailable → the grade + correction still stand,
+  remediation is omitted. The six legacy actions become optional "go deeper"
+  calls, not the main loop.
+
 > **M4 note:** the **judge** (grading understanding) is built as an *idiomatic*
 > LangChain runnable using structured output (`with_structured_output`), and the
 > existing generation tutor is refactored onto that same shared seam (task

@@ -34,8 +34,15 @@
       "status": "completed"
     },
     "M4-002b": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-21T06:16:21.309609+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T06:16:21.281551+00:00",
+          "text": "Added reactive tutor on the shared seam. Schemas (judge_schemas.py): RemediationDraft (model-facing: what_was_wrong/why/example/memory_hook) + RemediationResponse (server-stamped content_type=generated + JudgeMeta via from_draft). Service (app/tutor/remediation_service.py): RemediationService.remediate(word_id, correction, missed_points) -> single-shot client.structured(messages, RemediationDraft); prompt = word + curated definition + examiner correction + missed points, instructed NOT to invent facts; wall-clock timeout with shutdown(wait=False); tutor-down/timeout/unparseable -> RemediationResult(available=False) so judge grade+correction still stand and study is never blocked. VALIDATION (real output): pytest test_remediation_service + test_judge_service + test_judge_schemas -> 27 passed; full backend pytest -> 282 passed (was 274, +8); ruff check app/tutor tests/tutor -> All checks passed; ruff format --check -> 123 files formatted; mypy app/tutor -> Success 14 files. Tests prove: happy remediation labeled generated w/ server meta; grounded in the correction+missed points (prompt asserts EXAMINER CORRECTION + curated def present); no-client/unparseable/exception/timeout/unknown-word all -> unavailable; reactive tutor NEVER calls tools (FakeTutor.generate_with_tools raises; a successful remediation proves the single-shot structured path). Docs: BACKEND_GUIDE.md section 5 now documents the judge-driven reactive loop; 6 legacy TutorService actions untouched (remain optional go-deeper). ADVERSARIAL PASS: grepped remediation_service.py - ZERO session mutations (read-only, cannot touch scheduler/review/notes). No new inconsistencies."
+        }
+      ],
+      "started_at": "2026-08-21T06:13:20.838735+00:00",
+      "status": "completed"
     },
     "M4-003": {
       "completed_at": "2026-08-21T06:10:08.853599+00:00",
@@ -425,6 +432,6 @@
       "status": "completed"
     }
   },
-  "updated_at": "2026-08-21T06:10:08.853710+00:00",
+  "updated_at": "2026-08-21T06:16:21.309726+00:00",
   "version": 1
 }

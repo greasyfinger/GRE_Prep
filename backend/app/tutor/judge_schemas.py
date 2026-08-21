@@ -124,9 +124,7 @@ class JudgeVerdict(BaseModel):
         )
 
 
-def ungraded_meta(
-    *, model: str, model_revision: str, quantization: str
-) -> JudgeMeta:
+def ungraded_meta(*, model: str, model_revision: str, quantization: str) -> JudgeMeta:
     """Build the meta stamp used for verdicts (server-owned, never model-owned)."""
     return JudgeMeta(
         model=model,
@@ -136,3 +134,43 @@ def ungraded_meta(
         schema_version=JUDGE_SCHEMA_VERSION,
         rubric_version=JUDGE_RUBRIC_VERSION,
     )
+
+
+class RemediationDraft(BaseModel):
+    """The reactive-tutor fields the MODEL produces (no server-owned meta).
+
+    The reactive tutor runs AFTER the judge and explains the *specific* gap the
+    judge found. It is grounded in the curated definition + the judge's
+    correction; it must not invent facts. Server stamps :class:`JudgeMeta`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    what_was_wrong: str = Field(max_length=1000)
+    why: str = Field(min_length=1, max_length=1500)
+    example: str = Field(min_length=1, max_length=500)
+    memory_hook: str = Field(min_length=1, max_length=500)
+
+
+class RemediationResponse(BaseModel):
+    """A generated, labeled remediation targeted at the learner's gap."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    content_type: Literal["generated"] = "generated"
+    what_was_wrong: str = Field(default="", max_length=1000)
+    why: str = Field(max_length=1500)
+    example: str = Field(max_length=500)
+    memory_hook: str = Field(max_length=500)
+    meta: JudgeMeta
+
+    @classmethod
+    def from_draft(cls, draft: RemediationDraft, meta: JudgeMeta) -> RemediationResponse:
+        """Wrap a model-produced remediation draft with server-owned provenance."""
+        return cls(
+            what_was_wrong=draft.what_was_wrong,
+            why=draft.why,
+            example=draft.example,
+            memory_hook=draft.memory_hook,
+            meta=meta,
+        )
