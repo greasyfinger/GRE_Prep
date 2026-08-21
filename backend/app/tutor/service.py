@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.messages import HumanMessage
-from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.output_parsers import JsonOutputParser, PydanticOutputParser
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -217,11 +217,15 @@ def _try_validate(
 
     The server always stamps authoritative ``meta`` (model/prompt/schema versions
     + source hashes) and forces ``content_type``, so a model that omits or fudges
-    them cannot corrupt provenance. LangChain's ``PydanticOutputParser`` owns the
-    JSON extraction; we normalize the server-owned fields before validation.
+    them cannot corrupt provenance. LangChain's ``JsonOutputParser`` owns the JSON
+    extraction (fences/prose handling); we then inject the server-owned fields and
+    let the Pydantic model own final schema validation.
     """
-    data = _extract_json(text)
-    if data is None:
+    try:
+        data = JsonOutputParser().parse(text)
+    except Exception:
+        return None
+    if not isinstance(data, dict):
         return None
     data["meta"] = meta.model_dump()
     data.pop("content_type", None)  # fixed by the schema; never trust the model
@@ -231,32 +235,6 @@ def _try_validate(
         return None
     dumped: dict[str, Any] = obj.model_dump()
     return dumped
-
-
-def _extract_json(text: str) -> dict[str, Any] | None:
-    """Isolate a single JSON object from model text for server-field injection.
-
-    LangChain's parser validates the schema, but the server must inject the
-    authoritative ``meta`` and strip ``content_type`` before validation, so we
-    first pull the JSON object out of any prose/fence the model added.
-    """
-    text = text.strip()
-    if not text:
-        return None
-    if text.startswith("```"):
-        text = text.strip("`")
-        if text.startswith("json"):
-            text = text[len("json") :]
-        text = text.strip()
-    start = text.find("{")
-    end = text.rfind("}")
-    if start == -1 or end == -1 or end < start:
-        return None
-    try:
-        parsed = json.loads(text[start : end + 1])
-    except json.JSONDecodeError:
-        return None
-    return parsed if isinstance(parsed, dict) else None
 
 
 def _answer_hint(model_cls: type[BaseModel]) -> str:

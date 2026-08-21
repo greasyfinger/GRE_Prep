@@ -108,8 +108,15 @@
       "status": "pending"
     },
     "M4-010": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-21T19:13:05.313060+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T19:13:05.282374+00:00",
+          "text": "Replaced the hand-rolled _extract_json with LangChain's JsonOutputParser().parse() for JSON extraction in the tutor service's _try_validate. Server still injects authoritative meta + strips content_type before Pydantic model_validate (provenance cannot be forged); LangChain now owns both the extraction (fence/prose handling) and the schema-validation primitives. _extract_json deleted entirely. VALIDATION (real output): ruff check app/tutor/service.py -> All checks passed; mypy -> Success; pytest tests/tutor/test_service.py -> 11 passed (incl. malformed-repair, unrepairable-fallback, forge-content-type); full backend pytest -> 287 passed; grep confirms zero _extract_json references remain. ADVERSARIAL: the malformed/repair/fallback tests still prove graceful degradation through the new parser path; forge-content-type test confirms server-owned fields still override model output."
+        }
+      ],
+      "started_at": "2026-08-21T19:11:07.898265+00:00",
+      "status": "completed"
     },
     "P0-001": {
       "completed_at": "2026-08-19T23:53:13.547832+00:00",
@@ -453,6 +460,6 @@
       "status": "completed"
     }
   },
-  "updated_at": "2026-08-21T19:10:41.826442+00:00",
+  "updated_at": "2026-08-21T19:13:05.313165+00:00",
   "version": 1
 }
