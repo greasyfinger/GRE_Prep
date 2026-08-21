@@ -13,6 +13,7 @@ from app.learning.models import (
     ReviewEvent,
     SchedulerState,
     StudySession,
+    UnderstandingAttempt,
 )
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -137,3 +138,85 @@ def test_note_attaches_to_word(db: Session) -> None:
     note = db.scalars(select(Note)).one()
     assert note.body == "tricky one"
     assert note.word_id == word.id
+
+
+def _attempt(word_id: int, **kw: object) -> UnderstandingAttempt:
+    base: dict[str, object] = {
+        "word_id": word_id,
+        "understanding_text": "to lessen",
+        "judge_grade": Rating.good.value,
+        "graded": True,
+        "confidence": 0.9,
+        "judge_model": "fake",
+        "judge_prompt_version": "judge-prompt-1",
+        "judge_schema_version": "judge-schema-1",
+        "judge_rubric_version": "judge-rubric-1",
+        "reviewed_at": dt.datetime(2026, 1, 15, tzinfo=UTC),
+    }
+    base.update(kw)
+    return UnderstandingAttempt(**base)  # type: ignore[arg-type]
+
+
+def test_understanding_attempt_records_grade_and_provenance(db: Session) -> None:
+    word = _word(db)
+    db.add(_attempt(word.id))
+    db.commit()
+    a = db.scalars(select(UnderstandingAttempt)).one()
+    assert a.judge_grade == Rating.good.value
+    assert a.graded is True
+    assert a.judge_prompt_version == "judge-prompt-1"
+    assert a.judge_rubric_version == "judge-rubric-1"
+    # No human override -> effective grade is the judge grade.
+    assert a.effective_grade == Rating.good.value
+
+
+def test_human_override_wins_over_judge_grade(db: Session) -> None:
+    word = _word(db)
+    a = _attempt(word.id, judge_grade=Rating.good.value)
+    db.add(a)
+    db.commit()
+    # A human corrects the grade down to 'again'.
+    a.human_override_grade = Rating.again.value
+    db.commit()
+    db.expire_all()
+    reloaded = db.scalars(select(UnderstandingAttempt)).one()
+    assert reloaded.judge_grade == Rating.good.value  # judge grade preserved
+    assert reloaded.human_override_grade == Rating.again.value
+    assert reloaded.effective_grade == Rating.again.value  # override is authoritative
+
+
+def test_ungraded_attempt_has_null_grade(db: Session) -> None:
+    word = _word(db)
+    db.add(
+        _attempt(
+            word.id,
+            judge_grade=None,
+            graded=False,
+            confidence=None,
+            judge_model=None,
+        )
+    )
+    db.commit()
+    a = db.scalars(select(UnderstandingAttempt)).one()
+    assert a.graded is False
+    assert a.judge_grade is None
+    assert a.effective_grade is None
+
+
+def test_attempts_are_append_only_multiple_rows(db: Session) -> None:
+    word = _word(db)
+    db.add(_attempt(word.id, understanding_text="try 1", judge_grade=Rating.again.value))
+    db.commit()
+    db.add(_attempt(word.id, understanding_text="try 2", judge_grade=Rating.good.value))
+    db.commit()
+    # Both attempts persist as distinct rows (append-only history).
+    count = db.scalar(select(func.count()).select_from(UnderstandingAttempt))
+    assert count == 2
+
+
+def test_attempt_grade_out_of_range_is_rejected(db: Session) -> None:
+    word = _word(db)
+    db.add(_attempt(word.id, judge_grade=9))
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()

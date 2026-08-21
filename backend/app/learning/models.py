@@ -189,3 +189,75 @@ class Note(Base, TimestampMixin):
         ForeignKey("words.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class UnderstandingAttempt(Base):
+    """An append-only record of one graded understanding attempt (M4-003).
+
+    When a learner types what they think a word means, the judge grades that
+    text against the curated definition and the grade drives FSRS. This row is
+    the persisted, attributable, auditable record of that judgement:
+
+    - ``understanding_text`` is exactly what the learner typed.
+    - ``judge_grade`` is the grade the judge returned (``again|hard|good|easy``),
+      or ``NULL`` when the attempt was recorded *ungraded* (judge unavailable).
+    - ``human_override_grade`` lets a human correct the judge. When set, it is
+      the authoritative grade downstream reads use.
+    - The judge ``model``/``prompt``/``schema``/``rubric`` versions make every
+      FSRS-driving grade traceable to the exact contract that produced it.
+    - ``review_event_id`` links to the :class:`ReviewEvent` this attempt drove
+      (``NULL`` for an ungraded attempt that changed no schedule).
+
+    Rows are never updated by services except to set ``human_override_grade``
+    (an explicit, audited human correction); they are never deleted, and a
+    catalog reimport never touches them.
+    """
+
+    __tablename__ = "understanding_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    word_id: Mapped[int] = mapped_column(
+        ForeignKey("words.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("study_sessions.id", ondelete="SET NULL"), nullable=True
+    )
+    review_event_id: Mapped[int | None] = mapped_column(
+        ForeignKey("review_events.id", ondelete="SET NULL"), nullable=True
+    )
+    understanding_text: Mapped[str] = mapped_column(Text, nullable=False)
+    # Judge grade as the Rating int (1..4), or NULL when recorded ungraded.
+    judge_grade: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Authoritative human correction of the judge grade (Rating int), or NULL.
+    human_override_grade: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    correction: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    # Matched/missed sense points, JSON-encoded text lists (SQLite-portable).
+    matched_points: Mapped[str | None] = mapped_column(Text, nullable=True)
+    missed_points: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    graded: Mapped[bool] = mapped_column(default=False, nullable=False)
+    # Judge provenance (attributable): which model + contract produced the grade.
+    judge_model: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    judge_prompt_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    judge_schema_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    judge_rubric_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    reviewed_at: Mapped[dt.datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "judge_grade IS NULL OR (judge_grade >= 1 AND judge_grade <= 4)",
+            name="ck_understanding_judge_grade_range",
+        ),
+        CheckConstraint(
+            "human_override_grade IS NULL OR "
+            "(human_override_grade >= 1 AND human_override_grade <= 4)",
+            name="ck_understanding_override_grade_range",
+        ),
+    )
+
+    @property
+    def effective_grade(self) -> int | None:
+        """The authoritative grade: human override wins over the judge grade."""
+        if self.human_override_grade is not None:
+            return self.human_override_grade
+        return self.judge_grade

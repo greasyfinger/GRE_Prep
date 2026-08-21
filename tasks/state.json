@@ -38,8 +38,15 @@
       "status": "pending"
     },
     "M4-003": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-21T06:10:08.853599+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T06:10:08.824286+00:00",
+          "text": "Added UnderstandingAttempt model (app/learning/models.py) + migration 0006_understanding_attempts. Columns: word_id (RESTRICT), session_id (SET NULL), review_event_id (SET NULL, links to the ReviewEvent it produced), understanding_text, judge_grade (nullable int 1..4, NULL=ungraded), human_override_grade (nullable int 1..4), correction, matched/missed_points (JSON text), confidence, graded bool, judge_model/prompt/schema/rubric_version provenance, reviewed_at UTC. effective_grade property: human_override wins over judge_grade. Two check constraints bound both grades to 1..4. VALIDATION (real output): pytest tests/learning/test_models.py tests/importer/test_preserves_progress.py tests/migrations -> 17 passed; full backend pytest -> 274 passed (was 269, +5 attempt tests); alembic upgrade head + downgrade -1 + upgrade head round-trip clean; alembic check -> 'No new upgrade operations detected' (no drift); ruff check app tests -> All checks passed; ruff format -> 121 files formatted; mypy app -> Success 64 files. Tests prove: grade+provenance recorded; human override authoritative via effective_grade (judge grade preserved); ungraded attempt has NULL grade+effective_grade None; multiple attempts persist as distinct rows (append-only); grade>4 rejected by CHECK; reimport (identical AND reduced/deactivating) leaves UnderstandingAttempt rows + review link intact. ADVERSARIAL PASS: re-confirmed no drift after ruff-format; grepped app/ - NO delete path for UnderstandingAttempt (append-only invariant holds); reimport-preserves test extended to cover attempts. No new inconsistencies."
+        }
+      ],
+      "started_at": "2026-08-21T06:04:12.699380+00:00",
+      "status": "completed"
     },
     "M4-004": {
       "notes": [],
@@ -418,6 +425,6 @@
       "status": "completed"
     }
   },
-  "updated_at": "2026-08-21T06:00:35.201705+00:00",
+  "updated_at": "2026-08-21T06:10:08.853710+00:00",
   "version": 1
 }
