@@ -7,10 +7,26 @@ from pathlib import Path
 from app.catalog.adapters import FileCatalogAdapter
 from app.catalog.importer import import_from_adapter
 from app.db.session import get_session_factory
+from app.tutor.judge_schemas import JudgeGrade, JudgeVerdict, ungraded_meta
+from app.tutor.judge_service import JudgeResult
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures"
 VALID = FIXTURES / "vocabulary.json"
+
+
+class _GoodJudge:
+    def grade(self, *, word_id: int, understanding: str) -> JudgeResult:
+        return JudgeResult(
+            graded=True,
+            verdict=JudgeVerdict(
+                grade=JudgeGrade.good,
+                correction="",
+                confidence=0.9,
+                meta=ungraded_meta(model="fake", model_revision="rev-1", quantization="q4"),
+            ),
+        )
 
 
 def _import_catalog() -> None:
@@ -45,22 +61,28 @@ def test_metrics_empty(client: TestClient) -> None:
     assert body["group_completion"]  # groups present even with no progress
 
 
-def test_metrics_after_reviews(client: TestClient) -> None:
+def test_metrics_after_reviews(app: FastAPI, client: TestClient) -> None:
+    from app.api.deps import get_judge_service
+
     _import_catalog()
-    # Learn 3 words via the real API so metrics reconcile with events.
-    queue = client.get("/api/v1/study/queue").json()["items"]
-    for i, item in enumerate(queue[:3]):
-        r = client.post(
-            "/api/v1/study/reviews",
-            json={
-                "word_id": item["word_id"],
-                "rating": 3,
-                "idempotency_key": f"m{i}",
-                "mode": "learn",
-            },
-        )
-        assert r.status_code == 200
-    resp = client.get("/api/v1/analytics/metrics")
+    app.dependency_overrides[get_judge_service] = lambda: _GoodJudge()
+    try:
+        # Learn 3 words via the real API so metrics reconcile with events.
+        queue = client.get("/api/v1/study/queue").json()["items"]
+        for i, item in enumerate(queue[:3]):
+            r = client.post(
+                "/api/v1/study/reviews",
+                json={
+                    "word_id": item["word_id"],
+                    "understanding_text": "a correct understanding",
+                    "idempotency_key": f"m{i}",
+                    "mode": "learn",
+                },
+            )
+            assert r.status_code == 200
+        resp = client.get("/api/v1/analytics/metrics")
+    finally:
+        app.dependency_overrides.pop(get_judge_service, None)
     body = resp.json()
     assert body["total_reviews"] == 3
     assert body["introduced_words"] == 3

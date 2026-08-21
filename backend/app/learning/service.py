@@ -1,18 +1,27 @@
-"""Study service: orchestrates scheduling and append-only review recording.
+"""Study service: judge-driven grading + append-only review recording (M4-004).
 
-This is the transactional seam the API calls into. It owns two operations:
+This is the transactional seam the API calls into. Its one operation is
+**submit_review**: the learner submits the *text of their understanding* of a
+word (never a self-chosen rating). The service:
 
-- **submit_review**: apply a rating to a word, updating (or creating) its
-  scheduler state and appending exactly one review event. Idempotent by
-  ``idempotency_key``: a repeated submission returns the original event and
-  makes no further scheduler change.
+1. Asks the injected :class:`~app.tutor.judge_service.JudgeService` to grade the
+   understanding against the curated definition.
+2. If graded, converts the verdict grade (or a human override, later) to an FSRS
+   :class:`~app.learning.models.Rating`, applies it via the FSRS adapter, and
+   appends exactly one :class:`ReviewEvent`.
+3. Records an append-only :class:`UnderstandingAttempt` linked to that event.
 
-The LLM never calls into this module; scheduling and progress are owned here.
+If the judge is unavailable it does **not** fabricate a grade: it records an
+*ungraded* attempt and leaves the schedule unchanged (the UI shows "needs
+grading later"). The FSRS adapter still owns all scheduling math; the judge only
+supplies the rating input that the learner used to supply. The whole thing is
+idempotent by ``idempotency_key``.
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import json
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -21,8 +30,17 @@ from sqlalchemy.orm import Session
 
 from app.catalog.models import Word
 from app.learning.clock import Clock, SystemClock
-from app.learning.models import CardState, Rating, ReviewEvent, SchedulerState, StudySession
+from app.learning.models import (
+    CardState,
+    Rating,
+    ReviewEvent,
+    SchedulerState,
+    StudySession,
+    UnderstandingAttempt,
+)
 from app.learning.scheduler import FsrsSchedulerAdapter
+from app.tutor.judge_schemas import JudgeVerdict, grade_to_rating
+from app.tutor.judge_service import JudgeService
 
 
 class WordNotFoundError(LookupError):
@@ -41,24 +59,43 @@ class IdempotencyConflictError(ValueError):
     """Raised when an idempotency key is reused for a different word.
 
     An idempotency key deduplicates retries of a *single* submission, so the
-    same key resurfacing for a different word is a client mistake, not a
-    replay. Surfacing it as a conflict keeps a stray/colliding key from either
-    crashing the request or silently returning some other word's result.
+    same key resurfacing for a different word is a client mistake, not a replay.
     """
 
 
 @dataclass(frozen=True)
-class ReviewSubmission:
-    event: ReviewEvent
-    state: SchedulerState
-    created: bool  # False when this was an idempotent replay
+class GradedReview:
+    """The result of a judge-driven review submission.
+
+    ``attempt`` is always recorded (append-only). When ``graded`` is True,
+    ``event``/``state`` reflect the FSRS change the judge grade drove and
+    ``verdict`` carries the judge's grade + correction. When ``graded`` is False
+    (judge unavailable), the schedule was left unchanged and ``event`` is None.
+    ``created`` is False for an idempotent replay.
+    """
+
+    graded: bool
+    attempt: UnderstandingAttempt
+    created: bool
+    verdict: JudgeVerdict | None = None
+    event: ReviewEvent | None = None
+    state: SchedulerState | None = None
 
 
 class StudyService:
-    def __init__(self, session: Session, clock: Clock | None = None) -> None:
+    def __init__(
+        self,
+        session: Session,
+        clock: Clock | None = None,
+        *,
+        judge: JudgeService | None = None,
+    ) -> None:
         self._session = session
         self._clock = clock or SystemClock()
         self._scheduler = FsrsSchedulerAdapter(clock=self._clock)
+        # When no judge is injected, every attempt is recorded ungraded and the
+        # schedule is never changed (safe default; the API wires a real judge).
+        self._judge = judge
 
     def _now(self) -> dt.datetime:
         return self._clock.now().astimezone(dt.UTC)
@@ -72,35 +109,73 @@ class StudyService:
         self,
         *,
         word_id: int,
-        rating: Rating,
+        understanding_text: str,
         idempotency_key: str,
-        mode: str,
+        mode: str = "recall",
         session_id: int | None = None,
         reviewed_at: dt.datetime | None = None,
-    ) -> ReviewSubmission:
-        """Apply a rating and append a review event (idempotent).
+    ) -> GradedReview:
+        """Grade a typed understanding and record it (idempotent).
 
-        A repeated ``idempotency_key`` for the *same word* returns the original
-        event without re-applying the schedule change. The same key reused for
-        a *different* word raises :class:`IdempotencyConflictError` rather than
-        crashing or silently returning the other word's result.
+        A repeated ``idempotency_key`` for the same word returns the original
+        attempt/event without re-grading or re-applying the schedule change.
         """
-        existing = self._session.scalars(
-            select(ReviewEvent).where(ReviewEvent.idempotency_key == idempotency_key)
+        existing_attempt = self._session.scalars(
+            select(UnderstandingAttempt).where(
+                UnderstandingAttempt.idempotency_key == idempotency_key
+            )
         ).one_or_none()
-        if existing is not None:
-            return self._replay(existing, word_id)
+        if existing_attempt is not None:
+            return self._replay(existing_attempt, word_id)
 
         word = self._session.get(Word, word_id)
         if word is None:
             raise WordNotFoundError(f"word {word_id} not found")
         if not word.is_active:
             raise InactiveWordError(f"word {word_id} is inactive")
-
         if session_id is not None and self._session.get(StudySession, session_id) is None:
             raise SessionNotFoundError(f"study session {session_id} not found")
 
         instant = (reviewed_at or self._now()).astimezone(dt.UTC)
+
+        verdict: JudgeVerdict | None = None
+        if self._judge is not None:
+            outcome = self._judge.grade(word_id=word_id, understanding=understanding_text)
+            if outcome.graded:
+                verdict = outcome.verdict
+
+        if verdict is None:
+            # Ungraded: record the attempt, change NO schedule.
+            return self._record_ungraded(
+                word_id=word_id,
+                understanding_text=understanding_text,
+                idempotency_key=idempotency_key,
+                session_id=session_id,
+                instant=instant,
+            )
+
+        return self._record_graded(
+            word_id=word_id,
+            understanding_text=understanding_text,
+            idempotency_key=idempotency_key,
+            mode=mode,
+            session_id=session_id,
+            instant=instant,
+            verdict=verdict,
+        )
+
+    def _record_graded(
+        self,
+        *,
+        word_id: int,
+        understanding_text: str,
+        idempotency_key: str,
+        mode: str,
+        session_id: int | None,
+        instant: dt.datetime,
+        verdict: JudgeVerdict,
+    ) -> GradedReview:
+        rating = grade_to_rating(verdict.grade)
 
         state = self.get_state(word_id)
         is_new = state is None
@@ -116,7 +191,7 @@ class StudyService:
 
         state_before = state.state
         due_before = state.due
-        outcome = self._scheduler.review(state, rating, reviewed_at=instant)
+        review_outcome = self._scheduler.review(state, rating, reviewed_at=instant)
         self._session.flush()
 
         event = ReviewEvent(
@@ -126,43 +201,157 @@ class StudyService:
             idempotency_key=idempotency_key,
             rating=int(rating),
             mode=mode,
-            is_correct=outcome.is_correct,
+            is_correct=review_outcome.is_correct,
             reviewed_at=instant,
             state_before=None if is_new else state_before,
-            state_after=outcome.state.value,
+            state_after=review_outcome.state.value,
             due_before=due_before,
-            due_after=outcome.due,
+            due_after=review_outcome.due,
         )
         self._session.add(event)
+        attempt = self._build_attempt(
+            word_id=word_id,
+            understanding_text=understanding_text,
+            idempotency_key=idempotency_key,
+            session_id=session_id,
+            instant=instant,
+            verdict=verdict,
+            grade=rating,
+        )
+        self._session.add(attempt)
         try:
             self._session.flush()
         except IntegrityError as exc:
-            # A concurrent request inserted the same key between our SELECT and
-            # this flush. Recover the winning event and replay it so the
-            # duplicate submission stays a no-op instead of a 500.
             self._session.rollback()
             winner = self._session.scalars(
-                select(ReviewEvent).where(ReviewEvent.idempotency_key == idempotency_key)
+                select(UnderstandingAttempt).where(
+                    UnderstandingAttempt.idempotency_key == idempotency_key
+                )
             ).one_or_none()
             if winner is None:
                 raise
             return self._replay(winner, word_id, error=exc)
-        return ReviewSubmission(event=event, state=state, created=True)
+        attempt.review_event_id = event.id
+        self._session.flush()
+        return GradedReview(
+            graded=True,
+            attempt=attempt,
+            created=True,
+            verdict=verdict,
+            event=event,
+            state=state,
+        )
+
+    def _record_ungraded(
+        self,
+        *,
+        word_id: int,
+        understanding_text: str,
+        idempotency_key: str,
+        session_id: int | None,
+        instant: dt.datetime,
+    ) -> GradedReview:
+        attempt = self._build_attempt(
+            word_id=word_id,
+            understanding_text=understanding_text,
+            idempotency_key=idempotency_key,
+            session_id=session_id,
+            instant=instant,
+            verdict=None,
+            grade=None,
+        )
+        self._session.add(attempt)
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            winner = self._session.scalars(
+                select(UnderstandingAttempt).where(
+                    UnderstandingAttempt.idempotency_key == idempotency_key
+                )
+            ).one_or_none()
+            if winner is None:
+                raise
+            return self._replay(winner, word_id, error=exc)
+        return GradedReview(
+            graded=False, attempt=attempt, created=True, state=self.get_state(word_id)
+        )
+
+    def _build_attempt(
+        self,
+        *,
+        word_id: int,
+        understanding_text: str,
+        idempotency_key: str,
+        session_id: int | None,
+        instant: dt.datetime,
+        verdict: JudgeVerdict | None,
+        grade: Rating | None,
+    ) -> UnderstandingAttempt:
+        return UnderstandingAttempt(
+            word_id=word_id,
+            session_id=session_id,
+            idempotency_key=idempotency_key,
+            understanding_text=understanding_text,
+            judge_grade=int(grade) if grade is not None else None,
+            graded=verdict is not None,
+            correction=verdict.correction if verdict else "",
+            matched_points=json.dumps(verdict.matched_points) if verdict else None,
+            missed_points=json.dumps(verdict.missed_points) if verdict else None,
+            confidence=verdict.confidence if verdict else None,
+            judge_model=verdict.meta.model if verdict else None,
+            judge_prompt_version=verdict.meta.prompt_version if verdict else None,
+            judge_schema_version=verdict.meta.schema_version if verdict else None,
+            judge_rubric_version=verdict.meta.rubric_version if verdict else None,
+            reviewed_at=instant,
+        )
+
+    def override_grade(
+        self, *, attempt_id: int, grade: Rating
+    ) -> tuple[UnderstandingAttempt, SchedulerState | None]:
+        """Apply a human correction of the judge grade for one attempt.
+
+        Sets ``human_override_grade`` (the authoritative grade) and re-applies
+        that rating to the word's scheduler state so the schedule reflects the
+        corrected grade. The original ``judge_grade`` is preserved for audit; the
+        attempt row is the one place a human correction is allowed to mutate.
+        """
+        attempt = self._session.get(UnderstandingAttempt, attempt_id)
+        if attempt is None:
+            raise WordNotFoundError(f"attempt {attempt_id} not found")
+        attempt.human_override_grade = int(grade)
+        state = self.get_state(attempt.word_id)
+        if state is not None:
+            # Re-apply the corrected rating to the current card at now(), so the
+            # schedule reflects the human's authoritative grade.
+            self._scheduler.review(state, grade, reviewed_at=self._now())
+            if attempt.review_event_id is not None:
+                event = self._session.get(ReviewEvent, attempt.review_event_id)
+                if event is not None:
+                    event.rating = int(grade)
+                    event.state_after = state.state
+                    event.due_after = state.due
+        self._session.flush()
+        return attempt, state
 
     def _replay(
-        self, event: ReviewEvent, word_id: int, *, error: Exception | None = None
-    ) -> ReviewSubmission:
-        """Return an existing event as an idempotent replay for ``word_id``.
-
-        Rejects a key that already belongs to a different word instead of
-        returning that word's state (which would silently drop the caller's
-        genuine review, or crash if the caller's word had no state yet).
-        """
-        if event.word_id != word_id:
+        self, attempt: UnderstandingAttempt, word_id: int, *, error: Exception | None = None
+    ) -> GradedReview:
+        """Return an existing attempt as an idempotent replay for ``word_id``."""
+        if attempt.word_id != word_id:
             raise IdempotencyConflictError(
-                f"idempotency key already used for word {event.word_id}, "
+                f"idempotency key already used for word {attempt.word_id}, "
                 f"cannot reuse for word {word_id}"
             ) from error
-        state = self.get_state(event.word_id)
-        assert state is not None  # a recorded review always has a scheduler state
-        return ReviewSubmission(event=event, state=state, created=False)
+        event = (
+            self._session.get(ReviewEvent, attempt.review_event_id)
+            if attempt.review_event_id is not None
+            else None
+        )
+        return GradedReview(
+            graded=attempt.graded,
+            attempt=attempt,
+            created=False,
+            event=event,
+            state=self.get_state(word_id),
+        )

@@ -21,7 +21,7 @@
 - Vite frontend and repository Playwright tests.
 - 16K operational model context and at most two source tool calls.
 - Localhost-only, single learner, no authentication for initial MVP.
-- Self-grading for ambiguous free-text recall; objective items auto-grade.
+- Learners never self-grade. An LLM judge grades the learner's typed understanding against the curated definition and produces the FSRS rating; the grade is persisted, attributable, and human-overridable. Objective items still auto-grade.
 - In-app reminders only in MVP.
 
 ## Later inputs, not build blockers

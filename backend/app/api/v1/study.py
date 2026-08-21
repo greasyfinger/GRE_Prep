@@ -5,10 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_clock
+from app.api.deps import get_clock, get_judge_service
 from app.api.errors import ProblemException
 from app.api.v1.catalog import _word_detail
 from app.api.v1.schemas import (
+    AttemptOverrideRequest,
+    AttemptOverrideResponse,
+    JudgeVerdictOut,
     QueueItemOut,
     QueueOut,
     RevealOut,
@@ -32,6 +35,7 @@ from app.learning.service import (
     StudyService,
     WordNotFoundError,
 )
+from app.tutor.judge_service import JudgeService
 
 router = APIRouter(prefix="/study", tags=["study"])
 
@@ -88,12 +92,13 @@ def submit_review(
     body: ReviewSubmitRequest,
     session: Session = Depends(get_session),
     clock: Clock = Depends(get_clock),
+    judge: JudgeService = Depends(get_judge_service),
 ) -> ReviewSubmitResponse:
-    service = StudyService(session, clock=clock)
+    service = StudyService(session, clock=clock, judge=judge)
     try:
         result = service.submit_review(
             word_id=body.word_id,
-            rating=body.rating,
+            understanding_text=body.understanding_text,
             idempotency_key=body.idempotency_key,
             mode=body.mode,
             session_id=body.session_id,
@@ -109,8 +114,45 @@ def submit_review(
             status_code=409, title="Conflict", detail=str(exc), type_="idempotency-key-conflict"
         ) from exc
 
+    verdict_out = None
+    if result.verdict is not None:
+        verdict_out = JudgeVerdictOut(
+            grade=result.verdict.grade.value,
+            correction=result.verdict.correction,
+            matched_points=list(result.verdict.matched_points),
+            missed_points=list(result.verdict.missed_points),
+            confidence=result.verdict.confidence,
+        )
     return ReviewSubmitResponse(
-        event=ReviewEventOut.model_validate(result.event),
-        scheduler_state=SchedulerStateOut.model_validate(result.state),
+        graded=result.graded,
+        attempt_id=result.attempt.id,
         created=result.created,
+        verdict=verdict_out,
+        event=ReviewEventOut.model_validate(result.event) if result.event else None,
+        scheduler_state=(SchedulerStateOut.model_validate(result.state) if result.state else None),
+    )
+
+
+@router.patch(
+    "/attempts/{attempt_id}",
+    response_model=AttemptOverrideResponse,
+    summary="Human-override the judge grade for an attempt",
+)
+def override_attempt(
+    attempt_id: int,
+    body: AttemptOverrideRequest,
+    session: Session = Depends(get_session),
+    clock: Clock = Depends(get_clock),
+) -> AttemptOverrideResponse:
+    service = StudyService(session, clock=clock)
+    try:
+        attempt, state = service.override_grade(attempt_id=attempt_id, grade=body.grade)
+    except WordNotFoundError as exc:  # attempt not found reuses the not-found contract
+        raise ProblemException(status_code=404, title="Not found", detail=str(exc)) from exc
+    effective = attempt.effective_grade
+    assert effective is not None  # an override always sets a grade
+    return AttemptOverrideResponse(
+        attempt_id=attempt.id,
+        effective_grade=effective,
+        scheduler_state=SchedulerStateOut.model_validate(state) if state else None,
     )

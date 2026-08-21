@@ -56,12 +56,26 @@
       "status": "completed"
     },
     "M4-004": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-21T06:55:35.915086+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T06:55:35.883672+00:00",
+          "text": "Rewired StudyService.submit_review to be judge-driven: takes understanding_text (NO client rating), calls injected JudgeService.grade, converts verdict.grade->FSRS Rating via grade_to_rating, applies via FsrsSchedulerAdapter, appends ReviewEvent, records linked append-only UnderstandingAttempt in one transaction. Ungraded path (judge unavailable): records attempt graded=False, NO schedule change, no ReviewEvent. Idempotency now keyed on UnderstandingAttempt.idempotency_key (unique; added to model + migration 0006). Added override_grade() for human correction (sets human_override_grade, re-applies rating to scheduler state, updates linked event; original judge_grade preserved). Added get_judge_service dep. Removed self-scoring from the domain. VALIDATION (real output): full backend pytest -> 287 passed; ruff check app tests -> All checks passed; ruff format --check -> 123 files; mypy app -> Success 65 files; alembic migration round-trips no drift. Tests prove: judge good->FSRS good + is_correct True; judge again on graduated card -> relearning; ungraded (no judge/None client) -> no schedule change + no event (both unit + API); idempotent replay same key same word (1 event, 1 attempt); cross-word key reuse -> IdempotencyConflictError not swap; human override reapplies + effective_grade authoritative + judge_grade preserved. docs/DECISIONS.md retired self-grading; AGENTS.md invariants already judge-driven. ADVERSARIAL PASS: grepped app/ - the only 'rating' left in study API is ReviewEventOut RESPONSE (audit display of the judge-produced FSRS rating), NOT a request input; the sole human-grade input is the explicit audited PATCH /attempts override; no self-score path reachable."
+        }
+      ],
+      "started_at": "2026-08-21T06:19:50.083143+00:00",
+      "status": "completed"
     },
     "M4-005": {
-      "notes": [],
-      "status": "pending"
+      "completed_at": "2026-08-21T06:56:19.232250+00:00",
+      "notes": [
+        {
+          "at": "2026-08-21T06:55:56.687189+00:00",
+          "text": "Judge-driven study API + OpenAPI contract. POST /study/reviews now accepts {word_id, understanding_text, idempotency_key, mode, session_id} (client 'rating' field REMOVED) and returns ReviewSubmitResponse {graded, attempt_id, created, verdict (JudgeVerdictOut: grade/correction/matched+missed_points/confidence), event (nullable), scheduler_state (nullable)}. Added PATCH /study/attempts/{id} (AttemptOverrideRequest{grade}) -> AttemptOverrideResponse{attempt_id, effective_grade, scheduler_state}, re-applies schedule deterministically. Problem-details errors preserved (404 unknown word/session, 409 idempotency conflict, 422 missing understanding_text). VALIDATION (real output): pytest tests/api -> all pass (part of 287 full-suite green); ./scripts/check-openapi.sh -> 'OpenAPI contract is in sync' after regenerating contracts/openapi.json (python -m app.openapi_export) + frontend/src/api/schema.d.ts (npm run gen:api); drift check confirmed it detects the new override endpoint + changed review schema before regen. ruff+mypy clean. ADVERSARIAL PASS: verified request contract has understanding_text not rating; override endpoint is the only human-grade input (audited); regenerated frontend schema.d.ts will require LearnPage/review UI updates -> that is M4-006's scope (frontend already dirty pre-session), backend contract gate itself passes. NOTE for M4-006: schema.d.ts changed, frontend build will need the review UI migrated to understanding_text + verdict rendering."
+        }
+      ],
+      "started_at": "2026-08-21T06:56:19.203593+00:00",
+      "status": "completed"
     },
     "M4-006": {
       "notes": [],
@@ -432,6 +446,6 @@
       "status": "completed"
     }
   },
-  "updated_at": "2026-08-21T06:16:21.309726+00:00",
+  "updated_at": "2026-08-21T06:56:19.232367+00:00",
   "version": 1
 }

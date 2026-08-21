@@ -225,6 +225,9 @@ class UnderstandingAttempt(Base):
     review_event_id: Mapped[int | None] = mapped_column(
         ForeignKey("review_events.id", ondelete="SET NULL"), nullable=True
     )
+    # Idempotency lives on the attempt (an ungraded attempt has no ReviewEvent
+    # but still must dedup retries of a single submission).
+    idempotency_key: Mapped[str] = mapped_column(String(100), nullable=False)
     understanding_text: Mapped[str] = mapped_column(Text, nullable=False)
     # Judge grade as the Rating int (1..4), or NULL when recorded ungraded.
     judge_grade: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -244,6 +247,7 @@ class UnderstandingAttempt(Base):
     reviewed_at: Mapped[dt.datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
 
     __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_understanding_idempotency_key"),
         CheckConstraint(
             "judge_grade IS NULL OR (judge_grade >= 1 AND judge_grade <= 4)",
             name="ck_understanding_judge_grade_range",

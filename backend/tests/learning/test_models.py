@@ -143,6 +143,7 @@ def test_note_attaches_to_word(db: Session) -> None:
 def _attempt(word_id: int, **kw: object) -> UnderstandingAttempt:
     base: dict[str, object] = {
         "word_id": word_id,
+        "idempotency_key": f"attempt-{word_id}-{kw.get('understanding_text', 'to lessen')}",
         "understanding_text": "to lessen",
         "judge_grade": Rating.good.value,
         "graded": True,

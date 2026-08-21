@@ -117,9 +117,7 @@ def test_judge_is_shown_only_curated_definition_not_sourced_facts(
     # blocks (which would let it grade on facts outside the definition).
     judge = FakeJudge(lambda _m: _draft(JudgeGrade.good))
     _service(seeded, judge).grade(word_id=word_id, understanding="to lessen")
-    prompt = "\n".join(
-        m.content for m in judge.captured[0] if isinstance(m.content, str)
-    )
+    prompt = "\n".join(m.content for m in judge.captured[0] if isinstance(m.content, str))
     assert "(curated)" in prompt
     assert "LEARNER UNDERSTANDING" in prompt
     assert "ETYMOLOGY" not in prompt  # sourced facts are not the yardstick

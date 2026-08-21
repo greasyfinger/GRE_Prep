@@ -26,7 +26,7 @@ from app.catalog.adapters import FileCatalogAdapter
 from app.catalog.importer import import_from_adapter
 from app.catalog.models import Word
 from app.learning.clock import FixedClock
-from app.learning.models import Rating, ReviewEvent, SchedulerState
+from app.learning.models import ReviewEvent, SchedulerState
 from app.learning.service import StudyService
 from app.operations.backup import (
     BackupError,
@@ -36,8 +36,29 @@ from app.operations.backup import (
     restore_backup,
     validate_archive,
 )
+from app.tutor.judge_schemas import JudgeGrade, JudgeVerdict, ungraded_meta
+from app.tutor.judge_service import JudgeResult
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
+
+
+class _RatingJudge:
+    """Test judge grading every attempt to a fixed grade (seeds review history)."""
+
+    def __init__(self, grade: JudgeGrade) -> None:
+        self._grade = grade
+
+    def grade(self, *, word_id: int, understanding: str) -> JudgeResult:
+        return JudgeResult(
+            graded=True,
+            verdict=JudgeVerdict(
+                grade=self._grade,
+                correction="",
+                confidence=0.9,
+                meta=ungraded_meta(model="fake", model_revision="rev-1", quantization="q4"),
+            ),
+        )
+
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = BACKEND_ROOT.parent / "fixtures"
@@ -68,12 +89,13 @@ def live_db(tmp_path: Path) -> tuple[Path, sessionmaker[Session]]:
         session.commit()
         # Introduce a few words so there is real learner progress + history.
         clock = FixedClock(dt.datetime(2026, 1, 5, 12, 0, tzinfo=UTC))
-        service = StudyService(session, clock=clock)
         words = list(session.scalars(select(Word).order_by(Word.id)))
         for i, word in enumerate(words[:4]):
+            grade = JudgeGrade.good if i % 2 == 0 else JudgeGrade.again
+            service = StudyService(session, clock=clock, judge=_RatingJudge(grade))  # type: ignore[arg-type]
             service.submit_review(
                 word_id=word.id,
-                rating=Rating.good if i % 2 == 0 else Rating.again,
+                understanding_text=f"understanding {word.id}",
                 idempotency_key=f"seed-{word.id}",
                 mode="learn",
             )

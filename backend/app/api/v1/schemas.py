@@ -151,7 +151,9 @@ class RevealOut(BaseModel):
 
 class ReviewSubmitRequest(BaseModel):
     word_id: int
-    rating: Rating
+    # The learner types what they think the word means (blind recall). The judge
+    # grades this against the curated definition; the learner never self-scores.
+    understanding_text: str = Field(min_length=1, max_length=4000)
     idempotency_key: str = Field(min_length=1, max_length=100)
     mode: str = Field(default="recall", max_length=30)
     session_id: int | None = None
@@ -169,10 +171,41 @@ class ReviewEventOut(BaseModel):
     state_after: str | None
 
 
+class JudgeVerdictOut(BaseModel):
+    """The judge's grade of the learner's understanding (generated, labeled)."""
+
+    grade: str
+    correction: str
+    matched_points: list[str] = Field(default_factory=list)
+    missed_points: list[str] = Field(default_factory=list)
+    confidence: float
+
+
 class ReviewSubmitResponse(BaseModel):
-    event: ReviewEventOut
-    scheduler_state: SchedulerStateOut
+    """The outcome of a judge-driven review.
+
+    ``graded`` is False when the judge was unavailable: ``verdict``/``event`` are
+    null and the schedule was left unchanged (the attempt is still recorded).
+    """
+
+    graded: bool
+    attempt_id: int
     created: bool
+    verdict: JudgeVerdictOut | None = None
+    event: ReviewEventOut | None = None
+    scheduler_state: SchedulerStateOut | None = None
+
+
+class AttemptOverrideRequest(BaseModel):
+    """A human correction of the judge grade for one attempt."""
+
+    grade: Rating
+
+
+class AttemptOverrideResponse(BaseModel):
+    attempt_id: int
+    effective_grade: int
+    scheduler_state: SchedulerStateOut | None = None
 
 
 class PlanStatusOut(BaseModel):

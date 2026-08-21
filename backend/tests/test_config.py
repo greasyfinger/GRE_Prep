@@ -37,3 +37,19 @@ def test_non_url_database_url_rejected() -> None:
     with pytest.raises(ValueError) as exc:
         load_settings(database_url="not-a-url", _env_file=None)
     assert "SQLAlchemy URL" in str(exc.value)
+
+
+def test_test_clock_forbidden_in_production() -> None:
+    """The destructive test-support router must never be enabled in prod."""
+    with pytest.raises(ValueError) as exc:
+        load_settings(env="production", enable_test_clock=True, _env_file=None)
+    message = str(exc.value)
+    assert "GRE_ENABLE_TEST_CLOCK" in message
+
+
+def test_test_clock_allowed_outside_production() -> None:
+    """E2E (test/development) may enable it; production without it is fine."""
+    for env in ("test", "development"):
+        assert load_settings(env=env, enable_test_clock=True, _env_file=None).enable_test_clock
+    prod = load_settings(env="production", enable_test_clock=False, _env_file=None)
+    assert not prod.enable_test_clock

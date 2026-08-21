@@ -19,9 +19,10 @@ from app.analytics.metrics import (
 from app.catalog.models import Word
 from app.learning.clock import FixedClock
 from app.learning.models import CardState, Rating, ReviewEvent, SchedulerState, StudySession
-from app.learning.service import StudyService
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from .conftest import submit_graded_review
 
 UTC = dt.UTC
 T0 = dt.datetime(2026, 1, 5, 12, 0, tzinfo=UTC)
@@ -71,8 +72,13 @@ def test_empty_history_is_handled(populated: Session) -> None:
 def test_single_review_sparse_history(populated: Session) -> None:
     db = populated
     words = _words(db)
-    StudyService(db, clock=FixedClock(T0)).submit_review(
-        word_id=words[0].id, rating=Rating.good, idempotency_key="a", mode="learn"
+    submit_graded_review(
+        db,
+        FixedClock(T0),
+        word_id=words[0].id,
+        rating=Rating.good,
+        idempotency_key="a",
+        mode="learn",
     )
     db.commit()
     report = MetricsService(db, clock=FixedClock(T0)).report()
@@ -89,7 +95,6 @@ def test_single_review_sparse_history(populated: Session) -> None:
 def test_accuracy_reconciles_with_events(populated: Session) -> None:
     db = populated
     words = _words(db)
-    service = StudyService(db, clock=FixedClock(T0))
     # 3 correct (good/easy/hard), 2 incorrect (again).
     plan = [
         (words[0], Rating.good),
@@ -99,7 +104,9 @@ def test_accuracy_reconciles_with_events(populated: Session) -> None:
         (words[4], Rating.again),
     ]
     for i, (w, r) in enumerate(plan):
-        service.submit_review(word_id=w.id, rating=r, idempotency_key=f"k{i}", mode="learn")
+        submit_graded_review(
+            db, FixedClock(T0), word_id=w.id, rating=r, idempotency_key=f"k{i}", mode="learn"
+        )
     db.commit()
 
     report = MetricsService(db, clock=FixedClock(T0)).report()
@@ -115,12 +122,13 @@ def test_accuracy_reconciles_with_events(populated: Session) -> None:
 def test_recent_accuracy_window(populated: Session) -> None:
     db = populated
     words = _words(db)
-    service = StudyService(db, clock=FixedClock(T0))
     # 8 reviews: first 5 wrong, last 3 right (window=3 should be 100%).
     ratings = [Rating.again] * 5 + [Rating.good] * 3
     assert len(words) >= len(ratings)
     for i, r in enumerate(ratings):
-        service.submit_review(word_id=words[i].id, rating=r, idempotency_key=f"w{i}", mode="learn")
+        submit_graded_review(
+            db, FixedClock(T0), word_id=words[i].id, rating=r, idempotency_key=f"w{i}", mode="learn"
+        )
     db.commit()
     report = MetricsService(db, clock=FixedClock(T0)).report(recent_window=3)
     assert report.recent_accuracy.total == 3
@@ -132,16 +140,30 @@ def test_recent_accuracy_window(populated: Session) -> None:
 def test_weak_words_reconcile(populated: Session) -> None:
     db = populated
     words = _words(db)
-    service = StudyService(db, clock=FixedClock(T0))
     # word[0]: 1 wrong then 1 right -> weak (has an error). word[1]: all right.
-    service.submit_review(
-        word_id=words[0].id, rating=Rating.again, idempotency_key="a0", mode="learn"
+    submit_graded_review(
+        db,
+        FixedClock(T0),
+        word_id=words[0].id,
+        rating=Rating.again,
+        idempotency_key="a0",
+        mode="learn",
     )
-    service.submit_review(
-        word_id=words[0].id, rating=Rating.good, idempotency_key="a1", mode="review"
+    submit_graded_review(
+        db,
+        FixedClock(T0),
+        word_id=words[0].id,
+        rating=Rating.good,
+        idempotency_key="a1",
+        mode="review",
     )
-    service.submit_review(
-        word_id=words[1].id, rating=Rating.good, idempotency_key="b0", mode="learn"
+    submit_graded_review(
+        db,
+        FixedClock(T0),
+        word_id=words[1].id,
+        rating=Rating.good,
+        idempotency_key="b0",
+        mode="learn",
     )
     db.commit()
     report = MetricsService(db, clock=FixedClock(T0)).report()
@@ -157,13 +179,22 @@ def test_weak_words_reconcile(populated: Session) -> None:
 def test_group_completion_reconciles(populated: Session) -> None:
     db = populated
     words = _words(db)
-    service = StudyService(db, clock=FixedClock(T0))
     # Introduce the first two words (both group 1 in the fixture ordering).
-    service.submit_review(
-        word_id=words[0].id, rating=Rating.good, idempotency_key="g0", mode="learn"
+    submit_graded_review(
+        db,
+        FixedClock(T0),
+        word_id=words[0].id,
+        rating=Rating.good,
+        idempotency_key="g0",
+        mode="learn",
     )
-    service.submit_review(
-        word_id=words[1].id, rating=Rating.good, idempotency_key="g1", mode="learn"
+    submit_graded_review(
+        db,
+        FixedClock(T0),
+        word_id=words[1].id,
+        rating=Rating.good,
+        idempotency_key="g1",
+        mode="learn",
     )
     db.commit()
     report = MetricsService(db, clock=FixedClock(T0)).report()
@@ -184,12 +215,18 @@ def test_daily_activity_counts_by_local_day(populated: Session) -> None:
     db = populated
     words = _words(db)
     # Two reviews on Jan 5, one on Jan 6 (advance clock).
-    s1 = StudyService(db, clock=FixedClock(dt.datetime(2026, 1, 5, 12, 0, tzinfo=UTC)))
-    s1.submit_review(word_id=words[0].id, rating=Rating.good, idempotency_key="d0", mode="learn")
-    s1.submit_review(word_id=words[1].id, rating=Rating.good, idempotency_key="d1", mode="learn")
+    c1 = FixedClock(dt.datetime(2026, 1, 5, 12, 0, tzinfo=UTC))
+    submit_graded_review(
+        db, c1, word_id=words[0].id, rating=Rating.good, idempotency_key="d0", mode="learn"
+    )
+    submit_graded_review(
+        db, c1, word_id=words[1].id, rating=Rating.good, idempotency_key="d1", mode="learn"
+    )
     db.commit()
-    s2 = StudyService(db, clock=FixedClock(dt.datetime(2026, 1, 6, 12, 0, tzinfo=UTC)))
-    s2.submit_review(word_id=words[2].id, rating=Rating.again, idempotency_key="d2", mode="learn")
+    c2 = FixedClock(dt.datetime(2026, 1, 6, 12, 0, tzinfo=UTC))
+    submit_graded_review(
+        db, c2, word_id=words[2].id, rating=Rating.again, idempotency_key="d2", mode="learn"
+    )
     db.commit()
 
     report = MetricsService(
@@ -215,9 +252,10 @@ def test_confusion_pairs_from_same_group_errors(populated: Session) -> None:
     db.flush()
     same_group = [w for w in words if w.group_number == words[0].group_number][:2]
     assert len(same_group) == 2
-    service = StudyService(db, clock=FixedClock(T0))
     for i, w in enumerate(same_group):
-        service.submit_review(
+        submit_graded_review(
+            db,
+            FixedClock(T0),
             word_id=w.id,
             rating=Rating.again,
             idempotency_key=f"cp{i}",
@@ -241,8 +279,13 @@ def test_confidence_is_derived_not_scheduler_state(populated: Session) -> None:
     fields are unchanged by computing metrics."""
     db = populated
     words = _words(db)
-    StudyService(db, clock=FixedClock(T0)).submit_review(
-        word_id=words[0].id, rating=Rating.good, idempotency_key="c0", mode="learn"
+    submit_graded_review(
+        db,
+        FixedClock(T0),
+        word_id=words[0].id,
+        rating=Rating.good,
+        idempotency_key="c0",
+        mode="learn",
     )
     db.commit()
     state_before = db.scalars(
@@ -271,10 +314,14 @@ def test_confidence_is_derived_not_scheduler_state(populated: Session) -> None:
 def test_retention_estimate_is_mean_retrievability(populated: Session) -> None:
     db = populated
     words = _words(db)
-    service = StudyService(db, clock=FixedClock(T0))
     for i in range(3):
-        service.submit_review(
-            word_id=words[i].id, rating=Rating.good, idempotency_key=f"r{i}", mode="learn"
+        submit_graded_review(
+            db,
+            FixedClock(T0),
+            word_id=words[i].id,
+            rating=Rating.good,
+            idempotency_key=f"r{i}",
+            mode="learn",
         )
     db.commit()
     now = dt.datetime(2026, 1, 8, 12, 0, tzinfo=UTC)

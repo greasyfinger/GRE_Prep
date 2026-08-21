@@ -31,6 +31,7 @@ def upgrade() -> None:
         sa.Column("word_id", sa.Integer(), nullable=False),
         sa.Column("session_id", sa.Integer(), nullable=True),
         sa.Column("review_event_id", sa.Integer(), nullable=True),
+        sa.Column("idempotency_key", sa.String(length=100), nullable=False),
         sa.Column("understanding_text", sa.Text(), nullable=False),
         sa.Column("judge_grade", sa.Integer(), nullable=True),
         sa.Column("human_override_grade", sa.Integer(), nullable=True),
@@ -56,6 +57,7 @@ def upgrade() -> None:
             "(human_override_grade >= 1 AND human_override_grade <= 4)",
             name="ck_understanding_override_grade_range",
         ),
+        sa.UniqueConstraint("idempotency_key", name="uq_understanding_idempotency_key"),
     )
     op.create_index("ix_understanding_attempts_word_id", "understanding_attempts", ["word_id"])
 

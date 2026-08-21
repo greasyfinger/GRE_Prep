@@ -63,6 +63,7 @@ def _attach_learner_state(db: Session, word: Word) -> tuple[int, int, int, int]:
     attempt = UnderstandingAttempt(
         word_id=word.id,
         review_event_id=review.id,
+        idempotency_key="attempt-preserve-1",
         understanding_text="to lessen or die down",
         judge_grade=Rating.good.value,
         graded=True,
