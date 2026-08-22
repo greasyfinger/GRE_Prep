@@ -51,3 +51,6 @@ artifacts/*
 
 # Playwright MCP exploratory snapshots
 .playwright-mcp/
+
+# local model server lifecycle (make up/down)
+.model-server.pid
