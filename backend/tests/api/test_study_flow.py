@@ -265,3 +265,99 @@ def test_judge_unavailable_records_ungraded_without_schedule_change(
         assert reveal["scheduler_state"] is None
     finally:
         app.dependency_overrides[get_judge_service] = lambda: _ScriptedJudge()
+
+
+def test_reviewing_a_never_introduced_word_is_rejected(client: TestClient, seeded: Session) -> None:
+    # A recall review of a word that was never learned is a 409, not a new grade.
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    resp = client.post("/api/v1/study/reviews", json=_review(abate["id"], _GOOD, "nr-1"))
+    assert resp.status_code == 409
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    assert resp.json()["type"] == "word-not-introduced"
+    # No schedule was created.
+    reveal = client.get(f"/api/v1/study/reveal/{abate['slug']}").json()
+    assert reveal["scheduler_state"] is None
+
+
+def test_skip_applies_again_and_works_without_judge(
+    app: FastAPI, client: TestClient, seeded: Session
+) -> None:
+    # Learn the word first (real state), then skip it on review with no judge.
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    client.post("/api/v1/study/reviews", json=_review(abate["id"], _GOOD, "sk-learn", mode="learn"))
+
+    app.dependency_overrides[get_judge_service] = lambda: JudgeService(seeded, client=None)
+    try:
+        resp = client.post(
+            "/api/v1/study/skip", json={"word_id": abate["id"], "idempotency_key": "sk-1"}
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["graded"] is False
+        assert body["event"]["mode"] == "skip"
+        assert body["event"]["rating"] == 1  # Again
+        assert body["event"]["is_correct"] is False
+    finally:
+        app.dependency_overrides[get_judge_service] = lambda: _ScriptedJudge()
+
+
+def test_skip_of_never_introduced_word_is_rejected(client: TestClient, seeded: Session) -> None:
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    resp = client.post(
+        "/api/v1/study/skip", json={"word_id": abate["id"], "idempotency_key": "sk-x"}
+    )
+    assert resp.status_code == 409
+    assert resp.json()["type"] == "word-not-introduced"
+
+
+def test_manual_promote_and_demote_move_piles_via_fsrs(
+    client: TestClient, seeded: Session, frozen_clock: FixedClock
+) -> None:
+    # Learn well (easy) so it becomes a review card, then promote it to Done.
+    cogent = client.get("/api/v1/catalog/words/cogent").json()
+    learn = client.post(
+        "/api/v1/study/reviews", json=_review(cogent["id"], _EASY, "mp-learn", mode="learn")
+    )
+    assert learn.json()["scheduler_state"]["state"] == "review"
+
+    promote = client.post(
+        "/api/v1/study/moves",
+        json={"word_id": cogent["id"], "direction": "promote", "idempotency_key": "mp-1"},
+    )
+    assert promote.status_code == 200
+    body = promote.json()
+    assert body["event"]["mode"] == "manual_promote"
+    assert body["event"]["rating"] == 3  # Good
+    assert body["scheduler_state"]["due"] is not None
+
+    # Now demote it: applies Again, which makes it due/relearning (Revision).
+    demote = client.post(
+        "/api/v1/study/moves",
+        json={"word_id": cogent["id"], "direction": "demote", "idempotency_key": "md-1"},
+    )
+    assert demote.status_code == 200
+    dbody = demote.json()
+    assert dbody["event"]["mode"] == "manual_demote"
+    assert dbody["event"]["rating"] == 1  # Again
+    assert dbody["scheduler_state"]["state"] in ("learning", "relearning")
+
+
+def test_manual_move_of_never_introduced_word_is_rejected(
+    client: TestClient, seeded: Session
+) -> None:
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    resp = client.post(
+        "/api/v1/study/moves",
+        json={"word_id": abate["id"], "direction": "promote", "idempotency_key": "mm-x"},
+    )
+    assert resp.status_code == 409
+    assert resp.json()["type"] == "word-not-introduced"
+
+
+def test_manual_move_bad_direction_is_422(client: TestClient, seeded: Session) -> None:
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    resp = client.post(
+        "/api/v1/study/moves",
+        json={"word_id": abate["id"], "direction": "sideways", "idempotency_key": "mm-y"},
+    )
+    assert resp.status_code == 422

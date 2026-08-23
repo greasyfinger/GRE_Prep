@@ -239,6 +239,11 @@ class UnderstandingAttempt(Base):
     missed_points: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     graded: Mapped[bool] = mapped_column(default=False, nullable=False)
+    # True when the learner explicitly submitted no answer (a self-declared
+    # blank / "I don't know" during review). Such attempts apply the lowest FSRS
+    # rating without consulting the judge, so they are distinguishable from a
+    # graded understanding and from an ungraded (judge-unavailable) attempt.
+    skipped: Mapped[bool] = mapped_column(default=False, nullable=False)
     # Judge provenance (attributable): which model + contract produced the grade.
     judge_model: Mapped[str | None] = mapped_column(String(200), nullable=True)
     judge_prompt_version: Mapped[str | None] = mapped_column(String(50), nullable=True)

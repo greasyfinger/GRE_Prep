@@ -182,6 +182,23 @@ export interface paths {
         patch: operations["override_attempt_api_v1_study_attempts__attempt_id__patch"];
         trace?: never;
     };
+    "/api/v1/study/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manually move a word's pile */
+        post: operations["manual_move_api_v1_study_moves_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/study/queue": {
         parameters: {
             query?: never;
@@ -244,6 +261,23 @@ export interface paths {
         put?: never;
         /** Create a study session */
         post: operations["create_session_api_v1_study_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip (no answer) a review */
+        post: operations["skip_review_api_v1_study_skip_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -419,6 +453,21 @@ export interface components {
             matched_points?: string[];
             /** Missed Points */
             missed_points?: string[];
+        };
+        /**
+         * ManualMoveRequest
+         * @description A learner-initiated pile move applied through FSRS.
+         *
+         *     ``promote`` (Revision -> Done) applies Good; ``demote`` (Done -> Revision)
+         *     applies Again. Only valid for an already-introduced word.
+         */
+        ManualMoveRequest: {
+            /** Direction */
+            direction: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Word Id */
+            word_id: number;
         };
         /**
          * MetricsOut
@@ -654,6 +703,21 @@ export interface components {
             reviewed_at: string;
             /** State After */
             state_after: string | null;
+            /** Word Id */
+            word_id: number;
+        };
+        /**
+         * ReviewSkipRequest
+         * @description Submit no answer during review (a self-declared blank).
+         *
+         *     Applies the lowest FSRS rating (Again) without consulting the judge, so it
+         *     works offline. Only valid for an already-introduced word.
+         */
+        ReviewSkipRequest: {
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Session Id */
+            session_id?: number | null;
             /** Word Id */
             word_id: number;
         };
@@ -1168,6 +1232,39 @@ export interface operations {
             };
         };
     };
+    manual_move_api_v1_study_moves_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSubmitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_queue_api_v1_study_queue_get: {
         parameters: {
             query?: never;
@@ -1272,6 +1369,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_review_api_v1_study_skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewSkipRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSubmitResponse"];
                 };
             };
             /** @description Validation Error */

@@ -253,6 +253,16 @@ def test_confusion_pairs_from_same_group_errors(populated: Session) -> None:
     same_group = [w for w in words if w.group_number == words[0].group_number][:2]
     assert len(same_group) == 2
     for i, w in enumerate(same_group):
+        # Learn the word first (a review is only valid for an introduced word),
+        # then get it wrong within the review session so it forms a confusion pair.
+        submit_graded_review(
+            db,
+            FixedClock(T0),
+            word_id=w.id,
+            rating=Rating.good,
+            idempotency_key=f"cp-learn{i}",
+            mode="learn",
+        )
         submit_graded_review(
             db,
             FixedClock(T0),

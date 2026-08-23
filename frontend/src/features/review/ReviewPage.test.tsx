@@ -68,6 +68,33 @@ function verdictResponse(grade: string, isCorrect: boolean, state: string): unkn
 
 interface Handlers {
   review?: (url: string) => Response;
+  skip?: (url: string) => Response;
+}
+
+function skipResponse(): unknown {
+  return {
+    graded: false,
+    attempt_id: 8,
+    created: true,
+    verdict: null,
+    event: {
+      id: 11,
+      word_id: 1,
+      rating: 1,
+      mode: 'skip',
+      is_correct: false,
+      reviewed_at: '2026-01-01T12:00:00Z',
+      state_after: 'relearning',
+    },
+    scheduler_state: {
+      state: 'relearning',
+      due: '2026-01-01T12:10:00Z',
+      reps: 2,
+      lapses: 1,
+      algorithm: 'fsrs',
+      algorithm_version: '4.1.2',
+    },
+  };
 }
 
 function installFetch(handlers: Handlers = {}) {
@@ -77,6 +104,10 @@ function installFetch(handlers: Handlers = {}) {
       const url = String(input);
       if (url.includes('/study/queue')) return Promise.resolve(json(DUE_QUEUE));
       if (url.includes('/catalog/words/abate')) return Promise.resolve(json(WORD));
+      if (url.includes('/study/skip')) {
+        if (handlers.skip) return Promise.resolve(handlers.skip(url));
+        return Promise.resolve(json(skipResponse()));
+      }
       if (url.includes('/study/reviews')) {
         if (handlers.review) return Promise.resolve(handlers.review(url));
         return Promise.resolve(json(verdictResponse('good', true, 'review')));
@@ -190,6 +221,46 @@ describe('ReviewPage', () => {
     // And the request carries the typed understanding, never a self-chosen rating.
     expect(firstBody).not.toHaveProperty('rating');
     expect(firstBody?.understanding_text).toBeTruthy();
+  });
+
+  it('lets the learner skip with no answer, giving the lowest score offline', async () => {
+    const bodies: Array<{ url: string; body: Record<string, unknown> }> = [];
+    installFetch({
+      skip: (url) => {
+        void url;
+        return json(skipResponse());
+      },
+    });
+    // Capture the skip request body by wrapping fetch after install.
+    const original = globalThis.fetch as unknown as (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => Promise<Response>;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/study/skip') && init?.body) {
+          bodies.push({ url, body: JSON.parse(String(init.body)) as Record<string, unknown> });
+        }
+        return original(input, init);
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ReviewPage />);
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+
+    // Skip is available without typing anything.
+    const skip = screen.getByTestId('skip-review');
+    expect(skip).toBeEnabled();
+    await user.click(skip);
+
+    // The word is revealed and the ungraded (schedule-changed) notice shows;
+    // the skip request sent no understanding text.
+    await waitFor(() => expect(screen.getByTestId('word-reveal')).toBeInTheDocument());
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]?.body).not.toHaveProperty('understanding_text');
+    expect(bodies[0]?.body?.idempotency_key).toBeTruthy();
   });
 
   it('shows an empty state when nothing is due', async () => {

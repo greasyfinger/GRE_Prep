@@ -43,6 +43,37 @@ Useful: `make ps`, `make logs`, `make health`, `make open`, `make model-status`.
 
 ---
 
+## A2. Load the FULL real dataset (1,020 words + etymology + relations)
+
+`make seed` loads only the tiny 8-word fixture. For the real catalog with sourced
+etymology and WordNet relations, one command does everything:
+
+```bash
+make setup
+```
+
+`make setup` runs: download+cache the datasets into `./data/` → `make up` →
+import the catalog → enrich etymology + relations. It is safe to re-run: the
+downloads are cached (skipped if already in `./data/`) and import/enrich preserve
+learner state. The datasets come from (see `docs/SOURCES.md`):
+
+- Vocab catalog — vocabmountain (1,020 words, definitions, examples, synonyms).
+- Etymology — English Wiktionary via Kaikki, fetched **per word** (small files;
+  no multi-GB dump). Only words missing etymology are fetched, so adding words
+  later backfills just the new ones.
+- Relations — Open English WordNet 2025 JSON (synonyms/antonyms/hypernyms/…).
+
+First run fetches per-word etymology for the whole catalog (a few MB total);
+later runs only backfill words added since. Offline (no judge model):
+`make setup OFFLINE=1`. Re-download fresh: `make acquire FORCE=1`. The `./data/`
+directory is git-ignored (never commit third-party datasets).
+
+If you already have the files, you can also run the steps individually:
+`make acquire`, then `make catalog-import VOCAB=…`, then
+`make enrich WIKTIONARY=… OEWN=…`.
+
+---
+
 ## B. Run the automated tests (no model needed — deterministic)
 
 ```bash

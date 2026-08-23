@@ -42,6 +42,16 @@ from app.learning.scheduler import FsrsSchedulerAdapter
 from app.tutor.judge_schemas import JudgeVerdict, grade_to_rating
 from app.tutor.judge_service import JudgeService
 
+# Review-event ``mode`` markers. ``recall``/``learn`` are judge-graded typed
+# understandings. ``skip`` and the manual-move modes are learner-initiated FSRS
+# ratings with no judge/understanding text, kept distinct so analytics and the
+# audit trail never mistake them for a graded understanding.
+MODE_SKIP = "skip"
+MODE_MANUAL_PROMOTE = "manual_promote"
+MODE_MANUAL_DEMOTE = "manual_demote"
+# Text stored on the append-only attempt for a self-declared blank.
+SKIP_UNDERSTANDING_TEXT = "(skipped — no answer)"
+
 
 class WordNotFoundError(LookupError):
     pass
@@ -49,6 +59,17 @@ class WordNotFoundError(LookupError):
 
 class InactiveWordError(ValueError):
     pass
+
+
+class WordNotIntroducedError(ValueError):
+    """Raised when a recall-based action targets a never-introduced word.
+
+    FSRS ratings are *recall grades*: they only mean something for a word the
+    learner has actually been taught. A word still in the Not Done pile (no
+    scheduler state, or state ``new``) has no recall to grade, so it cannot be
+    reviewed, skipped, or manually moved into a learned/revision state — it must
+    go through Learn first.
+    """
 
 
 class SessionNotFoundError(LookupError):
@@ -136,6 +157,17 @@ class StudyService:
         if session_id is not None and self._session.get(StudySession, session_id) is None:
             raise SessionNotFoundError(f"study session {session_id} not found")
 
+        # Review grades a word already learned. A never-introduced word (no
+        # state, or state ``new``) has no recall to grade, so only the ``learn``
+        # first-contact path may create its first schedule; a ``recall`` review
+        # of such a word is rejected (it must go through Learn first).
+        if mode != "learn":
+            state = self.get_state(word_id)
+            if state is None or state.state == CardState.new.value:
+                raise WordNotIntroducedError(
+                    f"word {word_id} has not been introduced; learn it before reviewing"
+                )
+
         instant = (reviewed_at or self._now()).astimezone(dt.UTC)
 
         verdict: JudgeVerdict | None = None
@@ -162,6 +194,201 @@ class StudyService:
             session_id=session_id,
             instant=instant,
             verdict=verdict,
+        )
+
+    def _require_introduced_state(self, word_id: int) -> SchedulerState:
+        """Return the scheduler state of an introduced word, or raise.
+
+        A recall-based action (review-with-rating, skip, manual move) is only
+        valid for a word that has actually been learned. A word with no state,
+        or one still marked ``new``, has no recall to grade.
+        """
+        word = self._session.get(Word, word_id)
+        if word is None:
+            raise WordNotFoundError(f"word {word_id} not found")
+        if not word.is_active:
+            raise InactiveWordError(f"word {word_id} is inactive")
+        state = self.get_state(word_id)
+        if state is None or state.state == CardState.new.value:
+            raise WordNotIntroducedError(
+                f"word {word_id} has not been introduced; learn it before this action"
+            )
+        return state
+
+    def skip_review(
+        self,
+        *,
+        word_id: int,
+        idempotency_key: str,
+        session_id: int | None = None,
+        reviewed_at: dt.datetime | None = None,
+    ) -> GradedReview:
+        """Record a self-declared blank during review as the lowest FSRS rating.
+
+        The learner is looking at the word and declaring they cannot recall it —
+        a genuine lapse — so this applies ``Rating.again`` directly through the
+        FSRS adapter. No judge is consulted (there is nothing to grade), so it
+        works even when the model/network is unavailable. The append-only
+        attempt is marked ``skipped`` and the review event carries the
+        :data:`MODE_SKIP` marker. Idempotent by ``idempotency_key``.
+
+        Only valid for an already-introduced word (see
+        :meth:`_require_introduced_state`).
+        """
+        existing_attempt = self._session.scalars(
+            select(UnderstandingAttempt).where(
+                UnderstandingAttempt.idempotency_key == idempotency_key
+            )
+        ).one_or_none()
+        if existing_attempt is not None:
+            return self._replay(existing_attempt, word_id)
+
+        state = self._require_introduced_state(word_id)
+        if session_id is not None and self._session.get(StudySession, session_id) is None:
+            raise SessionNotFoundError(f"study session {session_id} not found")
+        instant = (reviewed_at or self._now()).astimezone(dt.UTC)
+        return self._apply_rating_event(
+            word_id=word_id,
+            state=state,
+            rating=Rating.again,
+            mode=MODE_SKIP,
+            idempotency_key=idempotency_key,
+            session_id=session_id,
+            instant=instant,
+            understanding_text=SKIP_UNDERSTANDING_TEXT,
+            skipped=True,
+        )
+
+    def manual_move(
+        self,
+        *,
+        word_id: int,
+        direction: str,
+        idempotency_key: str,
+        reviewed_at: dt.datetime | None = None,
+    ) -> GradedReview:
+        """Apply a learner-initiated pile move through the FSRS scheduler.
+
+        Piles are derived views over scheduler state, so a manual move must
+        change the underlying schedule via a real FSRS rating — it is not a
+        direct state poke:
+
+        - ``direction="promote"`` (Revision -> Done): the learner asserts they
+          know the word. Applies ``Rating.good`` (a normal successful recall),
+          which pushes the due date out so the card lands in Done.
+        - ``direction="demote"`` (Done -> Revision): the learner says they do
+          not actually remember it. Applies ``Rating.again`` (a lapse), which
+          makes the card due/relearning so it lands in Revision.
+
+        Only valid for an already-introduced word; a never-learned word cannot
+        be graded and must go through Learn first. Recorded as an append-only
+        event with a manual mode marker (no judge, no understanding text) so it
+        is never mistaken for a graded review. Idempotent by ``idempotency_key``.
+        """
+        if direction == "promote":
+            rating, mode = Rating.good, MODE_MANUAL_PROMOTE
+        elif direction == "demote":
+            rating, mode = Rating.again, MODE_MANUAL_DEMOTE
+        else:
+            raise ValueError(f"unknown manual-move direction {direction!r}")
+
+        existing_attempt = self._session.scalars(
+            select(UnderstandingAttempt).where(
+                UnderstandingAttempt.idempotency_key == idempotency_key
+            )
+        ).one_or_none()
+        if existing_attempt is not None:
+            return self._replay(existing_attempt, word_id)
+
+        state = self._require_introduced_state(word_id)
+        instant = (reviewed_at or self._now()).astimezone(dt.UTC)
+        return self._apply_rating_event(
+            word_id=word_id,
+            state=state,
+            rating=rating,
+            mode=mode,
+            idempotency_key=idempotency_key,
+            session_id=None,
+            instant=instant,
+            understanding_text=f"(manual {direction})",
+            skipped=False,
+        )
+
+    def _apply_rating_event(
+        self,
+        *,
+        word_id: int,
+        state: SchedulerState,
+        rating: Rating,
+        mode: str,
+        idempotency_key: str,
+        session_id: int | None,
+        instant: dt.datetime,
+        understanding_text: str,
+        skipped: bool,
+    ) -> GradedReview:
+        """Apply a learner-initiated (non-judge) rating and append one event.
+
+        Shared by :meth:`skip_review` and :meth:`manual_move`. The FSRS adapter
+        owns the scheduling math; this records the transition as an append-only
+        :class:`ReviewEvent` plus an :class:`UnderstandingAttempt` with no judge
+        provenance. The attempt's ``judge_grade`` stores the applied FSRS rating
+        so history/analytics can see the schedule-driving grade, while
+        ``graded`` stays False because no judge produced it.
+        """
+        state_before = state.state
+        due_before = state.due
+        review_outcome = self._scheduler.review(state, rating, reviewed_at=instant)
+        self._session.flush()
+
+        event = ReviewEvent(
+            word_id=word_id,
+            scheduler_state_id=state.id,
+            session_id=session_id,
+            idempotency_key=idempotency_key,
+            rating=int(rating),
+            mode=mode,
+            is_correct=review_outcome.is_correct,
+            reviewed_at=instant,
+            state_before=state_before,
+            state_after=review_outcome.state.value,
+            due_before=due_before,
+            due_after=review_outcome.due,
+        )
+        self._session.add(event)
+        attempt = UnderstandingAttempt(
+            word_id=word_id,
+            session_id=session_id,
+            idempotency_key=idempotency_key,
+            understanding_text=understanding_text,
+            judge_grade=int(rating),
+            graded=False,
+            skipped=skipped,
+            correction="",
+            reviewed_at=instant,
+        )
+        self._session.add(attempt)
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            winner = self._session.scalars(
+                select(UnderstandingAttempt).where(
+                    UnderstandingAttempt.idempotency_key == idempotency_key
+                )
+            ).one_or_none()
+            if winner is None:
+                raise
+            return self._replay(winner, word_id, error=exc)
+        attempt.review_event_id = event.id
+        self._session.flush()
+        return GradedReview(
+            graded=False,
+            attempt=attempt,
+            created=True,
+            verdict=None,
+            event=event,
+            state=state,
         )
 
     def _record_graded(

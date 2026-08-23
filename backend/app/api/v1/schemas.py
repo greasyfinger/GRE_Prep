@@ -171,6 +171,30 @@ class ReviewEventOut(BaseModel):
     state_after: str | None
 
 
+class ReviewSkipRequest(BaseModel):
+    """Submit no answer during review (a self-declared blank).
+
+    Applies the lowest FSRS rating (Again) without consulting the judge, so it
+    works offline. Only valid for an already-introduced word.
+    """
+
+    word_id: int
+    idempotency_key: str = Field(min_length=1, max_length=100)
+    session_id: int | None = None
+
+
+class ManualMoveRequest(BaseModel):
+    """A learner-initiated pile move applied through FSRS.
+
+    ``promote`` (Revision -> Done) applies Good; ``demote`` (Done -> Revision)
+    applies Again. Only valid for an already-introduced word.
+    """
+
+    word_id: int
+    direction: str = Field(pattern="^(promote|demote)$")
+    idempotency_key: str = Field(min_length=1, max_length=100)
+
+
 class JudgeVerdictOut(BaseModel):
     """The judge's grade of the learner's understanding (generated, labeled)."""
 

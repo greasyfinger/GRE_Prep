@@ -344,6 +344,33 @@
         "title": "JudgeVerdictOut",
         "type": "object"
       },
+      "ManualMoveRequest": {
+        "description": "A learner-initiated pile move applied through FSRS.\n\n``promote`` (Revision -> Done) applies Good; ``demote`` (Done -> Revision)\napplies Again. Only valid for an already-introduced word.",
+        "properties": {
+          "direction": {
+            "pattern": "^(promote|demote)$",
+            "title": "Direction",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "direction",
+          "idempotency_key"
+        ],
+        "title": "ManualMoveRequest",
+        "type": "object"
+      },
       "MetricsOut": {
         "description": "Progress and confidence analytics report (read-only).",
         "properties": {
@@ -986,6 +1013,38 @@
           "state_after"
         ],
         "title": "ReviewEventOut",
+        "type": "object"
+      },
+      "ReviewSkipRequest": {
+        "description": "Submit no answer during review (a self-declared blank).\n\nApplies the lowest FSRS rating (Again) without consulting the judge, so it\nworks offline. Only valid for an already-introduced word.",
+        "properties": {
+          "idempotency_key": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "idempotency_key"
+        ],
+        "title": "ReviewSkipRequest",
         "type": "object"
       },
       "ReviewSubmitRequest": {
@@ -1990,6 +2049,47 @@
         ]
       }
     },
+    "/api/v1/study/moves": {
+      "post": {
+        "operationId": "manual_move_api_v1_study_moves_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualMoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSubmitResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manually move a word's pile",
+        "tags": [
+          "study"
+        ]
+      }
+    },
     "/api/v1/study/queue": {
       "get": {
         "operationId": "get_queue_api_v1_study_queue_get",
@@ -2130,6 +2230,47 @@
           }
         },
         "summary": "Create a study session",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study/skip": {
+      "post": {
+        "operationId": "skip_review_api_v1_study_skip_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSkipRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewSubmitResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Skip (no answer) a review",
         "tags": [
           "study"
         ]

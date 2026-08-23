@@ -25,6 +25,9 @@ tests/e2e/screenshots/
 # Local data and models
 data/raw/
 data/downloads/
+# Acquired third-party datasets (never commit; see AGENTS.md + docs/SOURCES.md).
+# Produced by scripts/acquire_datasets.py for the full-data `make setup` flow.
+/data/
 *.db
 *.db-shm
 *.db-wal

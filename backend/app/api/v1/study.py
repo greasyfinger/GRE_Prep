@@ -12,10 +12,12 @@ from app.api.v1.schemas import (
     AttemptOverrideRequest,
     AttemptOverrideResponse,
     JudgeVerdictOut,
+    ManualMoveRequest,
     QueueItemOut,
     QueueOut,
     RevealOut,
     ReviewEventOut,
+    ReviewSkipRequest,
     ReviewSubmitRequest,
     ReviewSubmitResponse,
     SchedulerStateOut,
@@ -34,6 +36,7 @@ from app.learning.service import (
     SessionNotFoundError,
     StudyService,
     WordNotFoundError,
+    WordNotIntroducedError,
 )
 from app.tutor.judge_service import JudgeService
 
@@ -109,6 +112,10 @@ def submit_review(
         raise ProblemException(
             status_code=409, title="Conflict", detail=str(exc), type_="inactive-word"
         ) from exc
+    except WordNotIntroducedError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="word-not-introduced"
+        ) from exc
     except IdempotencyConflictError as exc:
         raise ProblemException(
             status_code=409, title="Conflict", detail=str(exc), type_="idempotency-key-conflict"
@@ -131,6 +138,81 @@ def submit_review(
         event=ReviewEventOut.model_validate(result.event) if result.event else None,
         scheduler_state=(SchedulerStateOut.model_validate(result.state) if result.state else None),
     )
+
+
+def _review_response(result: object) -> ReviewSubmitResponse:
+    """Build a review response from a non-judge (skip / manual move) result."""
+    from app.learning.service import GradedReview
+
+    assert isinstance(result, GradedReview)
+    return ReviewSubmitResponse(
+        graded=result.graded,
+        attempt_id=result.attempt.id,
+        created=result.created,
+        verdict=None,
+        event=ReviewEventOut.model_validate(result.event) if result.event else None,
+        scheduler_state=(SchedulerStateOut.model_validate(result.state) if result.state else None),
+    )
+
+
+@router.post("/skip", response_model=ReviewSubmitResponse, summary="Skip (no answer) a review")
+def skip_review(
+    body: ReviewSkipRequest,
+    session: Session = Depends(get_session),
+    clock: Clock = Depends(get_clock),
+) -> ReviewSubmitResponse:
+    service = StudyService(session, clock=clock)
+    try:
+        result = service.skip_review(
+            word_id=body.word_id,
+            idempotency_key=body.idempotency_key,
+            session_id=body.session_id,
+        )
+    except (WordNotFoundError, SessionNotFoundError) as exc:
+        raise ProblemException(status_code=404, title="Not found", detail=str(exc)) from exc
+    except InactiveWordError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="inactive-word"
+        ) from exc
+    except WordNotIntroducedError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="word-not-introduced"
+        ) from exc
+    except IdempotencyConflictError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="idempotency-key-conflict"
+        ) from exc
+    return _review_response(result)
+
+
+@router.post("/moves", response_model=ReviewSubmitResponse, summary="Manually move a word's pile")
+def manual_move(
+    body: ManualMoveRequest,
+    session: Session = Depends(get_session),
+    clock: Clock = Depends(get_clock),
+) -> ReviewSubmitResponse:
+    service = StudyService(session, clock=clock)
+    try:
+        result = service.manual_move(
+            word_id=body.word_id,
+            direction=body.direction,
+            idempotency_key=body.idempotency_key,
+        )
+    except WordNotFoundError as exc:
+        raise ProblemException(status_code=404, title="Not found", detail=str(exc)) from exc
+    except InactiveWordError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="inactive-word"
+        ) from exc
+    except WordNotIntroducedError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="word-not-introduced"
+        ) from exc
+    except IdempotencyConflictError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="idempotency-key-conflict"
+        ) from exc
+    return _review_response(result)
 
 
 @router.patch(

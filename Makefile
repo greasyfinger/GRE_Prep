@@ -25,12 +25,19 @@
 # Prefer the Compose v2 plugin ("docker compose"); fall back to legacy binary.
 COMPOSE ?= docker compose
 FIXTURE ?= fixtures/vocabulary.json
+# Full-data (real catalog + enrichment) inputs. Downloaded by you; NOT committed
+# (see AGENTS.md: never commit third-party datasets). Override on the CLI, e.g.
+#   make catalog-import VOCAB=./data/vocab.json
+#   make enrich WIKTIONARY=./data/kaikki.jsonl OEWN=./data/oewn.json
+VOCAB ?= ./data/vocab.json
+WIKTIONARY ?= ./data/kaikki.jsonl
+OEWN ?= ./data/oewn.json
 BACKEND_API := http://127.0.0.1:8000/api/v1
 FRONTEND_URL := http://localhost:8080
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build up up-seed demo seed down down-v restart logs logs-backend \
+.PHONY: help build up up-seed demo seed catalog-import enrich acquire setup down down-v restart logs logs-backend \
         logs-frontend ps health open smoke clean model model-stop model-status
 
 help: ## Show this help
@@ -74,6 +81,44 @@ seed: ## Import the deterministic vocabulary fixture into the running backend
 	@curl -fsS $(BACKEND_API)/catalog/piles || true
 	@echo ""
 
+catalog-import: ## Import the FULL vocab catalog (VOCAB=./data/vocab.json) into the running backend
+	@test -f "$(VOCAB)" || { echo "error: VOCAB file not found: $(VOCAB)" >&2; exit 1; }
+	@echo ">> copying $(VOCAB) into the backend container"
+	$(COMPOSE) cp "$(VOCAB)" backend:/tmp/catalog.json
+	@echo ">> importing catalog (learner state is preserved)"
+	$(COMPOSE) exec -T backend python -m app.cli import-fixture /tmp/catalog.json
+	@echo ">> pile counts after import:"
+	@curl -fsS $(BACKEND_API)/catalog/piles || true
+	@echo ""
+
+enrich: ## Enrich the catalog with etymology + relations (WIKTIONARY=./data/kaikki.jsonl OEWN=./data/oewn.json)
+	@test -f "$(WIKTIONARY)" || { echo "error: WIKTIONARY file not found: $(WIKTIONARY)" >&2; exit 1; }
+	@test -f "$(OEWN)" || { echo "error: OEWN file not found: $(OEWN)" >&2; exit 1; }
+	@echo ">> copying enrichment snapshots into the backend container"
+	$(COMPOSE) cp "$(WIKTIONARY)" backend:/tmp/kaikki.jsonl
+	$(COMPOSE) cp "$(OEWN)" backend:/tmp/oewn.json
+	@echo ">> enriching (idempotent + resumable; this can take several minutes)"
+	$(COMPOSE) exec -T backend python -m app.cli enrich \
+		--wiktionary /tmp/kaikki.jsonl --oewn /tmp/oewn.json --resume
+	@echo ""
+
+acquire: ## Download + cache real datasets into ./data (vocab, etymology, relations)
+	@echo ">> acquiring datasets into ./data (cached; use FORCE=1 to re-download)"
+	python3 scripts/acquire_datasets.py $(if $(FORCE),--force,) $(if $(LIMIT),--limit $(LIMIT),)
+
+setup: ## ONE-COMMAND full-data run: acquire datasets, start stack, import + enrich
+	@$(MAKE) --no-print-directory acquire
+	@$(MAKE) --no-print-directory up
+	@echo ">> importing full catalog into the running backend (learner state preserved)"
+	$(COMPOSE) exec -T backend python -m app.cli import-fixture /data-src/catalog.json
+	@echo ">> enriching etymology + relations (idempotent + resumable; may take a while)"
+	$(COMPOSE) exec -T backend python -m app.cli enrich \
+		--wiktionary /data-src/etymology.jsonl --oewn /data-src/oewn.json --resume
+	@echo ">> pile counts after setup:"
+	@curl -fsS $(BACKEND_API)/catalog/piles || true
+	@echo ""
+	@$(MAKE) --no-print-directory open
+
 down: ## Stop and remove containers (keeps the data volume) + stop the model
 	$(COMPOSE) down
 	@./scripts/model-server.sh stop || true
@@ -110,7 +155,8 @@ open: ## Print the URLs to open in a browser
 	@echo "  Backend API ...... $(BACKEND_API)"
 	@echo "  Swagger UI ....... http://127.0.0.1:8000/api/v1/docs"
 	@echo ""
-	@echo "  Next: 'make seed' to load the vocabulary fixture (first run only)."
+	@echo "  Data: 'make setup' (full 1,020-word catalog + etymology + relations)"
+	@echo "        or 'make seed' (tiny 8-word fixture) — pick ONE on a fresh DB."
 	@echo ""
 
 smoke: ## Run the full compose smoke test (build, health, persistence, teardown)

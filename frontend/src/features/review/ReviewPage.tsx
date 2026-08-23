@@ -4,6 +4,7 @@ import { Button, Flex, Heading, InlineAlert, Content, TextArea, View } from '@ad
 import { fetchWord } from '../../api/catalog';
 import {
   fetchQueue,
+  skipReview,
   submitReview,
   type QueueItem,
   type ReviewSubmitResponse,
@@ -56,12 +57,32 @@ export function ReviewPage() {
     },
   });
 
+  // Skip = "I don't know": no answer, lowest FSRS rating (Again). Works even
+  // when the tutor/judge is offline because there is nothing to grade.
+  const skipMutation = useMutation({
+    mutationFn: () =>
+      skipReview({
+        word_id: nextDue!.word_id,
+        idempotency_key: attemptKey!,
+      }),
+    onSuccess: (data) => {
+      setResult(data);
+      void queryClient.invalidateQueries({ queryKey: ['pileCounts'] });
+    },
+  });
+
   const handleSubmit = useCallback(() => {
-    if (mutation.isPending) return;
+    if (mutation.isPending || skipMutation.isPending) return;
     if (!attemptKey) return; // key not minted yet; avoid a keyless submit
     if (understanding.trim().length === 0) return; // require an answer
     mutation.mutate();
-  }, [mutation, attemptKey, understanding]);
+  }, [mutation, skipMutation.isPending, attemptKey, understanding]);
+
+  const handleSkip = useCallback(() => {
+    if (mutation.isPending || skipMutation.isPending) return;
+    if (!attemptKey) return;
+    skipMutation.mutate();
+  }, [mutation.isPending, skipMutation, attemptKey]);
 
   const handleNext = useCallback(() => {
     // Rotate the key so this word coming due again (e.g. relearning) is a fresh
@@ -138,18 +159,28 @@ export function ReviewPage() {
             isRequired
             data-testid="understanding-input"
           />
-          <Flex>
+          <Flex gap="size-150" wrap>
             <Button
               variant="primary"
               style="fill"
               onPress={handleSubmit}
-              isDisabled={understanding.trim().length === 0 || mutation.isPending}
+              isDisabled={
+                understanding.trim().length === 0 || mutation.isPending || skipMutation.isPending
+              }
               data-testid="submit-understanding"
             >
               {mutation.isPending ? 'Grading…' : 'Submit'}
             </Button>
+            <Button
+              variant="secondary"
+              onPress={handleSkip}
+              isDisabled={mutation.isPending || skipMutation.isPending}
+              data-testid="skip-review"
+            >
+              {skipMutation.isPending ? 'Skipping…' : "Skip — I don't know"}
+            </Button>
           </Flex>
-          {mutation.isError ? (
+          {mutation.isError || skipMutation.isError ? (
             <InlineAlert variant="negative" data-testid="review-error">
               <Heading>Could not submit</Heading>
               <Content>

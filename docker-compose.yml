@@ -30,6 +30,10 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - gre_data:/data
+      # Host-acquired datasets (catalog.json, etymology.jsonl, oewn.json) for the
+      # full-data `make setup` flow. Read-only; the SQLite DB lives on gre_data,
+      # not here. Populated by scripts/acquire_datasets.py on the host.
+      - ./data:/data-src:ro
     expose:
       - "8000"
     ports:

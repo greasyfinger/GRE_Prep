@@ -16,6 +16,7 @@ import { useParams } from 'react-router-dom';
 import { fetchPile, type PileName } from '../../api/catalog';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, ErrorState, LoadingState } from '../../components/states';
+import { MoveButton } from '../study/MoveButton';
 
 const PILE_LABELS: Record<PileName, string> = {
   not_done: 'Not Done',
@@ -81,6 +82,9 @@ function PileContent({ pile }: { pile: PileName }) {
             <Column key="group" align="end">
               Group
             </Column>
+            <Column key="action" align="end">
+              Action
+            </Column>
           </TableHeader>
           <TableBody>
             {data.items.map((w) => (
@@ -91,6 +95,15 @@ function PileContent({ pile }: { pile: PileName }) {
                   </Link>
                 </Cell>
                 <Cell>{w.group_number}</Cell>
+                <Cell>
+                  {pile === 'revision' ? (
+                    <MoveButton wordId={w.id} direction="promote" />
+                  ) : pile === 'done' ? (
+                    <MoveButton wordId={w.id} direction="demote" />
+                  ) : (
+                    <span aria-hidden="true">—</span>
+                  )}
+                </Cell>
               </Row>
             ))}
           </TableBody>
