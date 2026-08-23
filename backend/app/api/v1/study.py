@@ -11,8 +11,12 @@ from app.api.v1.catalog import _word_detail
 from app.api.v1.schemas import (
     AttemptOverrideRequest,
     AttemptOverrideResponse,
+    IntuitionCheckRequest,
+    IntuitionCheckResponse,
     JudgeVerdictOut,
     ManualMoveRequest,
+    MarkLearnedRequest,
+    MarkLearnedResponse,
     QueueItemOut,
     QueueOut,
     RevealOut,
@@ -237,4 +241,72 @@ def override_attempt(
         attempt_id=attempt.id,
         effective_grade=effective,
         scheduler_state=SchedulerStateOut.model_validate(state) if state else None,
+    )
+
+
+@router.post(
+    "/intuition",
+    response_model=IntuitionCheckResponse,
+    summary="Non-grading intuition check during the Learn flow",
+)
+def intuition_check(
+    body: IntuitionCheckRequest,
+    session: Session = Depends(get_session),
+    judge: JudgeService = Depends(get_judge_service),
+) -> IntuitionCheckResponse:
+    """Compare the learner's guess against the curated definition.
+
+    This endpoint is intentionally non-grading: it never creates or modifies
+    SchedulerState, ReviewEvent, or UnderstandingAttempt.  When the judge is
+    unavailable it returns ``available=false`` (never HTTP 5xx).
+    """
+    service = StudyService(session, judge=judge)
+    try:
+        result = service.intuition_check(word_id=body.word_id, guess_text=body.guess_text)
+    except WordNotFoundError as exc:
+        raise ProblemException(status_code=404, title="Not found", detail=str(exc)) from exc
+    except InactiveWordError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="inactive-word"
+        ) from exc
+    return IntuitionCheckResponse(available=result.available, close=result.close, note=result.note)
+
+
+@router.post(
+    "/mark-learned",
+    response_model=MarkLearnedResponse,
+    status_code=200,
+    summary="Mark a word as learned (To Learn → Learned)",
+)
+def mark_learned(
+    body: MarkLearnedRequest,
+    session: Session = Depends(get_session),
+    clock: Clock = Depends(get_clock),
+) -> MarkLearnedResponse:
+    """Introduce a word from To Learn → Learned without a judge grade.
+
+    Creates the word's first FSRS schedule with a neutral ``Rating.good``.
+    Idempotent by ``idempotency_key``.  If the word is already introduced,
+    returns the existing state (``created=false``) without any side effects.
+    """
+    service = StudyService(session, clock=clock)
+    try:
+        result = service.mark_learned(
+            word_id=body.word_id,
+            idempotency_key=body.idempotency_key,
+        )
+    except WordNotFoundError as exc:
+        raise ProblemException(status_code=404, title="Not found", detail=str(exc)) from exc
+    except InactiveWordError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="inactive-word"
+        ) from exc
+    except IdempotencyConflictError as exc:
+        raise ProblemException(
+            status_code=409, title="Conflict", detail=str(exc), type_="idempotency-key-conflict"
+        ) from exc
+    return MarkLearnedResponse(
+        created=result.created,
+        event=ReviewEventOut.model_validate(result.event),
+        scheduler_state=SchedulerStateOut.model_validate(result.state),
     )

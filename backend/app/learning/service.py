@@ -54,6 +54,10 @@ MODE_MANUAL_DEMOTE = "manual_demote"
 # and audit trails never confuse a manual backlog move with a graded review.
 MODE_BACKLOG_MOVE = "backlog_move"
 MODE_BACKLOG_RETURN = "backlog_return"
+# Mark-learned: first FSRS schedule created without a judge grade, using a
+# neutral Good rating.  Distinct from all judge-driven modes so analytics can
+# identify words introduced via the Learn flow rather than a graded review.
+MODE_MARK_LEARNED = "mark_learned"
 # Text stored on the append-only attempt for a self-declared blank.
 SKIP_UNDERSTANDING_TEXT = "(skipped — no answer)"
 
@@ -121,6 +125,37 @@ class BacklogMoveResult:
     """
 
     direction: str
+    state: SchedulerState
+
+
+@dataclass(frozen=True)
+class IntuitionCheckResult:
+    """The result of a non-grading intuition check during the Learn flow.
+
+    ``available`` is False when the judge model is unavailable (never an
+    error — the Learn flow must continue regardless).  When available is
+    True, ``close`` indicates whether the learner's guess was approximately
+    correct, and ``note`` carries a short plain-text explanation.  No
+    SchedulerState, ReviewEvent, or UnderstandingAttempt is created.
+    """
+
+    available: bool
+    close: bool | None = None
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class MarkLearnedResult:
+    """The result of marking a word as learned from the Learn flow.
+
+    Creates the word's first FSRS schedule using a neutral ``Rating.good``
+    (the learner has studied the word, not graded a recall).  Only valid for
+    a not-yet-introduced word; if already introduced, the call is a no-op
+    that returns the existing state (``created=False``).
+    """
+
+    created: bool
+    event: ReviewEvent
     state: SchedulerState
 
 
@@ -372,6 +407,169 @@ class StudyService:
         state.in_backlog = False
         self._session.flush()
         return BacklogMoveResult(direction="to_learned", state=state)
+
+    def intuition_check(
+        self,
+        *,
+        word_id: int,
+        guess_text: str,
+    ) -> IntuitionCheckResult:
+        """Check the learner's intuitive guess for a word — non-grading.
+
+        Calls the injected :class:`~app.tutor.judge_service.JudgeService` to
+        compare the learner's guess against the curated definition and returns
+        a plain verdict (close/not close + note).  This is INTENTIONALLY
+        non-grading: **no** :class:`SchedulerState`, :class:`ReviewEvent`, or
+        :class:`UnderstandingAttempt` is created, and no FSRS rating is ever
+        applied.
+
+        When the judge is unavailable (``self._judge is None``, or the model
+        call fails), returns ``available=False`` — the Learn flow must never
+        be blocked by judge unavailability.
+        """
+        # Always validate the word exists, regardless of judge availability,
+        # so the caller gets a clean 404 for unknown words.
+        word = self._session.get(Word, word_id)
+        if word is None:
+            raise WordNotFoundError(f"word {word_id} not found")
+        if not word.is_active:
+            raise InactiveWordError(f"word {word_id} is inactive")
+
+        if self._judge is None:
+            return IntuitionCheckResult(available=False, note="Judge not configured.")
+
+        try:
+            result = self._judge.grade(word_id=word_id, understanding=guess_text)
+        except Exception:  # any unexpected failure -> graceful offline response
+            return IntuitionCheckResult(available=False, note="Judge unavailable.")
+
+        if not result.graded or result.verdict is None:
+            return IntuitionCheckResult(available=False, note=result.error or "Judge unavailable.")
+
+        verdict = result.verdict
+        # Map judge grade to a binary close/not-close signal for the learner.
+        # "again" = clearly wrong; anything else (hard/good/easy) = reasonably close.
+        from app.tutor.judge_schemas import JudgeGrade
+
+        close = verdict.grade is not JudgeGrade.again
+        # Build a short human-readable note from the verdict.
+        if close:
+            note = verdict.correction or "Your intuition is on the right track."
+        else:
+            note = verdict.correction or "Not quite — take a look at the definition."
+        return IntuitionCheckResult(available=True, close=close, note=note)
+
+    def mark_learned(
+        self,
+        *,
+        word_id: int,
+        idempotency_key: str,
+        marked_at: dt.datetime | None = None,
+    ) -> MarkLearnedResult:
+        """Introduce a word from To Learn → Learned without a judge grade.
+
+        Creates the word's **first** FSRS schedule using a neutral
+        ``Rating.good`` (the learner has studied the word; this is not a
+        recall grade).  Records exactly one :class:`ReviewEvent` with mode
+        :data:`MODE_MARK_LEARNED` and one :class:`UnderstandingAttempt` (no
+        judge provenance) so the event is fully auditable.
+
+        Guard: if the word is already introduced (state exists and is not
+        ``new``), the call is a no-op and returns the existing state with
+        ``created=False``.  This makes the endpoint safe to call twice.
+
+        The ``idempotency_key`` deduplicates network retries: a repeated key
+        for the same word returns the original event/state without re-scheduling.
+        """
+        # Fast idempotency: replay if we already processed this key.
+        existing_event = self._session.scalars(
+            select(ReviewEvent).where(ReviewEvent.idempotency_key == idempotency_key)
+        ).one_or_none()
+        if existing_event is not None:
+            state = self.get_state(word_id)
+            assert state is not None, "ReviewEvent exists but SchedulerState is missing"
+            return MarkLearnedResult(created=False, event=existing_event, state=state)
+
+        word = self._session.get(Word, word_id)
+        if word is None:
+            raise WordNotFoundError(f"word {word_id} not found")
+        if not word.is_active:
+            raise InactiveWordError(f"word {word_id} is inactive")
+
+        instant = (marked_at or self._now()).astimezone(dt.UTC)
+
+        # Guard: already introduced → idempotent no-op (return current state).
+        existing_state = self.get_state(word_id)
+        if existing_state is not None and existing_state.state != CardState.new.value:
+            # Already in the Learned section — build a synthetic event to
+            # satisfy the return type; don't create a new ReviewEvent.
+            # Instead, we look for any existing mark_learned event for this word.
+            existing_ml_event = self._session.scalars(
+                select(ReviewEvent).where(
+                    ReviewEvent.word_id == word_id,
+                    ReviewEvent.mode == MODE_MARK_LEARNED,
+                )
+            ).first()
+            if existing_ml_event is not None:
+                return MarkLearnedResult(
+                    created=False, event=existing_ml_event, state=existing_state
+                )
+            # Already introduced via another path (e.g. submit_review mode=learn).
+            # We still return a no-op: pick the first ReviewEvent for this word.
+            first_event = self._session.scalars(
+                select(ReviewEvent).where(ReviewEvent.word_id == word_id)
+            ).first()
+            if first_event is not None:
+                return MarkLearnedResult(created=False, event=first_event, state=existing_state)
+            # Extremely unlikely: state exists but no event — create state anyway.
+            # Fall through to the introduction path below (creates the event).
+
+        # Introduce the word: create SchedulerState + first FSRS schedule.
+        state = self._scheduler.introduce(word_id=word_id, rating=Rating.good, reviewed_at=instant)
+        self._session.add(state)
+        self._session.flush()  # assign state.id
+
+        event = ReviewEvent(
+            word_id=word_id,
+            scheduler_state_id=state.id,
+            idempotency_key=idempotency_key,
+            rating=int(Rating.good),
+            mode=MODE_MARK_LEARNED,
+            is_correct=True,
+            reviewed_at=instant,
+            state_before=None,  # was new/uninitiated
+            state_after=state.state,
+            due_before=None,
+            due_after=state.due,
+        )
+        self._session.add(event)
+        attempt = UnderstandingAttempt(
+            word_id=word_id,
+            idempotency_key=idempotency_key,
+            understanding_text="(mark as learned — no judge grade)",
+            judge_grade=int(Rating.good),
+            graded=False,
+            skipped=False,
+            correction="",
+            reviewed_at=instant,
+        )
+        self._session.add(attempt)
+        try:
+            self._session.flush()
+        except IntegrityError:
+            self._session.rollback()
+            # Race: another request already committed with this idempotency key.
+            winner = self._session.scalars(
+                select(ReviewEvent).where(ReviewEvent.idempotency_key == idempotency_key)
+            ).one_or_none()
+            if winner is None:
+                raise
+            w_state = self.get_state(word_id)
+            assert w_state is not None
+            return MarkLearnedResult(created=False, event=winner, state=w_state)
+        attempt.review_event_id = event.id
+        self._session.flush()
+        return MarkLearnedResult(created=True, event=event, state=state)
 
     def _apply_rating_event(
         self,

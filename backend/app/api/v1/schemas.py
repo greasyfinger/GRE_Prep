@@ -12,7 +12,7 @@ import datetime as dt
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.learning.models import Rating
-from app.learning.piles import Pile
+from app.learning.piles import Pile, Section
 from app.learning.queue import QueueReason
 
 
@@ -362,6 +362,48 @@ class MotivationCardOut(BaseModel):
     model_name: str | None = None
 
 
+class SectionCountsOut(BaseModel):
+    """Counts for the three user-facing sections (To Learn / Learned / Backlog)."""
+
+    to_learn: int
+    learned: int
+    backlog: int
+    total: int
+
+
+class SectionListOut(BaseModel):
+    """Paginated word list for one user-facing section."""
+
+    section: Section
+    total: int
+    items: list[WordSummary]
+
+
+class BacklogMoveRequest(BaseModel):
+    """Move an introduced word into or out of the Backlog section.
+
+    ``direction`` is ``to_backlog`` (Learned → Backlog) or
+    ``to_learned`` (Backlog → Learned).  Only already-introduced words may be
+    moved; a 409 is returned for never-introduced words.
+    """
+
+    word_id: int
+    direction: str = Field(pattern="^(to_backlog|to_learned)$")
+
+
+class BacklogMoveResponse(BaseModel):
+    """Result of a backlog flag toggle.
+
+    No FSRS rating is applied and no review event is recorded; only the
+    ``in_backlog`` flag changes.  The full scheduler state is returned so the
+    caller can update the UI in a single round-trip.
+    """
+
+    direction: str
+    section: str  # current section after the move: 'backlog' or 'learned'
+    scheduler_state: SchedulerStateOut
+
+
 class TutorRequest(BaseModel):
     """A request for one tutor action on a word."""
 
@@ -381,3 +423,57 @@ class TutorResponseOut(BaseModel):
     cached: bool = False
     response: dict[str, object] | None = None
     error: str | None = None
+
+
+class IntuitionCheckRequest(BaseModel):
+    """Request body for POST /study/intuition.
+
+    ``word_id`` identifies the word being studied.  ``guess_text`` is the
+    learner's free-text guess at the meaning — it is compared against the
+    curated definition by the judge but **never** produces a grade or
+    modifies any scheduler state.
+    """
+
+    word_id: int
+    guess_text: str = Field(min_length=1, max_length=4000)
+
+
+class IntuitionCheckResponse(BaseModel):
+    """Response from POST /study/intuition (non-grading).
+
+    ``available`` is False when the judge model is unavailable — the Learn
+    flow must continue regardless (never an error).  When ``available`` is
+    True, ``close`` indicates whether the guess was approximately correct
+    and ``note`` carries a short plain-text explanation.  No schedule change
+    is ever made by this endpoint.
+    """
+
+    available: bool
+    close: bool | None = None
+    note: str = ""
+
+
+class MarkLearnedRequest(BaseModel):
+    """Request body for POST /study/mark-learned.
+
+    Moves a word from To Learn → Learned by creating its first FSRS schedule
+    with a neutral ``Rating.good`` (not a recall grade).  ``idempotency_key``
+    deduplicates retries; the same key for the same word is safe to resend.
+    """
+
+    word_id: int
+    idempotency_key: str = Field(min_length=1, max_length=100)
+
+
+class MarkLearnedResponse(BaseModel):
+    """Response from POST /study/mark-learned.
+
+    ``created`` is False for an idempotent replay (word was already introduced).
+    ``event`` is the :class:`ReviewEventOut` that anchors the introduction in
+    the audit trail.  ``scheduler_state`` reflects the word's FSRS state after
+    the introduction (state will be ``learning`` or ``review``).
+    """
+
+    created: bool
+    event: ReviewEventOut
+    scheduler_state: SchedulerStateOut

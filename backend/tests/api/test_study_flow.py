@@ -361,3 +361,169 @@ def test_manual_move_bad_direction_is_422(client: TestClient, seeded: Session) -
         json={"word_id": abate["id"], "direction": "sideways", "idempotency_key": "mm-y"},
     )
     assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Workstream B: intuition-check + mark-learned
+# ---------------------------------------------------------------------------
+
+
+def test_intuition_check_does_not_create_schedule_or_events(
+    client: TestClient, seeded: Session
+) -> None:
+    """Intuition check MUST NOT create SchedulerState, ReviewEvent, or attempt."""
+    from app.learning.models import ReviewEvent, SchedulerState
+    from sqlalchemy import select
+
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    word_id = abate["id"]
+
+    resp = client.post(
+        "/api/v1/study/intuition",
+        json={"word_id": word_id, "guess_text": _GOOD},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["available"] is True
+    assert body["close"] is True  # _GOOD maps to JudgeGrade.good → close
+    assert isinstance(body["note"], str)
+
+    # Critical: no side effects.
+    state = seeded.scalars(
+        select(SchedulerState).where(SchedulerState.word_id == word_id)
+    ).one_or_none()
+    assert state is None, "intuition_check must not create SchedulerState"
+
+    events = seeded.scalars(select(ReviewEvent).where(ReviewEvent.word_id == word_id)).all()
+    assert len(events) == 0, "intuition_check must not create ReviewEvent"
+
+
+def test_intuition_check_wrong_guess_returns_close_false(
+    client: TestClient, seeded: Session
+) -> None:
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    resp = client.post(
+        "/api/v1/study/intuition",
+        json={"word_id": abate["id"], "guess_text": _WRONG},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["available"] is True
+    assert body["close"] is False
+
+
+def test_intuition_check_offline_returns_available_false(
+    app: FastAPI, client: TestClient, seeded: Session
+) -> None:
+    """When judge has no client configured, available=false, no error."""
+    from app.tutor.judge_service import JudgeService
+
+    app.dependency_overrides[get_judge_service] = lambda: JudgeService(seeded, client=None)
+    try:
+        abate = client.get("/api/v1/catalog/words/abate").json()
+        resp = client.post(
+            "/api/v1/study/intuition",
+            json={"word_id": abate["id"], "guess_text": _GOOD},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["available"] is False
+        assert body["close"] is None
+    finally:
+        app.dependency_overrides[get_judge_service] = lambda: _ScriptedJudge()
+
+
+def test_intuition_check_unknown_word_is_404(client: TestClient, seeded: Session) -> None:
+    resp = client.post(
+        "/api/v1/study/intuition",
+        json={"word_id": 999999, "guess_text": _GOOD},
+    )
+    assert resp.status_code == 404
+    assert resp.headers["content-type"].startswith("application/problem+json")
+
+
+def test_mark_learned_introduces_word_and_appears_in_learned_section(
+    client: TestClient, seeded: Session
+) -> None:
+    """mark-learned moves word from To Learn to Learned (pile not_done → revision/done)."""
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    word_id = abate["id"]
+
+    # Before: word is not introduced.
+    reveal_before = client.get(f"/api/v1/study/reveal/{abate['slug']}").json()
+    assert reveal_before["scheduler_state"] is None
+
+    resp = client.post(
+        "/api/v1/study/mark-learned",
+        json={"word_id": word_id, "idempotency_key": "ml-1"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["created"] is True
+    assert body["event"]["mode"] == "mark_learned"
+    assert body["event"]["rating"] == 3  # Good = 3
+    assert body["scheduler_state"]["state"] in ("learning", "review")
+    assert body["scheduler_state"]["due"] is not None
+
+    # After: word is now introduced → appears in a non-zero pile.
+    piles = client.get("/api/v1/catalog/piles").json()
+    assert piles["not_done"] == 7  # one word moved out of To Learn
+    assert piles["revision"] + piles["done"] >= 1  # now in learned piles
+
+
+def test_mark_learned_idempotency(client: TestClient, seeded: Session) -> None:
+    """Repeated mark-learned call with same key returns original result (created=False)."""
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    word_id = abate["id"]
+
+    first = client.post(
+        "/api/v1/study/mark-learned",
+        json={"word_id": word_id, "idempotency_key": "ml-idem"},
+    )
+    assert first.status_code == 200
+    assert first.json()["created"] is True
+    first_event_id = first.json()["event"]["id"]
+
+    second = client.post(
+        "/api/v1/study/mark-learned",
+        json={"word_id": word_id, "idempotency_key": "ml-idem"},
+    )
+    assert second.status_code == 200
+    assert second.json()["created"] is False
+    assert second.json()["event"]["id"] == first_event_id
+
+
+def test_mark_learned_already_introduced_is_idempotent_noop(
+    client: TestClient, seeded: Session
+) -> None:
+    """If word is already introduced (via submit_review), mark-learned is a no-op."""
+    abate = client.get("/api/v1/catalog/words/abate").json()
+    word_id = abate["id"]
+
+    # Introduce via the judge-graded path first.
+    learn = client.post(
+        "/api/v1/study/reviews",
+        json=_review(word_id, _GOOD, "prior-learn", mode="learn"),
+    )
+    assert learn.status_code == 200
+    state_after_learn = learn.json()["scheduler_state"]
+
+    # Now call mark-learned: should be a no-op.
+    ml = client.post(
+        "/api/v1/study/mark-learned",
+        json={"word_id": word_id, "idempotency_key": "ml-noop"},
+    )
+    assert ml.status_code == 200
+    body = ml.json()
+    assert body["created"] is False
+    # State should match what it was after the judge-graded learn.
+    assert body["scheduler_state"]["state"] == state_after_learn["state"]
+
+
+def test_mark_learned_unknown_word_is_404(client: TestClient, seeded: Session) -> None:
+    resp = client.post(
+        "/api/v1/study/mark-learned",
+        json={"word_id": 999999, "idempotency_key": "ml-404"},
+    )
+    assert resp.status_code == 404
+    assert resp.headers["content-type"].startswith("application/problem+json")
