@@ -9,6 +9,11 @@ export type ReviewSubmitResponse = components['schemas']['ReviewSubmitResponse']
 export type ReviewSkipRequest = components['schemas']['ReviewSkipRequest'];
 export type ManualMoveRequest = components['schemas']['ManualMoveRequest'];
 export type Session = components['schemas']['SessionOut'];
+export type BacklogMoveRequest = components['schemas']['BacklogMoveRequest'];
+export type BacklogMoveResponse = components['schemas']['BacklogMoveResponse'];
+export type SectionCounts = components['schemas']['SectionCountsOut'];
+export type SectionList = components['schemas']['SectionListOut'];
+export type SectionName = 'to_learn' | 'learned' | 'backlog';
 
 export function fetchQueue(signal?: AbortSignal): Promise<Queue> {
   return apiRequest<Queue>('/study/queue', { signal });
@@ -37,4 +42,55 @@ export function skipReview(body: ReviewSkipRequest): Promise<ReviewSubmitRespons
  */
 export function manualMove(body: ManualMoveRequest): Promise<ReviewSubmitResponse> {
   return apiRequest<ReviewSubmitResponse>('/study/moves', { method: 'POST', body });
+}
+
+/**
+ * Move a word into or out of the Backlog section.
+ * direction: 'to_backlog' (Learned → Backlog) or 'to_learned' (Backlog → Learned).
+ */
+export function moveBacklog(body: BacklogMoveRequest): Promise<BacklogMoveResponse> {
+  return apiRequest<BacklogMoveResponse>('/study/backlog', { method: 'POST', body });
+}
+
+/** Fetch counts for all three sections (to_learn, learned, backlog). */
+export function fetchSectionCounts(signal?: AbortSignal): Promise<SectionCounts> {
+  return apiRequest<SectionCounts>('/study/sections', { signal });
+}
+
+/** Fetch a paginated word list for a single section. */
+export function fetchSection(
+  section: SectionName,
+  params: { limit?: number; offset?: number } = {},
+  signal?: AbortSignal,
+): Promise<SectionList> {
+  const query = new URLSearchParams();
+  if (params.limit != null) query.set('limit', String(params.limit));
+  if (params.offset != null) query.set('offset', String(params.offset));
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return apiRequest<SectionList>(`/study/sections/${section}${suffix}`, { signal });
+}
+
+export type IntuitionCheckRequest = components['schemas']['IntuitionCheckRequest'];
+export type IntuitionCheckResponse = components['schemas']['IntuitionCheckResponse'];
+export type MarkLearnedRequest = components['schemas']['MarkLearnedRequest'];
+export type MarkLearnedResponse = components['schemas']['MarkLearnedResponse'];
+
+/**
+ * Non-grading intuition check during the Learn flow.
+ * Compares the learner's guess against the word's definition and returns
+ * "close" / "not close" + a short note.  Never grades or modifies any
+ * scheduler state.  When the judge is unavailable, available == false —
+ * the Learn flow must continue regardless.
+ */
+export function intuitionCheck(body: IntuitionCheckRequest): Promise<IntuitionCheckResponse> {
+  return apiRequest<IntuitionCheckResponse>('/study/intuition', { method: 'POST', body });
+}
+
+/**
+ * Mark a To-Learn word as Learned: introduces it into the FSRS schedule with
+ * a neutral Rating.good (not a recall grade).  Idempotent — replaying the
+ * same idempotency_key is safe.
+ */
+export function markLearned(body: MarkLearnedRequest): Promise<MarkLearnedResponse> {
+  return apiRequest<MarkLearnedResponse>('/study/mark-learned', { method: 'POST', body });
 }

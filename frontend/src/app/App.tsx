@@ -3,6 +3,7 @@ import { AppShell } from './AppShell';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { LearnPage } from '../features/learn/LearnPage';
 import { ReviewPage } from '../features/review/ReviewPage';
+import { BacklogPage } from '../features/backlog/BacklogPage';
 import { PilePage } from '../features/piles/PilePage';
 import { WordDetailPage } from '../features/words/WordDetailPage';
 import { ProgressPage } from '../features/progress/ProgressPage';
@@ -17,6 +18,7 @@ export function App() {
         <Route path="/words/:slug" element={<WordDetailPage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/review" element={<ReviewPage />} />
+        <Route path="/backlog" element={<BacklogPage />} />
         <Route path="/progress" element={<ProgressPage />} />
         <Route
           path="*"

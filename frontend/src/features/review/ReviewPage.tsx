@@ -4,6 +4,7 @@ import { Button, Flex, Heading, InlineAlert, Content, TextArea, View } from '@ad
 import { fetchWord } from '../../api/catalog';
 import {
   fetchQueue,
+  moveBacklog,
   skipReview,
   submitReview,
   type QueueItem,
@@ -71,18 +72,44 @@ export function ReviewPage() {
     },
   });
 
+  // Move to Backlog: send the word to Backlog so it leaves the review queue.
+  const backlogMutation = useMutation({
+    mutationFn: () =>
+      moveBacklog({
+        word_id: nextDue!.word_id,
+        direction: 'to_backlog',
+      }),
+    onSuccess: () => {
+      // The backend has already excluded this word from the queue; invalidate
+      // so the next queue fetch reflects the removal.
+      void queryClient.invalidateQueries({ queryKey: ['queue'] });
+      void queryClient.invalidateQueries({ queryKey: ['pileCounts'] });
+      void queryClient.invalidateQueries({ queryKey: ['section', 'backlog'] });
+      // Reset local state so we're ready for the next word.
+      resetAttemptKey();
+      setResult(null);
+      setUnderstanding('');
+    },
+  });
+
   const handleSubmit = useCallback(() => {
-    if (mutation.isPending || skipMutation.isPending) return;
+    if (mutation.isPending || skipMutation.isPending || backlogMutation.isPending) return;
     if (!attemptKey) return; // key not minted yet; avoid a keyless submit
     if (understanding.trim().length === 0) return; // require an answer
     mutation.mutate();
-  }, [mutation, skipMutation.isPending, attemptKey, understanding]);
+  }, [mutation, skipMutation.isPending, backlogMutation.isPending, attemptKey, understanding]);
 
   const handleSkip = useCallback(() => {
-    if (mutation.isPending || skipMutation.isPending) return;
+    if (mutation.isPending || skipMutation.isPending || backlogMutation.isPending) return;
     if (!attemptKey) return;
     skipMutation.mutate();
-  }, [mutation.isPending, skipMutation, attemptKey]);
+  }, [mutation.isPending, skipMutation, backlogMutation.isPending, attemptKey]);
+
+  const handleMoveToBacklog = useCallback(() => {
+    if (mutation.isPending || skipMutation.isPending || backlogMutation.isPending) return;
+    if (!nextDue) return;
+    backlogMutation.mutate();
+  }, [mutation.isPending, skipMutation.isPending, backlogMutation, nextDue]);
 
   const handleNext = useCallback(() => {
     // Rotate the key so this word coming due again (e.g. relearning) is a fresh
@@ -165,7 +192,10 @@ export function ReviewPage() {
               style="fill"
               onPress={handleSubmit}
               isDisabled={
-                understanding.trim().length === 0 || mutation.isPending || skipMutation.isPending
+                understanding.trim().length === 0 ||
+                mutation.isPending ||
+                skipMutation.isPending ||
+                backlogMutation.isPending
               }
               data-testid="submit-understanding"
             >
@@ -174,10 +204,18 @@ export function ReviewPage() {
             <Button
               variant="secondary"
               onPress={handleSkip}
-              isDisabled={mutation.isPending || skipMutation.isPending}
+              isDisabled={mutation.isPending || skipMutation.isPending || backlogMutation.isPending}
               data-testid="skip-review"
             >
               {skipMutation.isPending ? 'Skipping…' : "Skip — I don't know"}
+            </Button>
+            <Button
+              variant="secondary"
+              onPress={handleMoveToBacklog}
+              isDisabled={mutation.isPending || skipMutation.isPending || backlogMutation.isPending}
+              data-testid="move-to-backlog"
+            >
+              {backlogMutation.isPending ? 'Moving…' : 'Move to Backlog'}
             </Button>
           </Flex>
           {mutation.isError || skipMutation.isError ? (
@@ -186,6 +224,12 @@ export function ReviewPage() {
               <Content>
                 This word is still due — your progress was not changed. Try submitting again.
               </Content>
+            </InlineAlert>
+          ) : null}
+          {backlogMutation.isError ? (
+            <InlineAlert variant="negative" data-testid="backlog-move-error">
+              <Heading>Could not move to Backlog</Heading>
+              <Content>This word is still in your review queue. Try again.</Content>
             </InlineAlert>
           ) : null}
         </Flex>

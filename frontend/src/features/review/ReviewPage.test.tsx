@@ -69,6 +69,7 @@ function verdictResponse(grade: string, isCorrect: boolean, state: string): unkn
 interface Handlers {
   review?: (url: string) => Response;
   skip?: (url: string) => Response;
+  backlog?: (url: string) => Response;
 }
 
 function skipResponse(): unknown {
@@ -97,6 +98,21 @@ function skipResponse(): unknown {
   };
 }
 
+function backlogMoveResponse(): unknown {
+  return {
+    direction: 'to_backlog',
+    section: 'backlog',
+    scheduler_state: {
+      state: 'review',
+      due: '2026-01-05T12:00:00Z',
+      reps: 2,
+      lapses: 0,
+      algorithm: 'fsrs',
+      algorithm_version: '4.1.2',
+    },
+  };
+}
+
 function installFetch(handlers: Handlers = {}) {
   vi.stubGlobal(
     'fetch',
@@ -108,12 +124,21 @@ function installFetch(handlers: Handlers = {}) {
         if (handlers.skip) return Promise.resolve(handlers.skip(url));
         return Promise.resolve(json(skipResponse()));
       }
+      if (url.includes('/study/backlog')) {
+        if (handlers.backlog) return Promise.resolve(handlers.backlog(url));
+        return Promise.resolve(json(backlogMoveResponse()));
+      }
       if (url.includes('/study/reviews')) {
         if (handlers.review) return Promise.resolve(handlers.review(url));
         return Promise.resolve(json(verdictResponse('good', true, 'review')));
       }
       if (url.includes('/catalog/piles')) {
         return Promise.resolve(json({ not_done: 0, revision: 1, done: 0, overdue: 1, total: 8 }));
+      }
+      if (url.includes('/study/sections/backlog')) {
+        return Promise.resolve(
+          json({ section: 'backlog', total: 0, items: [] }),
+        );
       }
       return Promise.resolve(json({}, 404));
     }),
@@ -274,5 +299,67 @@ describe('ReviewPage', () => {
     );
     renderWithProviders(<ReviewPage />);
     await waitFor(() => expect(screen.getByTestId('empty-state')).toBeInTheDocument());
+  });
+
+  it('move to backlog calls POST /study/backlog with to_backlog and removes word from queue', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const fetchCallUrls: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        fetchCallUrls.push(url);
+
+        if (url.includes('/study/queue')) {
+          // After backlog move, return empty queue
+          const alreadyMoved = bodies.length > 0;
+          return Promise.resolve(json(alreadyMoved ? { items: [] } : DUE_QUEUE));
+        }
+        if (url.includes('/catalog/words/abate')) return Promise.resolve(json(WORD));
+        if (url.includes('/study/backlog') && init?.method === 'POST') {
+          bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+          return Promise.resolve(json(backlogMoveResponse()));
+        }
+        if (url.includes('/study/sections/backlog')) {
+          return Promise.resolve(json({ section: 'backlog', total: 0, items: [] }));
+        }
+        if (url.includes('/catalog/piles')) {
+          return Promise.resolve(json({ not_done: 0, revision: 1, done: 0, overdue: 1, total: 8 }));
+        }
+        return Promise.resolve(json({}, 404));
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<ReviewPage />);
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+
+    // The move-to-backlog button is visible before submitting.
+    const backlogBtn = screen.getByTestId('move-to-backlog');
+    expect(backlogBtn).toBeEnabled();
+    await user.click(backlogBtn);
+
+    // The backlog endpoint was called with the correct payload.
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ word_id: 1, direction: 'to_backlog' });
+
+    // After move, the queue is invalidated and should refetch → empty → empty state.
+    await waitFor(() => expect(screen.getByTestId('empty-state')).toBeInTheDocument());
+  });
+
+  it('shows backlog move error when the endpoint fails', async () => {
+    installFetch({
+      backlog: () => json({ title: 'Conflict', status: 409 }, 409),
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<ReviewPage />);
+    await waitFor(() => expect(screen.getByTestId('understanding-input')).toBeInTheDocument());
+
+    await user.click(screen.getByTestId('move-to-backlog'));
+    await waitFor(() => expect(screen.getByTestId('backlog-move-error')).toBeInTheDocument());
+    // Word still displayed — not removed on failure.
+    expect(screen.getByTestId('understanding-input')).toBeInTheDocument();
   });
 });

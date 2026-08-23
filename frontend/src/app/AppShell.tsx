@@ -20,6 +20,7 @@ const NAV_ITEMS: { to: string; label: string }[] = [
   { to: '/', label: 'Dashboard' },
   { to: '/learn', label: 'Learn' },
   { to: '/review', label: 'Review' },
+  { to: '/backlog', label: 'Backlog' },
   { to: '/progress', label: 'Progress' },
 ];
 
