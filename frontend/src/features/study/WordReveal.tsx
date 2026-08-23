@@ -19,9 +19,15 @@ export function WordReveal({ word }: { word: WordDetail }) {
     <View data-testid="word-reveal">
       <Heading level={2}>{word.word}</Heading>
       {word.pronunciation_url ? (
-        <Text>
-          <a href={word.pronunciation_url}>Pronunciation</a>
-        </Text>
+        <View marginTop="size-100">
+          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+          <audio
+            controls
+            src={word.pronunciation_url}
+            aria-label={`Pronunciation audio for ${word.word}`}
+            data-testid="pronunciation-audio"
+          />
+        </View>
       ) : null}
       {(word.definitions ?? []).map((d, i) => (
         <View key={i} marginTop="size-200">
@@ -44,7 +50,7 @@ export function WordReveal({ word }: { word: WordDetail }) {
           <Heading level={3}>Examples</Heading>
           {word.examples.map((e, i) => (
             <View key={i} marginTop="size-100">
-              <Text>“{e.text}”</Text>{' '}
+              <Text>"{e.text}"</Text>{' '}
               <Badge variant="info" aria-label={`Source: ${e.source_name}`}>
                 Imported
               </Badge>
@@ -61,11 +67,13 @@ export function WordReveal({ word }: { word: WordDetail }) {
               <Flex gap="size-100" alignItems="center" wrap>
                 {p.ipa ? <Text>{p.ipa}</Text> : null}
                 {p.audio_url ? (
-                  <Text>
-                    <a href={p.audio_url} target="_blank" rel="noreferrer noopener">
-                      audio
-                    </a>
-                  </Text>
+                  /* eslint-disable-next-line jsx-a11y/media-has-caption */
+                  <audio
+                    controls
+                    src={p.audio_url}
+                    aria-label={`Pronunciation audio for ${word.word}`}
+                    data-testid="pronunciation-audio-wikt"
+                  />
                 ) : null}
               </Flex>
               <SourceAttribution

@@ -26,7 +26,7 @@ const ENRICHED: WordDetail = {
     {
       part_of_speech: 'verb',
       lemma: null,
-      text: 'From Latin battuere “to beat”.',
+      text: 'From Latin battuere "to beat".',
       source_name: 'English Wiktionary (Kaikki)',
       license: 'CC-BY-SA-4.0',
       license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
@@ -71,6 +71,11 @@ const BARE: WordDetail = {
   relations: [],
 };
 
+const WITH_PRONUNCIATION_URL: WordDetail = {
+  ...ENRICHED,
+  pronunciation_url: 'https://gregmat-polly.s3.amazonaws.com/abate-pronunciation.mp3',
+};
+
 describe('WordReveal enrichment attribution', () => {
   it('renders etymology with accessible Wiktionary CC BY-SA attribution', () => {
     renderWithProviders(<WordReveal word={ENRICHED} />);
@@ -95,6 +100,41 @@ describe('WordReveal enrichment attribution', () => {
     renderWithProviders(<WordReveal word={ENRICHED} />);
     const section = screen.getByTestId('pronunciation-section');
     expect(within(section).getByText('/əˈbeɪt/')).toBeInTheDocument();
+  });
+
+  it('renders an inline audio player for Wiktionary audio_url in pronunciations list', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const section = screen.getByTestId('pronunciation-section');
+    const player = within(section).getByTestId('pronunciation-audio-wikt');
+    expect(player.tagName.toLowerCase()).toBe('audio');
+    expect(player).toHaveAttribute('src', 'https://example.invalid/abate.ogg');
+    expect(player).toHaveAttribute('aria-label', 'Pronunciation audio for abate');
+    // Old link is gone; audio element replaced it
+    expect(within(section).queryByRole('link', { name: /audio/i })).not.toBeInTheDocument();
+  });
+
+  it('renders a top-level inline audio player when pronunciation_url is present', () => {
+    renderWithProviders(<WordReveal word={WITH_PRONUNCIATION_URL} />);
+    const player = screen.getByTestId('pronunciation-audio');
+    expect(player.tagName.toLowerCase()).toBe('audio');
+    expect(player).toHaveAttribute(
+      'src',
+      'https://gregmat-polly.s3.amazonaws.com/abate-pronunciation.mp3',
+    );
+    expect(player).toHaveAttribute('aria-label', 'Pronunciation audio for abate');
+  });
+
+  it('does not render a top-level audio player when pronunciation_url is null', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    expect(screen.queryByTestId('pronunciation-audio')).not.toBeInTheDocument();
+  });
+
+  it('Wiktionary attribution is still shown alongside the audio player', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const section = screen.getByTestId('pronunciation-section');
+    expect(within(section).getByText(/Sourced · English Wiktionary/)).toBeInTheDocument();
+    const licenseLink = within(section).getByRole('link', { name: /License: CC-BY-SA-4.0/ });
+    expect(licenseLink).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
   });
 
   it('omits enrichment sections entirely when there is no sourced data', () => {
