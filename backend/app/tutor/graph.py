@@ -91,10 +91,27 @@ def _tool_schemas() -> list[dict[str, object]]:
     return [spec.json_schema() for spec in TOOL_REGISTRY.values()]
 
 
-def _build_graph(session: Session, client: LlmClient, answer_hint: str) -> Any:
-    """Compile the bounded StateGraph. ``session``/``client`` are closed over."""
+# Actions whose answer genuinely benefits from a live sourced lookup. The rest
+# already have everything they need in the grounded VERIFIED CONTEXT, and
+# offering them tools makes small models waste their tool budget calling a
+# lookup instead of answering — which yields tool output that fails schema
+# validation and forces a repair round (observed to fail against the local MLX
+# server). Only etymology needs a live fetch of the sourced etymology text;
+# everything else (including compare, whose relations are already in context)
+# answers from the grounded context without tools.
+_TOOL_ACTIONS = frozenset({"etymology"})
 
-    tool_schemas = _tool_schemas()
+
+def _build_graph(
+    session: Session, client: LlmClient, answer_hint: str, *, offer_tools: bool = True
+) -> Any:
+    # Compile the bounded StateGraph. session/client are closed over.
+    # offer_tools controls whether the model is given the allowlisted lookup
+    # tools. When False the model must answer directly from the grounded
+    # context (no tool loop, no repair round) — used for actions needing no
+    # live lookup.
+
+    tool_schemas = _tool_schemas() if offer_tools else []
 
     def call_model(state: _GraphState) -> dict[str, Any]:
         messages = list(state["messages"])
@@ -183,7 +200,9 @@ def run_tutor_graph(
     required JSON fields, threaded into the prompt so small models emit
     schema-shaped output.
     """
-    compiled = _build_graph(session, client, answer_hint)
+    compiled = _build_graph(
+        session, client, answer_hint, offer_tools=action in _TOOL_ACTIONS
+    )
     system = SYSTEM_PROMPT if not answer_hint else f"{SYSTEM_PROMPT}\n{answer_hint}"
     initial: _GraphState = {
         "messages": [
