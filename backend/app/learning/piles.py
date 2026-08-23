@@ -1,4 +1,4 @@
-"""Derived piles and the daily study queue.
+"""Derived piles and section views over the study corpus.
 
 Piles are *views* over one scheduler state, never independently stored
 (``AGENTS.md`` invariants):
@@ -10,6 +10,23 @@ Piles are *views* over one scheduler state, never independently stored
 Every active word is in exactly one pile at any instant, so the three counts
 sum to the active-word count. Counts are computed exactly and independently of
 any display limit, so truncating a list can never hide overdue work.
+
+Section views (for the Learn / Learned / Backlog UI model):
+
+- **to_learn** == ``not_done`` (never introduced).
+- **learned**  == introduced AND NOT in_backlog (the review cycle).
+- **backlog**  == introduced AND in_backlog == True.
+
+``in_backlog`` is the ONE stored boolean that is not purely derived from FSRS
+state (AGENTS.md intentional deviation for a manual-only marker).  The
+existing ``revision`` / ``done`` pile values are preserved so that analytics
+that read pile counts are not broken.
+
+Section enum values:
+
+- ``Section.to_learn``
+- ``Section.learned``
+- ``Section.backlog``
 """
 
 from __future__ import annotations
@@ -32,6 +49,20 @@ class Pile(enum.StrEnum):
     done = "done"
 
 
+class Section(enum.StrEnum):
+    """User-facing sections (Learn / Learned / Backlog model).
+
+    These map directly to the three mutually-exclusive learner-facing views:
+    - ``to_learn``  — never introduced (same as ``Pile.not_done``).
+    - ``learned``   — introduced AND NOT in_backlog (the review cycle).
+    - ``backlog``   — introduced AND in_backlog.
+    """
+
+    to_learn = "to_learn"
+    learned = "learned"
+    backlog = "backlog"
+
+
 @dataclass(frozen=True)
 class PileCounts:
     not_done: int
@@ -42,6 +73,19 @@ class PileCounts:
     @property
     def total(self) -> int:
         return self.not_done + self.revision + self.done
+
+
+@dataclass(frozen=True)
+class SectionCounts:
+    """Exact counts for the three user-facing sections."""
+
+    to_learn: int
+    learned: int
+    backlog: int
+
+    @property
+    def total(self) -> int:
+        return self.to_learn + self.learned + self.backlog
 
 
 # --- Predicate builders (shared by list and count queries) -------------------
@@ -96,6 +140,34 @@ def _done_query(now: dt.datetime) -> Select[tuple[Word]]:
     )
 
 
+# --- Section query builders --------------------------------------------------
+
+
+def _to_learn_query() -> Select[tuple[Word]]:
+    """Words not yet introduced — identical to not_done."""
+    return _not_done_query()
+
+
+def _learned_query() -> Select[tuple[Word]]:
+    """Introduced words NOT in backlog (the active review cycle)."""
+    return (
+        _active_words()
+        .join(SchedulerState, SchedulerState.word_id == Word.id)
+        .where(SchedulerState.state != CardState.new.value)
+        .where(SchedulerState.in_backlog.is_(False))
+    )
+
+
+def _backlog_query() -> Select[tuple[Word]]:
+    """Introduced words with in_backlog == True."""
+    return (
+        _active_words()
+        .join(SchedulerState, SchedulerState.word_id == Word.id)
+        .where(SchedulerState.state != CardState.new.value)
+        .where(SchedulerState.in_backlog.is_(True))
+    )
+
+
 # --- Public API --------------------------------------------------------------
 
 
@@ -128,6 +200,23 @@ class PileService:
             overdue=_count(overdue_stmt),
         )
 
+    def section_counts(self) -> SectionCounts:
+        """Exact counts for the three user-facing sections (To Learn / Learned / Backlog).
+
+        Counts are independent of any display limit so a truncated list can
+        never under-report the true size of a section.
+        """
+        session = self._session
+
+        def _count(stmt: Select[tuple[Word]]) -> int:
+            return session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+
+        return SectionCounts(
+            to_learn=_count(_to_learn_query()),
+            learned=_count(_learned_query()),
+            backlog=_count(_backlog_query()),
+        )
+
     def list_pile(self, pile: Pile, *, limit: int | None = None, offset: int = 0) -> list[Word]:
         now = self._now()
         stmt = {
@@ -135,6 +224,30 @@ class PileService:
             Pile.revision: _revision_query(now).order_by(SchedulerState.due, Word.id),
             Pile.done: _done_query(now).order_by(SchedulerState.due, Word.id),
         }[pile]
+        if offset:
+            stmt = stmt.offset(offset)
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        return list(self._session.scalars(stmt))
+
+    def list_section(
+        self, section: Section, *, limit: int | None = None, offset: int = 0
+    ) -> list[Word]:
+        """Return words in the given user-facing section.
+
+        ``to_learn`` is ordered by group/id (same as not_done).
+        ``learned``  is ordered by scheduler due date then word id.
+        ``backlog``  is ordered by word group/id for re-study ordering.
+        """
+        stmt: Select[tuple[Word]]
+        if section == Section.to_learn:
+            stmt = _to_learn_query().order_by(Word.group_number, Word.id)
+        elif section == Section.learned:
+            stmt = _learned_query().order_by(SchedulerState.due, Word.id)
+        elif section == Section.backlog:
+            stmt = _backlog_query().order_by(Word.group_number, Word.id)
+        else:
+            raise ValueError(f"unknown section {section!r}")  # pragma: no cover
         if offset:
             stmt = stmt.offset(offset)
         if limit is not None:

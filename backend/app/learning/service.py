@@ -49,6 +49,11 @@ from app.tutor.judge_service import JudgeService
 MODE_SKIP = "skip"
 MODE_MANUAL_PROMOTE = "manual_promote"
 MODE_MANUAL_DEMOTE = "manual_demote"
+# Backlog flag moves: NOT a recall event, NO FSRS rating applied.
+# Distinct from promote/demote (which DO apply an FSRS rating) so analytics
+# and audit trails never confuse a manual backlog move with a graded review.
+MODE_BACKLOG_MOVE = "backlog_move"
+MODE_BACKLOG_RETURN = "backlog_return"
 # Text stored on the append-only attempt for a self-declared blank.
 SKIP_UNDERSTANDING_TEXT = "(skipped — no answer)"
 
@@ -101,6 +106,22 @@ class GradedReview:
     verdict: JudgeVerdict | None = None
     event: ReviewEvent | None = None
     state: SchedulerState | None = None
+
+
+@dataclass(frozen=True)
+class BacklogMoveResult:
+    """The result of a manual backlog flag change.
+
+    Unlike :class:`GradedReview`, no FSRS rating is applied and no
+    :class:`ReviewEvent`/:class:`UnderstandingAttempt` is created.  The FSRS
+    schedule is left completely intact; only the ``in_backlog`` flag changes.
+
+    ``direction`` is ``"to_backlog"`` or ``"to_learned"``.
+    ``state`` is the updated :class:`SchedulerState`.
+    """
+
+    direction: str
+    state: SchedulerState
 
 
 class StudyService:
@@ -313,6 +334,44 @@ class StudyService:
             understanding_text=f"(manual {direction})",
             skipped=False,
         )
+
+    def move_to_backlog(self, *, word_id: int) -> BacklogMoveResult:
+        """Move an introduced word to the Backlog section.
+
+        This is a **manual-only flag toggle**: it sets ``in_backlog = True`` on
+        the word's :class:`SchedulerState` without touching any FSRS fields.
+        The word's schedule is kept completely intact so it remains on track
+        once returned to Learned.  A backlogged word will no longer appear in
+        the review queue (see ``queue.py``).
+
+        Guard: only an already-introduced word (scheduler state exists and
+        ``state != 'new'``) may be moved to Backlog.  A word still in To Learn
+        has no place in Backlog — call :meth:`submit_review` with mode ``learn``
+        first to introduce it.
+
+        Idempotent: calling again on an already-backlogged word is harmless.
+        """
+        state = self._require_introduced_state(word_id)
+        state.in_backlog = True
+        self._session.flush()
+        return BacklogMoveResult(direction="to_backlog", state=state)
+
+    def return_to_learned(self, *, word_id: int) -> BacklogMoveResult:
+        """Return a backlogged word to the Learned (review cycle) section.
+
+        Clears ``in_backlog`` on the word's :class:`SchedulerState` without
+        modifying any FSRS fields.  The word re-enters the review queue on its
+        existing schedule.
+
+        Guard: same as :meth:`move_to_backlog` — only introduced words have a
+        backlog flag to clear.
+
+        Idempotent: calling again on a word already in Learned is harmless.
+        """
+        state = self._require_introduced_state(word_id)
+        state.in_backlog = False
+        self._session.flush()
+        return BacklogMoveResult(direction="to_learned", state=state)
 
     def _apply_rating_event(
         self,

@@ -106,9 +106,7 @@ def test_promote_marks_learned_and_lands_in_done(populated: Session) -> None:
     assert words["cogent"].id in {w.id for w in piles_before.list_pile(Pile.revision)}
     svc = _service(populated)
 
-    result = svc.manual_move(
-        word_id=words["cogent"].id, direction="promote", idempotency_key="m1"
-    )
+    result = svc.manual_move(word_id=words["cogent"].id, direction="promote", idempotency_key="m1")
     populated.commit()
 
     assert result.event is not None
@@ -133,9 +131,7 @@ def test_demote_moves_out_of_learned_into_revision(populated: Session) -> None:
     )
     svc = _service(populated)
 
-    result = svc.manual_move(
-        word_id=words["abate"].id, direction="demote", idempotency_key="m2"
-    )
+    result = svc.manual_move(word_id=words["abate"].id, direction="demote", idempotency_key="m2")
     populated.commit()
 
     assert result.event is not None

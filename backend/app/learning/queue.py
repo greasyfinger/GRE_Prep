@@ -54,10 +54,14 @@ class QueueService:
         items: list[QueueItem] = []
 
         # Tiers 1-3: due learning/relearning, overdue review, review due now.
+        # Backlogged words are excluded from the review queue: a word the
+        # learner has moved to Backlog must never surface here until they
+        # explicitly return it to Learned.
         due_stmt = (
             select(Word, SchedulerState)
             .join(SchedulerState, SchedulerState.word_id == Word.id)
             .where(Word.is_active.is_(True))
+            .where(SchedulerState.in_backlog.is_(False))
             .where(SchedulerState.due.is_not(None))
             .where(SchedulerState.due <= now)
             .where(

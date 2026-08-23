@@ -16,6 +16,7 @@ import datetime as dt
 import enum
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Float,
     ForeignKey,
@@ -122,6 +123,11 @@ class SchedulerState(Base, TimestampMixin):
     algorithm: Mapped[str] = mapped_column(String(50), default="fsrs", nullable=False)
     algorithm_version: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     introduced_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    # Backlog flag — the ONE stored boolean that is NOT purely derived from FSRS
+    # state (AGENTS.md intentional deviation for a manual-only marker).  A word
+    # that has been manually moved to Backlog keeps its FSRS schedule intact but
+    # is excluded from the review queue until the learner returns it to Learned.
+    in_backlog: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     reviews: Mapped[list[ReviewEvent]] = relationship(back_populates="scheduler_state")
 
