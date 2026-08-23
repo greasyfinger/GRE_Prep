@@ -71,6 +71,49 @@
         "title": "AttemptOverrideResponse",
         "type": "object"
       },
+      "BacklogMoveRequest": {
+        "description": "Move an introduced word into or out of the Backlog section.\n\n``direction`` is ``to_backlog`` (Learned → Backlog) or\n``to_learned`` (Backlog → Learned).  Only already-introduced words may be\nmoved; a 409 is returned for never-introduced words.",
+        "properties": {
+          "direction": {
+            "pattern": "^(to_backlog|to_learned)$",
+            "title": "Direction",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "direction"
+        ],
+        "title": "BacklogMoveRequest",
+        "type": "object"
+      },
+      "BacklogMoveResponse": {
+        "description": "Result of a backlog flag toggle.\n\nNo FSRS rating is applied and no review event is recorded; only the\n``in_backlog`` flag changes.  The full scheduler state is returned so the\ncaller can update the UI in a single round-trip.",
+        "properties": {
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "scheduler_state": {
+            "$ref": "#/components/schemas/SchedulerStateOut"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction",
+          "section",
+          "scheduler_state"
+        ],
+        "title": "BacklogMoveResponse",
+        "type": "object"
+      },
       "ConfusionPairOut": {
         "properties": {
           "count": {
@@ -306,6 +349,57 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "IntuitionCheckRequest": {
+        "description": "Request body for POST /study/intuition.\n\n``word_id`` identifies the word being studied.  ``guess_text`` is the\nlearner's free-text guess at the meaning — it is compared against the\ncurated definition by the judge but **never** produces a grade or\nmodifies any scheduler state.",
+        "properties": {
+          "guess_text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Guess Text",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "guess_text"
+        ],
+        "title": "IntuitionCheckRequest",
+        "type": "object"
+      },
+      "IntuitionCheckResponse": {
+        "description": "Response from POST /study/intuition (non-grading).\n\n``available`` is False when the judge model is unavailable — the Learn\nflow must continue regardless (never an error).  When ``available`` is\nTrue, ``close`` indicates whether the guess was approximately correct\nand ``note`` carries a short plain-text explanation.  No schedule change\nis ever made by this endpoint.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "close": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "IntuitionCheckResponse",
+        "type": "object"
+      },
       "JudgeVerdictOut": {
         "description": "The judge's grade of the learner's understanding (generated, labeled).",
         "properties": {
@@ -369,6 +463,49 @@
           "idempotency_key"
         ],
         "title": "ManualMoveRequest",
+        "type": "object"
+      },
+      "MarkLearnedRequest": {
+        "description": "Request body for POST /study/mark-learned.\n\nMoves a word from To Learn → Learned by creating its first FSRS schedule\nwith a neutral ``Rating.good`` (not a recall grade).  ``idempotency_key``\ndeduplicates retries; the same key for the same word is safe to resend.",
+        "properties": {
+          "idempotency_key": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "word_id": {
+            "title": "Word Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "word_id",
+          "idempotency_key"
+        ],
+        "title": "MarkLearnedRequest",
+        "type": "object"
+      },
+      "MarkLearnedResponse": {
+        "description": "Response from POST /study/mark-learned.\n\n``created`` is False for an idempotent replay (word was already introduced).\n``event`` is the :class:`ReviewEventOut` that anchors the introduction in\nthe audit trail.  ``scheduler_state`` reflects the word's FSRS state after\nthe introduction (state will be ``learning`` or ``review``).",
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "event": {
+            "$ref": "#/components/schemas/ReviewEventOut"
+          },
+          "scheduler_state": {
+            "$ref": "#/components/schemas/SchedulerStateOut"
+          }
+        },
+        "required": [
+          "created",
+          "event",
+          "scheduler_state"
+        ],
+        "title": "MarkLearnedResponse",
         "type": "object"
       },
       "MetricsOut": {
@@ -1188,6 +1325,71 @@
           "algorithm_version"
         ],
         "title": "SchedulerStateOut",
+        "type": "object"
+      },
+      "Section": {
+        "description": "User-facing sections (Learn / Learned / Backlog model).\n\nThese map directly to the three mutually-exclusive learner-facing views:\n- ``to_learn``  — never introduced (same as ``Pile.not_done``).\n- ``learned``   — introduced AND NOT in_backlog (the review cycle).\n- ``backlog``   — introduced AND in_backlog.",
+        "enum": [
+          "to_learn",
+          "learned",
+          "backlog"
+        ],
+        "title": "Section",
+        "type": "string"
+      },
+      "SectionCountsOut": {
+        "description": "Counts for the three user-facing sections (To Learn / Learned / Backlog).",
+        "properties": {
+          "backlog": {
+            "title": "Backlog",
+            "type": "integer"
+          },
+          "learned": {
+            "title": "Learned",
+            "type": "integer"
+          },
+          "to_learn": {
+            "title": "To Learn",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "to_learn",
+          "learned",
+          "backlog",
+          "total"
+        ],
+        "title": "SectionCountsOut",
+        "type": "object"
+      },
+      "SectionListOut": {
+        "description": "Paginated word list for one user-facing section.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WordSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "section": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "section",
+          "total",
+          "items"
+        ],
+        "title": "SectionListOut",
         "type": "object"
       },
       "SessionCreateRequest": {
@@ -2049,6 +2251,132 @@
         ]
       }
     },
+    "/api/v1/study/backlog": {
+      "post": {
+        "description": "Move an introduced word into or out of the Backlog section.\n\n- ``to_backlog``: Learned → Backlog. The word leaves the review queue.\n- ``to_learned``: Backlog → Learned. The word re-enters the review queue\n  on its existing FSRS schedule.\n\nOnly words that have already been introduced (i.e. scheduler state exists\nand ``state != 'new'``) may be moved.  A never-introduced word returns 409.",
+        "operationId": "backlog_move_api_v1_study_backlog_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacklogMoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogMoveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move a word to/from the Backlog section",
+        "tags": [
+          "sections"
+        ]
+      }
+    },
+    "/api/v1/study/intuition": {
+      "post": {
+        "description": "Compare the learner's guess against the curated definition.\n\nThis endpoint is intentionally non-grading: it never creates or modifies\nSchedulerState, ReviewEvent, or UnderstandingAttempt.  When the judge is\nunavailable it returns ``available=false`` (never HTTP 5xx).",
+        "operationId": "intuition_check_api_v1_study_intuition_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntuitionCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntuitionCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Non-grading intuition check during the Learn flow",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study/mark-learned": {
+      "post": {
+        "description": "Introduce a word from To Learn → Learned without a judge grade.\n\nCreates the word's first FSRS schedule with a neutral ``Rating.good``.\nIdempotent by ``idempotency_key``.  If the word is already introduced,\nreturns the existing state (``created=false``) without any side effects.",
+        "operationId": "mark_learned_api_v1_study_mark_learned_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkLearnedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkLearnedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark a word as learned (To Learn → Learned)",
+        "tags": [
+          "study"
+        ]
+      }
+    },
     "/api/v1/study/moves": {
       "post": {
         "operationId": "manual_move_api_v1_study_moves_post",
@@ -2191,6 +2519,93 @@
         "summary": "Submit a review",
         "tags": [
           "study"
+        ]
+      }
+    },
+    "/api/v1/study/sections": {
+      "get": {
+        "description": "Return exact counts for all three user-facing sections.\n\nCounts are computed independently of any display limit so truncating a\nlist can never hide the true size of a section.",
+        "operationId": "section_counts_api_v1_study_sections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionCountsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Section counts (To Learn / Learned / Backlog)",
+        "tags": [
+          "sections"
+        ]
+      }
+    },
+    "/api/v1/study/sections/{section}": {
+      "get": {
+        "description": "Return words in the given section, paginated.\n\n``section`` must be one of ``to_learn``, ``learned``, or ``backlog``.\nAn unknown value returns 422 (FastAPI enum validation).\n\n``total`` reflects the full section count, independent of ``limit``.",
+        "operationId": "section_list_api_v1_study_sections__section__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Section"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Paginated word list for one section",
+        "tags": [
+          "sections"
         ]
       }
     },

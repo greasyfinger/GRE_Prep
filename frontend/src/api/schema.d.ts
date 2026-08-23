@@ -182,6 +182,81 @@ export interface paths {
         patch: operations["override_attempt_api_v1_study_attempts__attempt_id__patch"];
         trace?: never;
     };
+    "/api/v1/study/backlog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a word to/from the Backlog section
+         * @description Move an introduced word into or out of the Backlog section.
+         *
+         *     - ``to_backlog``: Learned → Backlog. The word leaves the review queue.
+         *     - ``to_learned``: Backlog → Learned. The word re-enters the review queue
+         *       on its existing FSRS schedule.
+         *
+         *     Only words that have already been introduced (i.e. scheduler state exists
+         *     and ``state != 'new'``) may be moved.  A never-introduced word returns 409.
+         */
+        post: operations["backlog_move_api_v1_study_backlog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/intuition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Non-grading intuition check during the Learn flow
+         * @description Compare the learner's guess against the curated definition.
+         *
+         *     This endpoint is intentionally non-grading: it never creates or modifies
+         *     SchedulerState, ReviewEvent, or UnderstandingAttempt.  When the judge is
+         *     unavailable it returns ``available=false`` (never HTTP 5xx).
+         */
+        post: operations["intuition_check_api_v1_study_intuition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/mark-learned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a word as learned (To Learn → Learned)
+         * @description Introduce a word from To Learn → Learned without a judge grade.
+         *
+         *     Creates the word's first FSRS schedule with a neutral ``Rating.good``.
+         *     Idempotent by ``idempotency_key``.  If the word is already introduced,
+         *     returns the existing state (``created=false``) without any side effects.
+         */
+        post: operations["mark_learned_api_v1_study_mark_learned_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/study/moves": {
         parameters: {
             query?: never;
@@ -244,6 +319,54 @@ export interface paths {
         put?: never;
         /** Submit a review */
         post: operations["submit_review_api_v1_study_reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Section counts (To Learn / Learned / Backlog)
+         * @description Return exact counts for all three user-facing sections.
+         *
+         *     Counts are computed independently of any display limit so truncating a
+         *     list can never hide the true size of a section.
+         */
+        get: operations["section_counts_api_v1_study_sections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/sections/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paginated word list for one section
+         * @description Return words in the given section, paginated.
+         *
+         *     ``section`` must be one of ``to_learn``, ``learned``, or ``backlog``.
+         *     An unknown value returns 422 (FastAPI enum validation).
+         *
+         *     ``total`` reflects the full section count, independent of ``limit``.
+         */
+        get: operations["section_list_api_v1_study_sections__section__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -346,6 +469,35 @@ export interface components {
             effective_grade: number;
             scheduler_state?: components["schemas"]["SchedulerStateOut"] | null;
         };
+        /**
+         * BacklogMoveRequest
+         * @description Move an introduced word into or out of the Backlog section.
+         *
+         *     ``direction`` is ``to_backlog`` (Learned → Backlog) or
+         *     ``to_learned`` (Backlog → Learned).  Only already-introduced words may be
+         *     moved; a 409 is returned for never-introduced words.
+         */
+        BacklogMoveRequest: {
+            /** Direction */
+            direction: string;
+            /** Word Id */
+            word_id: number;
+        };
+        /**
+         * BacklogMoveResponse
+         * @description Result of a backlog flag toggle.
+         *
+         *     No FSRS rating is applied and no review event is recorded; only the
+         *     ``in_backlog`` flag changes.  The full scheduler state is returned so the
+         *     caller can update the UI in a single round-trip.
+         */
+        BacklogMoveResponse: {
+            /** Direction */
+            direction: string;
+            scheduler_state: components["schemas"]["SchedulerStateOut"];
+            /** Section */
+            section: string;
+        };
         /** ConfusionPairOut */
         ConfusionPairOut: {
             /** Count */
@@ -439,6 +591,42 @@ export interface components {
             status: string;
         };
         /**
+         * IntuitionCheckRequest
+         * @description Request body for POST /study/intuition.
+         *
+         *     ``word_id`` identifies the word being studied.  ``guess_text`` is the
+         *     learner's free-text guess at the meaning — it is compared against the
+         *     curated definition by the judge but **never** produces a grade or
+         *     modifies any scheduler state.
+         */
+        IntuitionCheckRequest: {
+            /** Guess Text */
+            guess_text: string;
+            /** Word Id */
+            word_id: number;
+        };
+        /**
+         * IntuitionCheckResponse
+         * @description Response from POST /study/intuition (non-grading).
+         *
+         *     ``available`` is False when the judge model is unavailable — the Learn
+         *     flow must continue regardless (never an error).  When ``available`` is
+         *     True, ``close`` indicates whether the guess was approximately correct
+         *     and ``note`` carries a short plain-text explanation.  No schedule change
+         *     is ever made by this endpoint.
+         */
+        IntuitionCheckResponse: {
+            /** Available */
+            available: boolean;
+            /** Close */
+            close?: boolean | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
          * JudgeVerdictOut
          * @description The judge's grade of the learner's understanding (generated, labeled).
          */
@@ -468,6 +656,35 @@ export interface components {
             idempotency_key: string;
             /** Word Id */
             word_id: number;
+        };
+        /**
+         * MarkLearnedRequest
+         * @description Request body for POST /study/mark-learned.
+         *
+         *     Moves a word from To Learn → Learned by creating its first FSRS schedule
+         *     with a neutral ``Rating.good`` (not a recall grade).  ``idempotency_key``
+         *     deduplicates retries; the same key for the same word is safe to resend.
+         */
+        MarkLearnedRequest: {
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Word Id */
+            word_id: number;
+        };
+        /**
+         * MarkLearnedResponse
+         * @description Response from POST /study/mark-learned.
+         *
+         *     ``created`` is False for an idempotent replay (word was already introduced).
+         *     ``event`` is the :class:`ReviewEventOut` that anchors the introduction in
+         *     the audit trail.  ``scheduler_state`` reflects the word's FSRS state after
+         *     the introduction (state will be ``learning`` or ``review``).
+         */
+        MarkLearnedResponse: {
+            /** Created */
+            created: boolean;
+            event: components["schemas"]["ReviewEventOut"];
+            scheduler_state: components["schemas"]["SchedulerStateOut"];
         };
         /**
          * MetricsOut
@@ -769,6 +986,42 @@ export interface components {
             reps: number;
             /** State */
             state: string;
+        };
+        /**
+         * Section
+         * @description User-facing sections (Learn / Learned / Backlog model).
+         *
+         *     These map directly to the three mutually-exclusive learner-facing views:
+         *     - ``to_learn``  — never introduced (same as ``Pile.not_done``).
+         *     - ``learned``   — introduced AND NOT in_backlog (the review cycle).
+         *     - ``backlog``   — introduced AND in_backlog.
+         * @enum {string}
+         */
+        Section: "to_learn" | "learned" | "backlog";
+        /**
+         * SectionCountsOut
+         * @description Counts for the three user-facing sections (To Learn / Learned / Backlog).
+         */
+        SectionCountsOut: {
+            /** Backlog */
+            backlog: number;
+            /** Learned */
+            learned: number;
+            /** To Learn */
+            to_learn: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SectionListOut
+         * @description Paginated word list for one user-facing section.
+         */
+        SectionListOut: {
+            /** Items */
+            items: components["schemas"]["WordSummary"][];
+            section: components["schemas"]["Section"];
+            /** Total */
+            total: number;
         };
         /** SessionCreateRequest */
         SessionCreateRequest: {
@@ -1232,6 +1485,105 @@ export interface operations {
             };
         };
     };
+    backlog_move_api_v1_study_backlog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BacklogMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacklogMoveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    intuition_check_api_v1_study_intuition_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntuitionCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntuitionCheckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_learned_api_v1_study_mark_learned_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkLearnedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkLearnedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     manual_move_api_v1_study_moves_post: {
         parameters: {
             query?: never;
@@ -1336,6 +1688,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewSubmitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    section_counts_api_v1_study_sections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionCountsOut"];
+                };
+            };
+        };
+    };
+    section_list_api_v1_study_sections__section__get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                section: components["schemas"]["Section"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionListOut"];
                 };
             };
             /** @description Validation Error */
