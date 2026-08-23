@@ -49,20 +49,50 @@ export async function waitForBackendOnline(page: Page): Promise<void> {
   await page.getByRole('status', { name: /backend online/i }).waitFor({ timeout: 15_000 });
 }
 
+/**
+ * Complete the reveal-first Learn flow for the current word:
+ * click "Show definition & details" (show-word), wait for WordReveal, then
+ * click "Mark as learned" (mark-learned). Returns once the queue has advanced
+ * (the page either shows the next new word or the empty state).
+ *
+ * This is the NEW learn flow — no judge grading on Learn.
+ */
+export async function learnCurrentWord(page: Page): Promise<void> {
+  const showBtn = page.getByTestId('show-word');
+  await showBtn.scrollIntoViewIfNeeded();
+  await showBtn.click();
+  // WordReveal must appear before marking as learned.
+  await page.getByTestId('word-reveal').waitFor({ timeout: 15_000 });
+  const markBtn = page.getByTestId('mark-learned');
+  await markBtn.scrollIntoViewIfNeeded();
+  await markBtn.click();
+  // Wait for the mutation to complete: either the next word slug appears or
+  // the empty state arrives (all new words exhausted).
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="learn-word-slug"]') !== null ||
+      document.querySelector('[data-testid="empty-state"]') !== null,
+    { timeout: 15_000 },
+  );
+}
+
 /** A generic understanding with broad token overlap (grades good/easy under the test judge). */
 export const GENERIC_GOOD_UNDERSTANDING =
   'to become less intense or widespread and reduce in degree or amount';
 
 /**
- * Complete one blind-recall study step on the current /learn or /review page:
+ * Complete one blind-recall study step on the current /review page:
  * type an understanding, submit, and wait for the judge verdict. Returns once
  * the verdict is shown.
+ *
+ * NOTE: This helper is ONLY valid on /review — the Learn page no longer has
+ * a judge-graded submit step. For Learn, use learnCurrentWord().
  */
 export async function submitUnderstanding(
   page: Page,
   understanding: string = GENERIC_GOOD_UNDERSTANDING,
 ): Promise<void> {
-  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(understanding);
+  await page.getByRole('textbox', { name: /what does this word mean/i }).fill(understanding);
   const submit = page.getByTestId('submit-understanding');
   await submit.scrollIntoViewIfNeeded();
   await submit.click();

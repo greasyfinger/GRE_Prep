@@ -1,10 +1,20 @@
 import { expect, test } from '@playwright/test';
-import { advanceClock, freshStart, screenshotPath, waitForBackendOnline } from './helpers';
+import {
+  advanceClock,
+  freshStart,
+  learnCurrentWord,
+  screenshotPath,
+  submitUnderstanding,
+  waitForBackendOnline,
+} from './helpers';
 
 // The e2e backend runs with GRE_ENABLE_TEST_JUDGE=1: a deterministic judge that
 // grades the typed understanding by token overlap with the curated definition.
 // The queue serves fixture words in group/id order, so the first new word is
 // "abate" ("to become less intense or widespread; to reduce in degree").
+//
+// NOTE: The Learn page is now REVEAL-FIRST — there is no judge grading on Learn.
+// The judge is only used in Review. submitUnderstanding() is Review-only.
 const ABATE_GOOD = 'to become less intense or widespread and reduce in degree';
 const CLEARLY_WRONG = 'zzz nonsense unrelated qwerty';
 
@@ -24,47 +34,56 @@ test('fresh dashboard shows all words in Not Done @responsive', async ({ page })
   await page.screenshot({ path: screenshotPath('dashboard-fresh.png'), fullPage: true });
 });
 
-test('learn a word by typing an understanding the judge grades (no self-score)', async ({
-  page,
-}) => {
+test('learn a word via the reveal-first flow (show-word → mark-learned)', async ({ page }) => {
   await page.goto('/learn');
   await waitForBackendOnline(page);
   await expect(page.getByTestId('learn-page')).toBeVisible();
 
-  // Blind recall: type an understanding BEFORE any reveal. There is no
-  // Again/Hard/Good/Easy self-score control anywhere in the flow.
-  await expect(page.getByRole('textbox', { name: /what do you think this word mean/i })).toBeVisible();
-  await expect(page.getByRole('group', { name: /rate/i })).toHaveCount(0);
-  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(ABATE_GOOD);
-  await page.screenshot({ path: screenshotPath('learn-understanding.png'), fullPage: true });
-  await page.getByTestId('submit-understanding').click();
+  // The word slug is shown before any reveal; no judge textbox visible yet.
+  await expect(page.getByTestId('learn-word-slug')).toBeVisible();
+  // There must be NO judge-grading textbox on the Learn page.
+  await expect(
+    page.getByRole('textbox', { name: /what does this word mean/i }),
+  ).toHaveCount(0);
 
-  // The judge grades it, the verdict is shown (labelled generated) and the
-  // definition is revealed with source attribution.
-  await expect(page.getByTestId('judge-verdict')).toBeVisible();
-  await expect(page.getByTestId('generated-label')).toBeVisible();
+  // The "show-word" button is the primary CTA; click it to reveal the definition.
+  const showBtn = page.getByTestId('show-word');
+  await expect(showBtn).toBeVisible();
+  await page.screenshot({ path: screenshotPath('learn-pre-reveal.png'), fullPage: true });
+  await showBtn.click();
+
+  // WordReveal appears with source attribution.
   await expect(page.getByTestId('word-reveal')).toBeVisible();
   await expect(page.getByText(/Imported ·/).first()).toBeVisible();
-  await page.screenshot({ path: screenshotPath('learn-graded.png'), fullPage: true });
+  await page.screenshot({ path: screenshotPath('learn-revealed.png'), fullPage: true });
 
-  // Back on the dashboard, Not Done dropped by one (the schedule advanced).
+  // Mark as learned advances to the next new word.
+  const markBtn = page.getByTestId('mark-learned');
+  await expect(markBtn).toBeVisible();
+  await markBtn.click();
+
+  // After marking, the page either shows the next word slug or the empty state.
+  await expect(
+    page.getByTestId('learn-word-slug').or(page.getByTestId('empty-state')),
+  ).toBeVisible({ timeout: 10_000 });
+
+  // Back on the dashboard, Not Done dropped by one (the word entered Learned).
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Not Done/ })).toContainText('7');
 });
 
 test('due review with a correct understanding advances the schedule', async ({ page, request }) => {
+  // Use the new reveal-first Learn flow to introduce 'abate'.
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(ABATE_GOOD);
-  await page.getByTestId('submit-understanding').click();
-  await expect(page.getByTestId('judge-verdict')).toBeVisible();
+  await learnCurrentWord(page);
 
   // Advance a year so the learned card is unambiguously due.
   await advanceClock(request, 365 * 24 * 60 * 60);
 
   await page.goto('/review');
   await expect(page.getByTestId('review-page')).toBeVisible();
-  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(ABATE_GOOD);
+  await page.getByRole('textbox', { name: /what does this word mean/i }).fill(ABATE_GOOD);
   await page.getByTestId('submit-understanding').click();
 
   const verdict = page.getByTestId('judge-verdict');
@@ -75,16 +94,15 @@ test('due review with a correct understanding advances the schedule', async ({ p
 });
 
 test('due review with a wrong understanding enters relearning', async ({ page, request }) => {
+  // Introduce 'abate' via the reveal-first Learn flow.
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(ABATE_GOOD);
-  await page.getByTestId('submit-understanding').click();
-  await expect(page.getByTestId('judge-verdict')).toBeVisible();
+  await learnCurrentWord(page);
 
   await advanceClock(request, 365 * 24 * 60 * 60);
 
   await page.goto('/review');
-  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(CLEARLY_WRONG);
+  await page.getByRole('textbox', { name: /what does this word mean/i }).fill(CLEARLY_WRONG);
   await page.getByTestId('submit-understanding').click();
 
   const verdict = page.getByTestId('judge-verdict');
@@ -96,11 +114,10 @@ test('due review with a wrong understanding enters relearning', async ({ page, r
 });
 
 test('state persists across reload', async ({ page }) => {
+  // Introduce 'abate' via the reveal-first Learn flow.
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await page.getByRole('textbox', { name: /what (do you think this word|does this word) mean/i }).fill(ABATE_GOOD);
-  await page.getByTestId('submit-understanding').click();
-  await expect(page.getByTestId('judge-verdict')).toBeVisible();
+  await learnCurrentWord(page);
 
   // Reload the app entirely; the count reflects the persisted review.
   await page.goto('/');

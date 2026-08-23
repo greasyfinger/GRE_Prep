@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import {
   freshStart,
+  learnCurrentWord,
   screenshotPath,
   setClock,
-  submitUnderstanding,
   waitForBackendOnline,
 } from './helpers';
 
@@ -86,11 +86,11 @@ test('metrics reconcile with API after learning a word', async ({ page }) => {
   // Learn one word so introduced/accuracy become non-zero.
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await submitUnderstanding(page);
+  await learnCurrentWord(page);
 
   await page.goto('/progress');
   await expect(page.getByTestId('progress-page')).toBeVisible();
-  // One word introduced; overall accuracy 100% (single Good rating).
+  // One word introduced; mark-learned uses Rating.good internally.
   await expect(page.getByTestId('stat-introduced')).toContainText('1 / 8');
   await expect(page.getByTestId('stat-overall-accuracy')).toContainText('100%');
 });

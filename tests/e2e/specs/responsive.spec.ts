@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { freshStart, screenshotPath, submitUnderstanding, waitForBackendOnline } from './helpers';
+import {
+  freshStart,
+  learnCurrentWord,
+  screenshotPath,
+  waitForBackendOnline,
+} from './helpers';
 
 /**
  * Responsive audit (P6-002). These run under both the desktop (1440x900) and
@@ -53,10 +58,11 @@ test('learn page is usable without horizontal overflow @responsive', async ({ pa
   await page.goto('/learn');
   await waitForBackendOnline(page);
   await expect(page.getByTestId('learn-page')).toBeVisible();
-  // Blind-recall input state has no overflow.
+  // Pre-reveal state (show-word visible, no definition yet) has no overflow.
+  await expect(page.getByTestId('show-word')).toBeVisible();
   await expectNoHorizontalOverflow(page);
-  // Nor does the graded state (verdict + revealed word).
-  await submitUnderstanding(page);
+  // Nor does the revealed state (WordReveal + mark-learned).
+  await page.getByTestId('show-word').click();
   await expect(page.getByTestId('word-reveal')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

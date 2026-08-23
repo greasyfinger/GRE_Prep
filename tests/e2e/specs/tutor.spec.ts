@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   advanceClock,
   freshStart,
+  learnCurrentWord,
   screenshotPath,
   submitUnderstanding,
   waitForBackendOnline,
@@ -38,23 +39,23 @@ test('tutor panel shows a graceful fallback when the model is unavailable @respo
   await page.screenshot({ path: screenshotPath('tutor-fallback.png'), fullPage: true });
 });
 
-test('generation tutor being down never blocks the judge-driven study flow', async ({
+test('generation tutor being down never blocks the reveal-first learn flow', async ({
   page,
   request,
 }) => {
-  // Full learn flow while the generation tutor is unavailable (judge still grades).
+  // Full learn flow while the generation tutor is unavailable (no judge grading
+  // on Learn — reveal-first: show-word → WordReveal → mark-learned).
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await submitUnderstanding(page);
+  await learnCurrentWord(page);
 
-  // Confirm the review actually persisted (Not Done dropped).
+  // Confirm the review actually persisted (Not Done dropped from 8 → 7).
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Not Done/ })).toContainText('7');
 
-  // And a due review still works with the generation tutor down.
+  // And a due review still works with the generation tutor down (judge still grades).
   await advanceClock(request, 365 * 24 * 60 * 60);
   await page.goto('/review');
   await submitUnderstanding(page);
   await expect(page.getByTestId('judge-verdict')).toBeVisible();
 });
-

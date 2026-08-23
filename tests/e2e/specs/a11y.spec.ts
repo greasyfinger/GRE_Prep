@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { freshStart, submitUnderstanding, waitForBackendOnline } from './helpers';
+import {
+  advanceClock,
+  freshStart,
+  learnCurrentWord,
+  submitUnderstanding,
+  waitForBackendOnline,
+} from './helpers';
 
 test.beforeEach(async ({ request }) => {
   await freshStart(request);
@@ -45,10 +51,14 @@ test('word detail (with sourced attribution) has no serious axe violations', asy
   await assertNoSeriousViolations(page);
 });
 
-test('learn page (graded) has no serious axe violations', async ({ page }) => {
+test('learn page (pre-reveal and revealed) has no serious axe violations', async ({ page }) => {
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await submitUnderstanding(page);
+  await expect(page.getByTestId('learn-page')).toBeVisible();
+  // Pre-reveal state: show-word button is visible.
+  await assertNoSeriousViolations(page);
+  // Revealed state: WordReveal is visible.
+  await page.getByTestId('show-word').click();
   await expect(page.getByTestId('word-reveal')).toBeVisible();
   await assertNoSeriousViolations(page);
 });
@@ -71,14 +81,20 @@ test('core learn flow is keyboard-completable', async ({ page }) => {
   await page.goto('/learn');
   await waitForBackendOnline(page);
 
-  // Type an understanding, then Tab to Submit and activate with the keyboard.
-  const input = page.getByRole('textbox', { name: /what do you think this word mean/i });
-  await input.focus();
-  await page.keyboard.type('to become less intense or widespread and reduce in degree');
-  await page.getByTestId('submit-understanding').focus();
+  // The primary CTA is now "show-word". Tab to it and activate with keyboard.
+  const showBtn = page.getByTestId('show-word');
+  await showBtn.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('judge-verdict')).toBeVisible();
   await expect(page.getByTestId('word-reveal')).toBeVisible();
+
+  // Tab to "mark-learned" and activate it with keyboard.
+  const markBtn = page.getByTestId('mark-learned');
+  await markBtn.focus();
+  await page.keyboard.press('Enter');
+  // After marking, the page advances to the next word or shows empty state.
+  await expect(
+    page.getByTestId('learn-word-slug').or(page.getByTestId('empty-state')),
+  ).toBeVisible({ timeout: 10_000 });
 });
 
 test('primary navigation is reachable and operable by keyboard', async ({ page }) => {
@@ -86,7 +102,7 @@ test('primary navigation is reachable and operable by keyboard', async ({ page }
   await waitForBackendOnline(page);
   // Every primary nav link is a real, focusable link.
   const nav = page.getByRole('navigation', { name: /primary/i });
-  for (const label of ['Dashboard', 'Learn', 'Review', 'Progress']) {
+  for (const label of ['Dashboard', 'Learn', 'Review', 'Backlog', 'Progress']) {
     const link = nav.getByRole('link', { name: label });
     await link.focus();
     await expect(link).toBeFocused();
@@ -102,13 +118,13 @@ test('backend status is announced via a live status role', async ({ page }) => {
 });
 
 test('judge verdict is announced to assistive tech', async ({ page, request }) => {
-  // Learn a word, advance a year, then answer a due review and check the
-  // verdict carries a status role so screen readers announce the result.
+  // Learn a word via the reveal-first flow, advance a year, then answer a due
+  // review and check the verdict carries a status role so screen readers
+  // announce the result.
   await page.goto('/learn');
   await waitForBackendOnline(page);
-  await submitUnderstanding(page);
+  await learnCurrentWord(page);
 
-  const { advanceClock } = await import('./helpers');
   await advanceClock(request, 365 * 24 * 60 * 60);
 
   await page.goto('/review');
@@ -130,7 +146,8 @@ test('core learn flow remains operable at 200% zoom', async ({ page }, testInfo)
   await page.evaluate(() => {
     document.documentElement.style.setProperty('zoom', '2');
   });
-  await submitUnderstanding(page);
+  // Click show-word and mark-learned; both must be reachable at 200% zoom.
+  await page.getByTestId('show-word').click();
   await expect(page.getByTestId('word-reveal')).toBeVisible();
   // No serious a11y violations at 200% zoom either.
   await assertNoSeriousViolations(page);

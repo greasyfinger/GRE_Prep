@@ -61,15 +61,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Heading level={1} margin={0} UNSAFE_style={{ fontSize: '1.25rem' }}>
               GRE Vocabulary Tutor
             </Heading>
-            <Flex alignItems="center" gap="size-300" wrap>
-              <nav aria-label="Primary">
+            <Flex alignItems="center" gap="size-300" wrap width={{ base: '100%', M: 'auto' }}>
+              <nav aria-label="Primary" style={{ maxWidth: '100%' }}>
                 <ul
                   style={{
                     listStyle: 'none',
                     padding: 0,
                     margin: 0,
                     display: 'flex',
-                    gap: 'var(--spectrum-global-dimension-size-300, 24px)',
+                    flexWrap: 'wrap',
+                    maxWidth: '100%',
+                    rowGap: 'var(--spectrum-global-dimension-size-100, 8px)',
+                    columnGap: 'var(--spectrum-global-dimension-size-200, 16px)',
                   }}
                 >
                   {NAV_ITEMS.map((item) => (
