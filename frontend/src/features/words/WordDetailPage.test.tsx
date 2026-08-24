@@ -100,11 +100,16 @@ describe('WordDetailPage', () => {
     );
   }
 
-  it('renders the word with its sourced etymology attribution', async () => {
+  it('renders the word with its sourced etymology attribution in the disclosure', async () => {
     renderAt('abate');
     await waitFor(() => expect(screen.getByTestId('word-detail-page')).toBeInTheDocument());
     expect(screen.getByTestId('etymology-section')).toBeInTheDocument();
-    expect(screen.getByText(/Sourced · English Wiktionary/)).toBeInTheDocument();
+    // Attribution moved to collapsed disclosure — no inline "Sourced ·" badge
+    expect(screen.queryByText(/Sourced · English Wiktionary/)).not.toBeInTheDocument();
+    // Attribution IS present in the disclosure
+    const disclosure = screen.getByTestId('sources-disclosure');
+    expect(disclosure).toBeInTheDocument();
+    expect(disclosure.textContent).toMatch(/English Wiktionary/);
   });
 
   it('shows an error state for an unknown word', async () => {

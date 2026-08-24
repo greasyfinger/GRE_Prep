@@ -1,8 +1,8 @@
 /**
  * Responsive application shell: a header with the app title, a live backend
- * status indicator, and primary navigation. Navigation adapts between a
- * horizontal bar (desktop) and a compact wrap (mobile) using Spectrum's
- * responsive style props.
+ * status indicator, primary navigation, and a light/dark theme toggle.
+ * Navigation adapts between a horizontal bar (desktop) and a compact wrap
+ * (mobile) using Spectrum's responsive style props.
  */
 import { type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -15,13 +15,13 @@ import {
 } from '@adobe/react-spectrum';
 import { NavLink } from 'react-router-dom';
 import { fetchVersion } from '../api/system';
+import { useTheme } from './theme';
 
 const NAV_ITEMS: { to: string; label: string }[] = [
   { to: '/', label: 'Dashboard' },
   { to: '/learn', label: 'Learn' },
   { to: '/review', label: 'Review' },
   { to: '/backlog', label: 'Backlog' },
-  { to: '/progress', label: 'Progress' },
 ];
 
 function BackendStatus() {
@@ -37,6 +37,35 @@ function BackendStatus() {
     <StatusLight variant={variant} role="status" aria-label={label}>
       {label}
     </StatusLight>
+  );
+}
+
+function ThemeToggle() {
+  const { colorScheme, toggleColorScheme } = useTheme();
+  const isDark = colorScheme === 'dark';
+  return (
+    <button
+      type="button"
+      data-testid="theme-toggle"
+      onClick={toggleColorScheme}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      style={{
+        background: 'none',
+        border: '1px solid var(--spectrum-global-color-gray-400, #b0b0b0)',
+        borderRadius: 'var(--spectrum-alias-border-radius-regular, 4px)',
+        cursor: 'pointer',
+        padding: '4px 8px',
+        fontSize: '1rem',
+        lineHeight: 1,
+        color: 'var(--spectrum-global-color-gray-800, #2c2c2c)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+      }}
+    >
+      {isDark ? '☀️' : '🌙'}
+    </button>
   );
 }
 
@@ -99,6 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ))}
                 </ul>
               </nav>
+              <ThemeToggle />
               <BackendStatus />
             </Flex>
           </Flex>

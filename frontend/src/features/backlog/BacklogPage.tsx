@@ -12,12 +12,14 @@ import {
   Flex,
   Heading,
   InlineAlert,
+  Text,
   View,
 } from '@adobe/react-spectrum';
 import { fetchWord } from '../../api/catalog';
 import { fetchSection, moveBacklog } from '../../api/study';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, EmptyState, ErrorState, LoadingState } from '../../components/states';
+import { SectionCard } from '../../components/Card';
 import { WordReveal } from '../study/WordReveal';
 
 export function BacklogPage() {
@@ -108,65 +110,68 @@ export function BacklogPage() {
   return (
     <View data-testid="backlog-page">
       <Heading level={2}>Backlog</Heading>
-      <Flex gap="size-100" alignItems="center" marginBottom="size-200">
-        <Heading level={3} margin={0}>
-          {currentItem?.word ?? currentItem?.slug}
-        </Heading>
-        <span style={{ color: 'var(--spectrum-global-color-gray-600)', fontSize: '0.9rem' }}>
-          {cursor + 1} / {items.length}
-        </span>
-      </Flex>
 
-      {wordQuery.isPending ? (
-        <LoadingState label="Loading word" />
-      ) : wordQuery.isError ? (
-        <ErrorState
-          description="Could not load the word details."
-          onRetry={() => void wordQuery.refetch()}
-        />
-      ) : wordQuery.data ? (
-        <WordReveal word={wordQuery.data} />
-      ) : null}
+      <SectionCard marginBottom="size-300">
+        <Flex gap="size-100" alignItems="center" marginBottom="size-200">
+          <Heading level={3} margin={0}>
+            {currentItem?.word ?? currentItem?.slug}
+          </Heading>
+          <Text UNSAFE_style={{ color: 'var(--spectrum-global-color-gray-600)', fontSize: '0.9rem' }}>
+            {cursor + 1} / {items.length}
+          </Text>
+        </Flex>
 
-      <Flex gap="size-150" wrap marginTop="size-300">
-        <Button
-          variant="primary"
-          style="fill"
-          onPress={handleReturnToLearned}
-          isDisabled={returnMutation.isPending || currentItem == null}
-          data-testid="return-to-learned"
-        >
-          {returnMutation.isPending ? 'Returning…' : 'Return to Learned'}
-        </Button>
-
-        {items.length > 1 ? (
-          <>
-            <Button
-              variant="secondary"
-              onPress={handlePrev}
-              isDisabled={returnMutation.isPending}
-              data-testid="backlog-prev"
-            >
-              ← Previous
-            </Button>
-            <Button
-              variant="secondary"
-              onPress={handleNext}
-              isDisabled={returnMutation.isPending}
-              data-testid="backlog-next"
-            >
-              Next →
-            </Button>
-          </>
+        {wordQuery.isPending ? (
+          <LoadingState label="Loading word" />
+        ) : wordQuery.isError ? (
+          <ErrorState
+            description="Could not load the word details."
+            onRetry={() => void wordQuery.refetch()}
+          />
+        ) : wordQuery.data ? (
+          <WordReveal word={wordQuery.data} />
         ) : null}
-      </Flex>
 
-      {returnMutation.isError ? (
-        <InlineAlert variant="negative" data-testid="backlog-error" marginTop="size-200">
-          <Heading>Could not return word</Heading>
-          <Content>The word is still in your backlog. Try again.</Content>
-        </InlineAlert>
-      ) : null}
+        <Flex gap="size-150" wrap marginTop="size-300">
+          <Button
+            variant="accent"
+            style="fill"
+            onPress={handleReturnToLearned}
+            isDisabled={returnMutation.isPending || currentItem == null}
+            data-testid="return-to-learned"
+          >
+            {returnMutation.isPending ? 'Returning…' : 'Return to Learned'}
+          </Button>
+
+          {items.length > 1 ? (
+            <>
+              <Button
+                variant="secondary"
+                onPress={handlePrev}
+                isDisabled={returnMutation.isPending}
+                data-testid="backlog-prev"
+              >
+                ← Previous
+              </Button>
+              <Button
+                variant="secondary"
+                onPress={handleNext}
+                isDisabled={returnMutation.isPending}
+                data-testid="backlog-next"
+              >
+                Next →
+              </Button>
+            </>
+          ) : null}
+        </Flex>
+
+        {returnMutation.isError ? (
+          <InlineAlert variant="negative" data-testid="backlog-error" marginTop="size-200">
+            <Heading>Could not return word</Heading>
+            <Content>The word is still in your backlog. Try again.</Content>
+          </InlineAlert>
+        ) : null}
+      </SectionCard>
     </View>
   );
 }

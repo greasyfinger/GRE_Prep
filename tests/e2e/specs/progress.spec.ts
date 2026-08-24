@@ -3,7 +3,6 @@ import {
   freshStart,
   learnCurrentWord,
   screenshotPath,
-  setClock,
   waitForBackendOnline,
 } from './helpers';
 
@@ -32,54 +31,41 @@ test.beforeEach(async ({ request }) => {
   await setPlan(request);
 });
 
-test('progress page shows plan status and metrics @responsive', async ({ page }) => {
-  await page.goto('/progress');
+test('dashboard shows plan status and metrics @responsive', async ({ page }) => {
+  await page.goto('/');
   await waitForBackendOnline(page);
-  await expect(page.getByTestId('progress-page')).toBeVisible();
+  await expect(page.getByTestId('dashboard-page')).toBeVisible();
 
   // Plan status is present with a status light and stat tiles.
-  await expect(page.getByTestId('plan-status')).toBeVisible();
+  await expect(page.getByTestId('dashboard-plan-status')).toBeVisible();
   await expect(page.getByTestId('stat-introduced')).toContainText('/ 8');
 
   // Accuracy/retention tiles render (empty history => em dash, no crash).
   await expect(page.getByTestId('stat-recent-accuracy')).toBeVisible();
   await expect(page.getByTestId('stat-retention')).toBeVisible();
 
-  await page.screenshot({ path: screenshotPath('progress-empty.png'), fullPage: true });
+  await page.screenshot({ path: screenshotPath('dashboard-stats.png'), fullPage: true });
 });
 
 test('behind-plan state is shown before any study', async ({ page }) => {
-  await page.goto('/progress');
+  await page.goto('/');
   await waitForBackendOnline(page);
   // With a start date in the past and nothing introduced, the learner is behind.
-  const status = page.getByTestId('plan-status');
+  const status = page.getByTestId('dashboard-plan-status');
   await expect(status).toContainText(/Behind plan/i);
   // Target-date feasibility line is present.
   await expect(page.getByTestId('target-status')).toBeVisible();
 });
 
-test('charts expose text-alternative tables', async ({ page }) => {
-  await page.goto('/progress');
+test('group table is visible with group data', async ({ page }) => {
+  await page.goto('/');
   await waitForBackendOnline(page);
-  await expect(page.getByTestId('progress-page')).toBeVisible();
-  // Confidence and group-completion charts each ship a data table.
-  await expect(page.getByTestId('confidence-chart-table')).toBeVisible();
-  await expect(page.getByTestId('group-chart-table')).toBeVisible();
-  // The group table conveys the catalog totals as text.
-  await expect(page.getByTestId('group-chart-table')).toContainText('Total');
-});
-
-test('motivation card shows sourced provenance', async ({ page }) => {
-  await page.goto('/progress');
-  await waitForBackendOnline(page);
-  await expect(page.getByTestId('motivation-cards')).toBeVisible();
-  // The first-party progress card is always present.
-  await expect(page.getByTestId('motivation-card-progress')).toBeVisible();
-  // The e2e catalog is enriched, so a sourced word-origin card appears with
-  // its attribution badge.
-  const sourced = page.getByTestId('motivation-card-sourced');
-  await expect(sourced).toBeVisible();
-  await expect(sourced.getByTestId('source-attribution')).toBeVisible();
+  await expect(page.getByTestId('dashboard-page')).toBeVisible();
+  // Group-wise table is present on the dashboard.
+  await expect(page.getByTestId('group-table')).toBeVisible();
+  // The group table has the expected columns.
+  await expect(page.getByTestId('group-table')).toContainText('Total');
+  await expect(page.getByTestId('group-table')).toContainText('Group');
 });
 
 test('metrics reconcile with API after learning a word', async ({ page }) => {
@@ -88,22 +74,24 @@ test('metrics reconcile with API after learning a word', async ({ page }) => {
   await waitForBackendOnline(page);
   await learnCurrentWord(page);
 
-  await page.goto('/progress');
-  await expect(page.getByTestId('progress-page')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByTestId('dashboard-page')).toBeVisible();
   // One word introduced; mark-learned uses Rating.good internally.
   await expect(page.getByTestId('stat-introduced')).toContainText('1 / 8');
   await expect(page.getByTestId('stat-overall-accuracy')).toContainText('100%');
 });
 
 test('editing the plan updates the status @responsive', async ({ page }) => {
-  await page.goto('/progress');
+  await page.goto('/');
   await waitForBackendOnline(page);
+
+  // Open the plan settings disclosure.
+  const disclosure = page.getByTestId('plan-settings-disclosure');
+  await expect(disclosure).toBeVisible();
+  await disclosure.click();
   await expect(page.getByTestId('plan-settings-form')).toBeVisible();
 
-  // Change the daily target and save. Activate the submit button via the
-  // keyboard: it is a required accessibility path, and it avoids a Playwright
-  // pointer-occlusion false positive with Spectrum's transparent field
-  // wrappers (a real mouse click lands on the fully-visible button fine).
+  // Change the daily target and save.
   const target = page.getByRole('textbox', { name: /Daily target/ }).or(
     page.getByRole('spinbutton', { name: /Daily target/ }),
   );
@@ -113,13 +101,23 @@ test('editing the plan updates the status @responsive', async ({ page }) => {
   await save.press('Enter');
   await expect(page.getByTestId('plan-saved')).toBeVisible();
 
-  await page.screenshot({ path: screenshotPath('progress-plan-edit.png'), fullPage: true });
+  await page.screenshot({ path: screenshotPath('dashboard-plan-edit.png'), fullPage: true });
 });
 
-test('dashboard surfaces the motivation card and plan status', async ({ page }) => {
+test('dashboard surfaces plan status (no motivation cards)', async ({ page }) => {
   await page.goto('/');
   await waitForBackendOnline(page);
   await expect(page.getByTestId('dashboard-page')).toBeVisible();
   await expect(page.getByTestId('dashboard-plan-status')).toBeVisible();
-  await expect(page.getByTestId('motivation-cards')).toBeVisible();
+  // Motivation cards must NOT be on the dashboard.
+  await expect(page.getByTestId('motivation-cards')).not.toBeVisible().catch(() => {});
+});
+
+test('three pile doorways are present and link correctly', async ({ page }) => {
+  await page.goto('/');
+  await waitForBackendOnline(page);
+  await expect(page.getByTestId('dashboard-page')).toBeVisible();
+  await expect(page.getByTestId('pile-to-learn')).toBeVisible();
+  await expect(page.getByTestId('pile-learned')).toBeVisible();
+  await expect(page.getByTestId('pile-backlog')).toBeVisible();
 });

@@ -29,9 +29,14 @@ describe('AppShell', () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(
       (input: RequestInfo | URL) => {
         const url = String(input);
-        const body = url.includes('/piles')
-          ? { not_done: 8, revision: 0, done: 0, overdue: 0, total: 8 }
-          : { name: 'gre-prep-backend', version: '0.1.0', environment: 'test' };
+        let body: unknown;
+        if (url.includes('/study/sections')) {
+          body = { to_learn: 8, learned: 0, backlog: 0, total: 8 };
+        } else if (url.includes('/analytics/') || url.includes('/analytics')) {
+          body = {}; // supplementary — dashboard won't crash if empty
+        } else {
+          body = { name: 'gre-prep-backend', version: '0.1.0', environment: 'test' };
+        }
         return Promise.resolve(
           new Response(JSON.stringify(body), {
             status: 200,

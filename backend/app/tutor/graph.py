@@ -200,9 +200,7 @@ def run_tutor_graph(
     required JSON fields, threaded into the prompt so small models emit
     schema-shaped output.
     """
-    compiled = _build_graph(
-        session, client, answer_hint, offer_tools=action in _TOOL_ACTIONS
-    )
+    compiled = _build_graph(session, client, answer_hint, offer_tools=action in _TOOL_ACTIONS)
     system = SYSTEM_PROMPT if not answer_hint else f"{SYSTEM_PROMPT}\n{answer_hint}"
     initial: _GraphState = {
         "messages": [

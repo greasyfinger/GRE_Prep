@@ -12,6 +12,7 @@ import {
 } from '../../api/study';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, EmptyState, ErrorState, LoadingState } from '../../components/states';
+import { SectionCard } from '../../components/Card';
 import { WordReveal } from '../study/WordReveal';
 import { JudgeVerdictCard } from '../study/JudgeVerdictCard';
 import { useAttemptKey } from '../study/useAttemptKey';
@@ -176,8 +177,9 @@ export function ReviewPage() {
           </Flex>
         </Flex>
       ) : (
-        <Flex direction="column" gap="size-200" maxWidth="size-4600">
+        <SectionCard data-testid="review-input-section">
           <Heading level={3}>{nextDue!.slug}</Heading>
+          <Flex direction="column" gap="size-200">
           <TextArea
             label="What does this word mean?"
             description="Type your understanding. The tutor will grade it and correct any gaps."
@@ -232,7 +234,8 @@ export function ReviewPage() {
               <Content>This word is still in your review queue. Try again.</Content>
             </InlineAlert>
           ) : null}
-        </Flex>
+          </Flex>
+        </SectionCard>
       )}
     </View>
   );

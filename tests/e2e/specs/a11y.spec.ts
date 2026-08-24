@@ -63,10 +63,10 @@ test('learn page (pre-reveal and revealed) has no serious axe violations', async
   await assertNoSeriousViolations(page);
 });
 
-test('progress page has no serious axe violations', async ({ page }) => {
-  await page.goto('/progress');
+test('dashboard page has no serious axe violations (formerly progress page test)', async ({ page }) => {
+  await page.goto('/');
   await waitForBackendOnline(page);
-  await expect(page.getByTestId('progress-page')).toBeVisible();
+  await expect(page.getByTestId('dashboard-page')).toBeVisible();
   await assertNoSeriousViolations(page);
 });
 
@@ -102,7 +102,7 @@ test('primary navigation is reachable and operable by keyboard', async ({ page }
   await waitForBackendOnline(page);
   // Every primary nav link is a real, focusable link.
   const nav = page.getByRole('navigation', { name: /primary/i });
-  for (const label of ['Dashboard', 'Learn', 'Review', 'Backlog', 'Progress']) {
+  for (const label of ['Dashboard', 'Learn', 'Review', 'Backlog']) {
     const link = nav.getByRole('link', { name: label });
     await link.focus();
     await expect(link).toBeFocused();

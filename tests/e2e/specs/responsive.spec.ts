@@ -40,16 +40,19 @@ test('dashboard is usable without horizontal overflow @responsive', async ({ pag
   });
 });
 
-test('progress page is usable without horizontal overflow @responsive', async ({
+test('dashboard plan settings are accessible without horizontal overflow @responsive', async ({
   page,
 }, testInfo) => {
-  await page.goto('/progress');
+  await page.goto('/');
   await waitForBackendOnline(page);
-  await expect(page.getByTestId('progress-page')).toBeVisible();
+  await expect(page.getByTestId('dashboard-page')).toBeVisible();
+  // Open plan settings disclosure first so the form is in the DOM.
+  const disclosure = page.getByTestId('plan-settings-disclosure');
+  await disclosure.click();
   await expect(page.getByTestId('plan-settings-form')).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({
-    path: screenshotPath(`responsive-progress-${testInfo.project.name}.png`),
+    path: screenshotPath(`responsive-dashboard-plan-${testInfo.project.name}.png`),
     fullPage: true,
   });
 });

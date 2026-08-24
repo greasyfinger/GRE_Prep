@@ -5,8 +5,8 @@ import { GroupGrid } from './GroupGrid';
 import type { GroupCompletion } from '../../api/analytics';
 
 const GROUPS: GroupCompletion[] = [
-  { group_number: 1, total: 50, introduced: 30, done: 10, introduced_fraction: 0.6 },
-  { group_number: 2, total: 50, introduced: 10, done: 2, introduced_fraction: 0.2 },
+  { group_number: 1, total: 50, introduced: 30, done: 10, backlog: 0, introduced_fraction: 0.6 },
+  { group_number: 2, total: 50, introduced: 10, done: 2, backlog: 1, introduced_fraction: 0.2 },
 ];
 
 describe('GroupGrid', () => {
@@ -49,7 +49,7 @@ describe('GroupGrid', () => {
 
   it('handles a single group', () => {
     const single: GroupCompletion[] = [
-      { group_number: 1, total: 100, introduced: 100, done: 100, introduced_fraction: 1.0 },
+      { group_number: 1, total: 100, introduced: 100, done: 100, backlog: 0, introduced_fraction: 1.0 },
     ];
     renderWithProviders(<GroupGrid groups={single} />);
     expect(screen.getByTestId('group-card-1-done-label')).toHaveTextContent('Done 100 (100%)');
@@ -58,7 +58,7 @@ describe('GroupGrid', () => {
 
   it('handles a group with total=0 gracefully', () => {
     const zeroed: GroupCompletion[] = [
-      { group_number: 3, total: 0, introduced: 0, done: 0, introduced_fraction: 0 },
+      { group_number: 3, total: 0, introduced: 0, done: 0, backlog: 0, introduced_fraction: 0 },
     ];
     renderWithProviders(<GroupGrid groups={zeroed} />);
     expect(screen.getByTestId('group-card-3-done-label')).toHaveTextContent('Done 0 (0%)');
