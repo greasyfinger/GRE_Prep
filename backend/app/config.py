@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     tutor_quantization: str = Field(default="4bit")
     tutor_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
 
+    # Optional shared leaderboard. Empty URL disables the feature entirely
+    # (sync becomes a no-op); the core study flow never depends on it.
+    leaderboard_url: str = Field(default="")
+    username: str = Field(default="")
+    leaderboard_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
+
     # Enables a test-only clock control endpoint for deterministic browser
     # tests. MUST remain off outside E2E; never enabled in production.
     enable_test_clock: bool = Field(default=False)
@@ -106,6 +112,11 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
+
+    @property
+    def leaderboard_enabled(self) -> bool:
+        """True only when a remote leaderboard URL is configured."""
+        return bool(self.leaderboard_url.strip())
 
 
 @lru_cache(maxsize=1)

@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   readonly VITE_BACKEND_PROXY?: string;
+  readonly VITE_LEADERBOARD_URL?: string;
 }
 
 interface ImportMeta {

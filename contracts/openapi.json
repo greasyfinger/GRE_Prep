@@ -502,6 +502,25 @@
         "title": "JudgeVerdictOut",
         "type": "object"
       },
+      "LeaderboardSyncResponse": {
+        "description": "Result of pushing the score snapshot to the remote leaderboard.\n\n``ok=false`` covers both a disabled leaderboard (no-op) and a failed push;\n``detail`` is a human-readable status the frontend can surface.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "detail"
+        ],
+        "title": "LeaderboardSyncResponse",
+        "type": "object"
+      },
       "ManualMoveRequest": {
         "description": "A learner-initiated pile move applied through FSRS.\n\n``promote`` (Revision -> Done) applies Good; ``demote`` (Done -> Revision)\napplies Again. Only valid for an already-introduced word.",
         "properties": {
@@ -2238,6 +2257,27 @@
         "summary": "Liveness probe",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/leaderboard/sync": {
+      "post": {
+        "operationId": "sync_score_api_v1_leaderboard_sync_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardSyncResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sync Score",
+        "tags": [
+          "leaderboard"
         ]
       }
     },

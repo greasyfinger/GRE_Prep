@@ -26,6 +26,9 @@ services:
       # offline (reviews are recorded ungraded, schedule unchanged).
       GRE_TUTOR_BASE_URL: ${GRE_TUTOR_BASE_URL-http://host.docker.internal:8090/v1}
       GRE_TUTOR_MODEL_NAME: ${GRE_TUTOR_MODEL_NAME-mlx-community/Qwen2.5-7B-Instruct-4bit}
+      # Optional shared leaderboard (opt-in). Empty URL disables it entirely.
+      GRE_LEADERBOARD_URL: ${GRE_LEADERBOARD_URL-}
+      GRE_USERNAME: ${GRE_USERNAME-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -56,6 +59,8 @@ services:
     build:
       context: .
       dockerfile: infra/frontend.Dockerfile
+      args:
+        VITE_LEADERBOARD_URL: ${VITE_LEADERBOARD_URL-}
     depends_on:
       backend:
         condition: service_healthy

@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leaderboard/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Score */
+        post: operations["sync_score_api_v1_leaderboard_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ready": {
         parameters: {
             query?: never;
@@ -708,6 +725,19 @@ export interface components {
             matched_points?: string[];
             /** Missed Points */
             missed_points?: string[];
+        };
+        /**
+         * LeaderboardSyncResponse
+         * @description Result of pushing the score snapshot to the remote leaderboard.
+         *
+         *     ``ok=false`` covers both a disabled leaderboard (no-op) and a failed push;
+         *     ``detail`` is a human-readable status the frontend can surface.
+         */
+        LeaderboardSyncResponse: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
         };
         /**
          * ManualMoveRequest
@@ -1493,6 +1523,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    sync_score_api_v1_leaderboard_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardSyncResponse"];
                 };
             };
         };

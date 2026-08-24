@@ -322,6 +322,17 @@ class GroupCompletionOut(BaseModel):
     introduced_fraction: float
 
 
+class LeaderboardSyncResponse(BaseModel):
+    """Result of pushing the score snapshot to the remote leaderboard.
+
+    ``ok=false`` covers both a disabled leaderboard (no-op) and a failed push;
+    ``detail`` is a human-readable status the frontend can surface.
+    """
+
+    ok: bool
+    detail: str
+
+
 class MetricsOut(BaseModel):
     """Progress and confidence analytics report (read-only)."""
 

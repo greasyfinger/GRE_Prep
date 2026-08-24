@@ -29,6 +29,7 @@ import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, ErrorState, LoadingState } from '../../components/states';
 import { SectionCard } from '../../components/Card';
 import { PlanSettingsForm } from '../progress/PlanSettingsForm';
+import { LeaderboardSection } from './LeaderboardSection';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -549,6 +550,10 @@ export function DashboardPage() {
         <Disclosure summary="Plan settings" testId="plan-settings-disclosure">
           <PlanSettingsForm />
         </Disclosure>
+      </View>
+
+      <View marginTop="size-300">
+        <LeaderboardSection />
       </View>
     </View>
   );

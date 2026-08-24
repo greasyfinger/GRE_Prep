@@ -8,6 +8,10 @@ RUN npm ci
 COPY frontend/ ./
 # In the container the app talks to the backend via the nginx /api proxy.
 ENV VITE_API_BASE_URL=/api/v1
+# Optional leaderboard page URL, baked in at build time. Empty => the frontend
+# hides the leaderboard section entirely.
+ARG VITE_LEADERBOARD_URL=""
+ENV VITE_LEADERBOARD_URL=$VITE_LEADERBOARD_URL
 RUN npm run build
 
 FROM nginx:1.27-alpine AS runtime

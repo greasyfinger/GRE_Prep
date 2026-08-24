@@ -1,0 +1,110 @@
+"""Leaderboard sync client.
+
+A thin, failure-tolerant client that derives a score snapshot from the existing
+:class:`~app.analytics.metrics.MetricsReport` and POSTs it to a separately
+deployed leaderboard service (see the ``gre_leaderboard`` repo). The core study
+flow never depends on this: a network failure, timeout, missing URL, or missing
+username all return a structured failure result and never raise.
+
+Contract (POST {url}/scores), matching the leaderboard app's schema:
+    {username, learned_words, introduced_words, total_reviews,
+     overall_accuracy, retention_estimate?, streak_days?}
+
+Rank metric is ``learned_words`` = mastered (Done) words = sum of per-group
+``done`` (introduced review cards not currently due). This rewards genuine
+retention, not mere activity.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+from dataclasses import dataclass
+from typing import Protocol
+
+import httpx
+
+from app.analytics.metrics import MetricsReport
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class SyncResult:
+    ok: bool
+    detail: str
+
+
+class _Poster(Protocol):
+    def post(self, url: str, *, json: dict[str, object]) -> httpx.Response: ...
+
+
+def _derive_streak_days(report: MetricsReport) -> int:
+    """Consecutive days ending at the most recent active day with reviews > 0.
+
+    Uses the report's own daily_activity (already timezone-resolved by the
+    analytics layer). Empty / no-activity history yields 0.
+    """
+    active_days = sorted(
+        (d.day for d in report.daily_activity if d.reviews > 0),
+        reverse=True,
+    )
+    if not active_days:
+        return 0
+    streak = 1
+    cursor = active_days[0]
+    for day in active_days[1:]:
+        if day == cursor - dt.timedelta(days=1):
+            streak += 1
+            cursor = day
+        else:
+            break
+    return streak
+
+
+def build_payload(report: MetricsReport, username: str) -> dict[str, object]:
+    """Map a metrics report to the leaderboard /scores body."""
+    learned_words = sum(g.done for g in report.group_completion)
+    return {
+        "username": username,
+        "learned_words": learned_words,
+        "introduced_words": report.introduced_words,
+        "total_reviews": report.total_reviews,
+        "overall_accuracy": report.overall_accuracy.accuracy or 0.0,
+        "retention_estimate": report.retention_estimate,
+        "streak_days": _derive_streak_days(report),
+    }
+
+
+@dataclass
+class LeaderboardService:
+    """Posts a derived score snapshot to the remote leaderboard.
+
+    ``client`` is injectable so tests can pass a fake without a network. When
+    omitted, a short-lived ``httpx.Client`` bounded by ``timeout`` is used.
+    """
+
+    base_url: str
+    timeout: float = 10.0
+    client: _Poster | None = None
+
+    def sync(self, *, report: MetricsReport, username: str) -> SyncResult:
+        username = username.strip()
+        if not username:
+            return SyncResult(ok=False, detail="No username configured; nothing to attribute.")
+        if not self.base_url.strip():
+            return SyncResult(ok=False, detail="Leaderboard is not configured.")
+
+        payload = build_payload(report, username)
+        url = f"{self.base_url.rstrip('/')}/scores"
+        try:
+            if self.client is not None:
+                response = self.client.post(url, json=payload)
+            else:
+                with httpx.Client(timeout=self.timeout) as client:
+                    response = client.post(url, json=payload)
+            response.raise_for_status()
+        except httpx.HTTPError as exc:  # network / timeout / non-2xx
+            logger.warning("Leaderboard sync failed: %s", exc)
+            return SyncResult(ok=False, detail="Could not reach the leaderboard. Try again later.")
+        return SyncResult(ok=True, detail="Score synced.")
