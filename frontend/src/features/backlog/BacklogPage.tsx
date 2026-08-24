@@ -19,7 +19,6 @@ import { fetchWord } from '../../api/catalog';
 import { fetchSection, moveBacklog } from '../../api/study';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { SectionCard } from '../../components/Card';
 import { WordReveal } from '../study/WordReveal';
 
 export function BacklogPage() {
@@ -111,8 +110,8 @@ export function BacklogPage() {
     <View data-testid="backlog-page">
       <Heading level={2}>Backlog</Heading>
 
-      <SectionCard marginBottom="size-300">
-        <Flex gap="size-100" alignItems="center" marginBottom="size-200">
+      <Flex direction="column" gap="size-300" maxWidth="size-8000">
+        <Flex gap="size-100" alignItems="center">
           <Heading level={3} margin={0}>
             {currentItem?.word ?? currentItem?.slug}
           </Heading>
@@ -132,7 +131,7 @@ export function BacklogPage() {
           <WordReveal word={wordQuery.data} />
         ) : null}
 
-        <Flex gap="size-150" wrap marginTop="size-300">
+        <Flex gap="size-150" wrap>
           <Button
             variant="accent"
             style="fill"
@@ -166,12 +165,12 @@ export function BacklogPage() {
         </Flex>
 
         {returnMutation.isError ? (
-          <InlineAlert variant="negative" data-testid="backlog-error" marginTop="size-200">
+          <InlineAlert variant="negative" data-testid="backlog-error">
             <Heading>Could not return word</Heading>
             <Content>The word is still in your backlog. Try again.</Content>
           </InlineAlert>
         ) : null}
-      </SectionCard>
+      </Flex>
     </View>
   );
 }

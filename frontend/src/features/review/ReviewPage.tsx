@@ -142,6 +142,7 @@ export function ReviewPage() {
     <View data-testid="review-page">
       <Heading level={2}>Review</Heading>
 
+      <Flex direction="column" gap="size-300" maxWidth="size-8000">
       {!nextDue && result == null ? (
         <EmptyState
           title="Nothing due right now"
@@ -186,6 +187,7 @@ export function ReviewPage() {
             value={understanding}
             onChange={setUnderstanding}
             isRequired
+            width="100%"
             data-testid="understanding-input"
           />
           <Flex gap="size-150" wrap>
@@ -237,6 +239,7 @@ export function ReviewPage() {
           </Flex>
         </SectionCard>
       )}
+      </Flex>
     </View>
   );
 }
