@@ -4,6 +4,7 @@ import { Button, Flex, Heading, InlineAlert, Content, TextArea, View } from '@ad
 import { fetchWord } from '../../api/catalog';
 import {
   fetchQueue,
+  fetchSectionCounts,
   moveBacklog,
   skipReview,
   submitReview,
@@ -27,6 +28,11 @@ export function ReviewPage() {
   const queueQuery = useQuery({
     queryKey: ['queue'],
     queryFn: ({ signal }) => fetchQueue(signal),
+  });
+
+  const countsQuery = useQuery({
+    queryKey: ['sectionCounts'],
+    queryFn: ({ signal }) => fetchSectionCounts(signal),
   });
 
   const nextDue: QueueItem | null = useMemo(
@@ -141,6 +147,25 @@ export function ReviewPage() {
   return (
     <View data-testid="review-page">
       <Heading level={2}>Review</Heading>
+
+      <Flex gap="size-300" marginBottom="size-200" data-testid="review-counts">
+        <View>
+          <Heading level={4} margin={0} data-testid="count-learned">
+            {countsQuery.data?.learned ?? '—'}
+          </Heading>
+          <span style={{ color: 'var(--spectrum-global-color-gray-700)', fontSize: '0.85rem' }}>
+            Learned
+          </span>
+        </View>
+        <View>
+          <Heading level={4} margin={0} data-testid="count-backlog">
+            {countsQuery.data?.backlog ?? '—'}
+          </Heading>
+          <span style={{ color: 'var(--spectrum-global-color-gray-700)', fontSize: '0.85rem' }}>
+            Review
+          </span>
+        </View>
+      </Flex>
 
       <Flex direction="column" gap="size-300" maxWidth="size-8000">
       {!nextDue && result == null ? (

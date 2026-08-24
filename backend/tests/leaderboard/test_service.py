@@ -56,10 +56,11 @@ class _FakePoster:
 
 def test_build_payload_uses_done_as_learned() -> None:
     payload = build_payload(_report(), "alice", "tok-secret")
-    # learned = sum of per-group done = 3 + 1
-    assert payload["learned_words"] == 4
+    # learned = sum of per-group (introduced - backlog) = (4-0) + (2-1) = 5
+    assert payload["learned_words"] == 5
     assert payload["introduced_words"] == 6
-    assert payload["total_reviews"] == 42
+    # total_reviews carries the backlog count: (0) + (1) = 1
+    assert payload["total_reviews"] == 1
     assert payload["overall_accuracy"] == pytest.approx(33 / 42)
     assert payload["retention_estimate"] == 0.87
     assert payload["username"] == "alice"

@@ -69,13 +69,17 @@ def build_payload(report: MetricsReport, username: str, token: str) -> dict[str,
     The ``token`` proves ownership of ``username`` to the remote service; it is
     a secret and must never be logged or surfaced.
     """
-    learned_words = sum(g.done for g in report.group_completion)
+    # "Learned" = all introduced words minus those parked in the backlog
+    # (matches the app's Review-page Learned count), not just mastered/Done.
+    learned_words = sum(g.introduced - g.backlog for g in report.group_completion)
+    backlog_words = sum(g.backlog for g in report.group_completion)
     return {
         "username": username,
         "token": token,
         "learned_words": learned_words,
         "introduced_words": report.introduced_words,
-        "total_reviews": report.total_reviews,
+        # The board's "Reviews" column shows the backlog count.
+        "total_reviews": backlog_words,
         "overall_accuracy": report.overall_accuracy.accuracy or 0.0,
         "retention_estimate": report.retention_estimate,
         "streak_days": _derive_streak_days(report),
