@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             justifyContent="space-between"
             gap="size-200"
           >
-            <Heading level={1} margin={0} UNSAFE_style={{ fontSize: '1.25rem' }}>
+            <Heading level={1} margin={0} UNSAFE_style={{ fontSize: '1.25rem', letterSpacing: '-0.01em' }}>
               GRE Vocabulary Tutor
             </Heading>
             <Flex alignItems="center" gap="size-300" wrap width={{ base: '100%', M: 'auto' }}>
@@ -83,7 +83,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                         style={({ isActive }) => ({
                           textDecoration: 'none',
                           fontWeight: isActive ? 700 : 400,
-                          color: 'var(--spectrum-global-color-gray-800)',
+                          color: isActive
+                            ? 'var(--spectrum-global-color-blue-700)'
+                            : 'var(--spectrum-global-color-gray-800)',
+                          borderBottom: isActive
+                            ? '2px solid var(--spectrum-global-color-blue-700)'
+                            : '2px solid transparent',
+                          paddingBottom: '2px',
+                          transition: 'color 0.15s, border-color 0.15s',
                         })}
                       >
                         {item.label}
@@ -106,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         flex
         paddingX={{ base: 'size-200', M: 'size-400' }}
         paddingY="size-300"
-        maxWidth="size-6000"
+        maxWidth="size-9000"
         width="100%"
         marginX="auto"
         UNSAFE_style={{ boxSizing: 'border-box' }}

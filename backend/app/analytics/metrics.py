@@ -119,6 +119,7 @@ class GroupCompletion:
     total: int
     introduced: int
     done: int  # introduced review cards not currently due
+    backlog: int = 0  # introduced words manually moved to the backlog pile
 
     @property
     def introduced_fraction(self) -> float:
@@ -421,12 +422,21 @@ class MetricsService:
             .where((SchedulerState.due.is_(None)) | (SchedulerState.due > now))
             .group_by(Word.group_number)
         )
+        backlog = _counts_by_group(
+            select(Word.group_number, func.count())
+            .join(SchedulerState, SchedulerState.word_id == Word.id)
+            .where(Word.is_active.is_(True))
+            .where(SchedulerState.state != CardState.new.value)
+            .where(SchedulerState.in_backlog.is_(True))
+            .group_by(Word.group_number)
+        )
         return [
             GroupCompletion(
                 group_number=group,
                 total=total,
                 introduced=introduced.get(group, 0),
                 done=done.get(group, 0),
+                backlog=backlog.get(group, 0),
             )
             for group, total in sorted(totals.items())
         ]

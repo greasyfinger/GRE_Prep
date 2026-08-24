@@ -351,6 +351,11 @@
       },
       "GroupCompletionOut": {
         "properties": {
+          "backlog": {
+            "default": 0,
+            "title": "Backlog",
+            "type": "integer"
+          },
           "done": {
             "title": "Done",
             "type": "integer"

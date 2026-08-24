@@ -28,6 +28,7 @@ import {
 } from '../../api/analytics';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, ErrorState, LoadingState } from '../../components/states';
+import { SectionCard } from '../../components/Card';
 import { AccessibleBarChart, type BarDatum } from './AccessibleBarChart';
 import { GroupGrid } from './GroupGrid';
 import { MotivationCards } from './MotivationCards';
@@ -47,21 +48,12 @@ function pct(value: number | null | undefined): string {
 
 function StatTile({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
-    <View
-      backgroundColor="gray-100"
-      borderWidth="thin"
-      borderColor="gray-300"
-      borderRadius="medium"
-      padding="size-200"
-      minWidth="size-1600"
-      flex
-      data-testid={testId}
-    >
+    <SectionCard minWidth="size-1600" flex data-testid={testId}>
       <Flex direction="column" gap="size-50">
         <Text UNSAFE_style={{ fontSize: '1.6rem', fontWeight: 700 }}>{value}</Text>
         <Text UNSAFE_style={{ fontSize: '0.85rem' }}>{label}</Text>
       </Flex>
-    </View>
+    </SectionCard>
   );
 }
 
@@ -142,37 +134,39 @@ function WeakWordsSection({ metrics }: { metrics: Metrics }) {
     return <Text data-testid="weak-words-empty">No trouble words yet — nice work.</Text>;
   }
   return (
-    <table data-testid="weak-words-table" style={{ borderCollapse: 'collapse', width: '100%' }}>
-      <caption style={{ textAlign: 'left', fontWeight: 600 }}>Weak words</caption>
-      <thead>
-        <tr>
-          <th scope="col" style={thStyle}>
-            Word
-          </th>
-          <th scope="col" style={thStyle}>
-            Attempts
-          </th>
-          <th scope="col" style={thStyle}>
-            Incorrect
-          </th>
-          <th scope="col" style={thStyle}>
-            Error rate
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {weakWords.map((w) => (
-          <tr key={w.word_id}>
-            <th scope="row" style={thStyle}>
-              <RouterLink to={`/words/${w.slug}`}>{w.word}</RouterLink>
+    <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+      <table data-testid="weak-words-table" style={{ borderCollapse: 'collapse', width: '100%' }}>
+        <caption style={{ textAlign: 'left', fontWeight: 600 }}>Weak words</caption>
+        <thead>
+          <tr>
+            <th scope="col" style={thStyle}>
+              Word
             </th>
-            <td style={thStyle}>{w.attempts}</td>
-            <td style={thStyle}>{w.incorrect}</td>
-            <td style={thStyle}>{pct(w.error_rate)}</td>
+            <th scope="col" style={thStyle}>
+              Attempts
+            </th>
+            <th scope="col" style={thStyle}>
+              Incorrect
+            </th>
+            <th scope="col" style={thStyle}>
+              Error rate
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {weakWords.map((w) => (
+            <tr key={w.word_id}>
+              <th scope="row" style={thStyle}>
+                <RouterLink to={`/words/${w.slug}`}>{w.word}</RouterLink>
+              </th>
+              <td style={thStyle}>{w.attempts}</td>
+              <td style={thStyle}>{w.incorrect}</td>
+              <td style={thStyle}>{pct(w.error_rate)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -204,13 +198,13 @@ function Disclosure({
   testId?: string;
 }) {
   return (
-    <details
+    <View
+      borderWidth="thin"
+      borderColor="gray-300"
+      borderRadius="medium"
+      padding="size-150"
       data-testid={testId}
-      style={{
-        borderRadius: '6px',
-        border: '1px solid var(--spectrum-global-color-gray-300, #d3d3d3)',
-        padding: '8px 12px',
-      }}
+      elementType="details"
     >
       <summary
         style={{
@@ -224,7 +218,7 @@ function Disclosure({
         {summary}
       </summary>
       <div style={{ marginTop: '8px' }}>{children}</div>
-    </details>
+    </View>
   );
 }
 

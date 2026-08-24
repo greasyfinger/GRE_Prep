@@ -21,6 +21,7 @@ import {
   Content,
   Flex,
   Heading,
+  InlineAlert,
   ProgressCircle,
   Text,
   View,
@@ -172,26 +173,35 @@ export function TutorPanel({ slug }: { slug: string }) {
       {/* ── CHAT TAB ── */}
       {tab === 'chat' && (
         <View>
-          {/* Message list */}
-          <View
-            borderWidth="thin"
-            borderColor="light"
-            borderRadius="small"
-            padding="size-150"
-            UNSAFE_style={{
-              minHeight: '160px',
-              maxHeight: '340px',
-              overflowY: 'auto',
-              background: 'var(--spectrum-alias-background-color-default, #fff)',
-            }}
-            aria-label="Chat history"
-            aria-live="polite"
-          >
-            {messages.length === 0 && !thinking && (
-              <Text UNSAFE_style={{ color: 'var(--spectrum-global-color-gray-600)' }}>
-                Ask anything about this word, or pick a prompt below.
-              </Text>
-            )}
+          {/* Empty-state hint: plain text, NOT a bordered box (so it doesn't
+              read as a second input field). */}
+          {messages.length === 0 && !thinking && (
+            <Text
+              UNSAFE_style={{
+                color: 'var(--spectrum-global-color-gray-600)',
+                fontSize: '0.85rem',
+              }}
+            >
+              Ask a question below, or tap a prompt to start.
+            </Text>
+          )}
+
+          {/* Message list — only shown once there's a conversation */}
+          {(messages.length > 0 || thinking) && (
+            <View
+              borderWidth="thin"
+              borderColor="light"
+              borderRadius="small"
+              padding="size-150"
+              UNSAFE_style={{
+                minHeight: '160px',
+                maxHeight: '340px',
+                overflowY: 'auto',
+                background: 'var(--spectrum-alias-background-color-default, #fff)',
+              }}
+              aria-label="Chat history"
+              aria-live="polite"
+            >
             {messages.map((m, i) => (
               <View
                 key={i}
@@ -203,7 +213,7 @@ export function TutorPanel({ slug }: { slug: string }) {
                   <Text
                     UNSAFE_style={{
                       alignSelf: 'flex-end',
-                      background: 'var(--spectrum-global-color-blue-200, #cce4f7)',
+                      background: 'var(--spectrum-global-color-blue-200)',
                       borderRadius: '12px',
                       padding: '6px 12px',
                       maxWidth: '80%',
@@ -232,25 +242,22 @@ export function TutorPanel({ slug }: { slug: string }) {
               </Flex>
             )}
             <div ref={bottomRef} />
-          </View>
+            </View>
+          )}
 
           {/* Unavailability note — stays visible, does not wipe history */}
           {unavailable && (
-            <View
+            <InlineAlert
+              variant="notice"
               data-testid="tutor-unavailable"
-              marginTop="size-100"
-              padding="size-100"
-              borderRadius="small"
-              UNSAFE_style={{
-                background: 'var(--spectrum-global-color-orange-100, #fff3e0)',
-                fontSize: '0.875rem',
-              }}
+              marginTop="size-150"
             >
-              <Text>
+              <Heading>Tutor unavailable</Heading>
+              <Content>
                 Tutor is unavailable right now. Your conversation history is intact — try
                 again or continue reviewing.
-              </Text>
-            </View>
+              </Content>
+            </InlineAlert>
           )}
 
           {/* Quick-prompt chips */}
@@ -312,9 +319,10 @@ export function TutorPanel({ slug }: { slug: string }) {
           )}
 
           {quiz.status === 'error' && (
-            <View data-testid="tutor-unavailable" padding="size-100">
-              <Text>{quiz.errorMsg}</Text>
-            </View>
+            <InlineAlert variant="notice" data-testid="tutor-unavailable">
+              <Heading>Quiz unavailable</Heading>
+              <Content>{quiz.errorMsg}</Content>
+            </InlineAlert>
           )}
 
           {(quiz.status === 'ready' || quiz.status === 'answered') && (
@@ -359,13 +367,16 @@ export function TutorPanel({ slug }: { slug: string }) {
               {quiz.status === 'answered' && (
                 <View data-testid="quiz-result" marginTop="size-150">
                   {quiz.selectedIndex === quiz.answerIndex ? (
-                    <Text UNSAFE_style={{ color: 'green', fontWeight: 'bold' }}>
-                      Correct! 🎉
-                    </Text>
+                    <InlineAlert variant="positive">
+                      <Heading>Correct! 🎉</Heading>
+                    </InlineAlert>
                   ) : (
-                    <Text UNSAFE_style={{ color: '#c62828', fontWeight: 'bold' }}>
-                      Incorrect — the right answer is "{quiz.options?.[quiz.answerIndex ?? 0]}".
-                    </Text>
+                    <InlineAlert variant="negative">
+                      <Heading>Incorrect</Heading>
+                      <Content>
+                        The right answer is &ldquo;{quiz.options?.[quiz.answerIndex ?? 0]}&rdquo;.
+                      </Content>
+                    </InlineAlert>
                   )}
                   <View marginTop="size-100">
                     <Button

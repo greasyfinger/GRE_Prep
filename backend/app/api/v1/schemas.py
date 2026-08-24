@@ -318,6 +318,7 @@ class GroupCompletionOut(BaseModel):
     total: int
     introduced: int
     done: int
+    backlog: int = 0
     introduced_fraction: float
 
 

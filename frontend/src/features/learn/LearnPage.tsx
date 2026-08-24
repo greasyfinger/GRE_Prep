@@ -32,6 +32,7 @@ import {
 } from '../../api/study';
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, EmptyState, ErrorState, LoadingState } from '../../components/states';
+import { SectionCard } from '../../components/Card';
 import { WordReveal } from '../study/WordReveal';
 import { TutorPanel } from '../tutor/TutorPanel';
 import { useAttemptKey } from '../study/useAttemptKey';
@@ -151,21 +152,17 @@ export function LearnPage() {
     <View data-testid="learn-page">
       <Heading level={2}>Learn a new word</Heading>
 
-      <Flex direction="column" gap="size-300" maxWidth="size-6000">
-        {/* Word heading — always visible */}
-        <Heading level={3} data-testid="learn-word-slug">
-          {nextNew.slug}
-        </Heading>
+      <Flex direction="column" gap="size-300" maxWidth="size-8000">
+        {/* Word heading — only before reveal (the WordReveal card shows it after) */}
+        {!revealed && (
+          <Heading level={3} data-testid="learn-word-slug">
+            {nextNew.slug}
+          </Heading>
+        )}
 
         {/* OPTIONAL intuition check — NON-grading, skippable, only before reveal */}
         {!revealed && (
-          <View
-            borderWidth="thin"
-            borderColor="light"
-            borderRadius="medium"
-            padding="size-200"
-            data-testid="intuition-section"
-          >
+          <SectionCard data-testid="intuition-section">
             <Heading level={4}>Intuition check (optional — not graded)</Heading>
             <Content>
               Take a guess at this word&apos;s meaning before seeing the definition. This is just
@@ -223,7 +220,7 @@ export function LearnPage() {
                 </InlineAlert>
               )}
             </Flex>
-          </View>
+          </SectionCard>
         )}
 
         {/* Show button — primary CTA, always available before reveal */}

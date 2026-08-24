@@ -113,6 +113,7 @@ def _metrics_out(report: MetricsReport) -> MetricsOut:
                 total=g.total,
                 introduced=g.introduced,
                 done=g.done,
+                backlog=g.backlog,
                 introduced_fraction=g.introduced_fraction,
             )
             for g in report.group_completion

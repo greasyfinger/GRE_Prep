@@ -631,6 +631,11 @@ export interface components {
         };
         /** GroupCompletionOut */
         GroupCompletionOut: {
+            /**
+             * Backlog
+             * @default 0
+             */
+            backlog: number;
             /** Done */
             done: number;
             /** Group Number */
