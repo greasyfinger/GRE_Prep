@@ -20,6 +20,7 @@ import { useTheme } from './theme';
 const NAV_ITEMS: { to: string; label: string }[] = [
   { to: '/', label: 'Dashboard' },
   { to: '/learn', label: 'Learn' },
+  { to: '/practice', label: 'Practice' },
   { to: '/review', label: 'Review' },
   { to: '/backlog', label: 'Backlog' },
 ];

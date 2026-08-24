@@ -126,6 +126,7 @@ function CurrentGroupFocus({ groups }: { groups: GroupCompletion[] }) {
         <Flex direction="column" gap="size-150">
           {/* Progress bar */}
           <div
+            role="img"
             aria-label={`Group ${group_number}: ${introduced} of ${total} introduced, ${done} done`}
             style={{
               position: 'relative',
@@ -282,7 +283,13 @@ function GroupTable({ groups }: { groups: GroupCompletion[] }) {
   const sorted = [...groups].sort((a, b) => a.group_number - b.group_number);
 
   return (
-    <div style={{ overflowX: 'auto', maxWidth: '100%' }} data-testid="group-table-wrapper">
+    <div
+      style={{ overflowX: 'auto', maxWidth: '100%' }}
+      data-testid="group-table-wrapper"
+      tabIndex={0}
+      role="region"
+      aria-label="Group-wise progress (scrollable)"
+    >
       <table
         data-testid="group-table"
         style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.9rem' }}
@@ -498,7 +505,12 @@ export function DashboardPage() {
           {metrics && (metrics.weak_words ?? []).length > 0 && (
             <View flex minWidth="size-3000">
               <Disclosure summary="Weak words" testId="weak-words-disclosure">
-                <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+                <div
+                  style={{ overflowX: 'auto', maxWidth: '100%' }}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Weak words (scrollable)"
+                >
                   <table
                     data-testid="weak-words-table"
                     style={{ borderCollapse: 'collapse', width: '100%' }}
