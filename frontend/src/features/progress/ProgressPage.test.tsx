@@ -138,6 +138,40 @@ describe('ProgressPage', () => {
     expect(screen.getByTestId('loading-state')).toBeInTheDocument();
   });
 
+  it('renders the group grid as the top-level headline section', async () => {
+    renderWithProviders(<ProgressPage />);
+    await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
+
+    // Group grid is present and shows both groups
+    const gridSection = screen.getByTestId('group-grid-section');
+    expect(gridSection).toBeInTheDocument();
+    expect(screen.getByTestId('group-grid')).toBeInTheDocument();
+    expect(screen.getByTestId('group-card-1')).toBeInTheDocument();
+    expect(screen.getByTestId('group-card-2')).toBeInTheDocument();
+  });
+
+  it('shows per-group introduced and done figures', async () => {
+    renderWithProviders(<ProgressPage />);
+    await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
+
+    // Group 1: 10 done (20%), 30 introduced (60%)
+    expect(screen.getByTestId('group-card-1-done-label')).toHaveTextContent('Done 10 (20%)');
+    expect(screen.getByTestId('group-card-1-intro-label')).toHaveTextContent('Introduced 30 (60%)');
+
+    // Group 2: 2 done (4%), 10 introduced (20%)
+    expect(screen.getByTestId('group-card-2-done-label')).toHaveTextContent('Done 2 (4%)');
+    expect(screen.getByTestId('group-card-2-intro-label')).toHaveTextContent('Introduced 10 (20%)');
+  });
+
+  it('group grid has an accessible text table', async () => {
+    renderWithProviders(<ProgressPage />);
+    await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
+    const table = screen.getByTestId('group-grid-table');
+    expect(table.tagName).toBe('TABLE');
+    expect(table).toHaveTextContent('Group 1');
+    expect(table).toHaveTextContent('Group 2');
+  });
+
   it('renders plan status reconciling with the API', async () => {
     renderWithProviders(<ProgressPage />);
     await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
@@ -156,21 +190,24 @@ describe('ProgressPage', () => {
     expect(screen.getByTestId('stat-retention')).toHaveTextContent('87%');
   });
 
-  it('charts have text-alternative tables', async () => {
+  it('confidence chart has a text-alternative table', async () => {
     renderWithProviders(<ProgressPage />);
     await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
-    // Confidence chart exposes a data table with the same values.
     const table = screen.getByTestId('confidence-chart-table');
     expect(table.tagName).toBe('TABLE');
     expect(table).toHaveTextContent('high');
     expect(table).toHaveTextContent('20');
-    // Group chart also has a table.
-    expect(screen.getByTestId('group-chart-table')).toBeInTheDocument();
   });
 
-  it('lists weak words and confusion pairs', async () => {
+  it('weak words and confusion pairs are inside disclosures (reachable but de-emphasized)', async () => {
     renderWithProviders(<ProgressPage />);
     await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
+
+    // The disclosure wrappers are present
+    expect(screen.getByTestId('weak-words-disclosure')).toBeInTheDocument();
+    expect(screen.getByTestId('confusion-pairs-disclosure')).toBeInTheDocument();
+
+    // The content is still in the DOM (accessible via disclosure)
     expect(screen.getByTestId('weak-words-table')).toHaveTextContent('abate');
     expect(screen.getByTestId('confusion-pairs')).toHaveTextContent('cogent');
   });
@@ -200,5 +237,15 @@ describe('ProgressPage', () => {
     await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
     expect(screen.getByTestId('weak-words-empty')).toBeInTheDocument();
     expect(screen.getByTestId('confusion-empty')).toBeInTheDocument();
+  });
+
+  it('shows empty group grid state when group_completion is empty', async () => {
+    vi.stubGlobal(
+      'fetch',
+      routedFetch({ metrics: { ...METRICS, group_completion: [] } }),
+    );
+    renderWithProviders(<ProgressPage />);
+    await waitFor(() => expect(screen.getByTestId('progress-page')).toBeInTheDocument());
+    expect(screen.getByTestId('group-grid-empty')).toBeInTheDocument();
   });
 });

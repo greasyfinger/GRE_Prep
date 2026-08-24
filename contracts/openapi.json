@@ -114,6 +114,65 @@
         "title": "BacklogMoveResponse",
         "type": "object"
       },
+      "ChatMessage": {
+        "description": "A single turn in a multi-turn tutor chat conversation.",
+        "properties": {
+          "content": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "pattern": "^(user|assistant)$",
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatMessage",
+        "type": "object"
+      },
+      "ChatRequest": {
+        "description": "Request body for POST /tutor/{slug}/chat.\n\n``messages`` is the running conversation (newest last).  The service caps\nhistory internally so the caller need not trim it.",
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "minItems": 1,
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
+      "ChatResponse": {
+        "description": "Response from POST /tutor/{slug}/chat.\n\n``available`` is False for any graceful fallback (model down, timeout,\nerror).  ``reply`` is the assistant's plain-text response; it is an empty\nstring when ``available`` is False.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "reply": {
+            "default": "",
+            "title": "Reply",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "ChatResponse",
+        "type": "object"
+      },
       "ConfusionPairOut": {
         "properties": {
           "count": {
@@ -2738,6 +2797,59 @@
           }
         },
         "summary": "Ask the tutor about a word",
+        "tags": [
+          "tutor"
+        ]
+      }
+    },
+    "/api/v1/tutor/{slug}/chat": {
+      "post": {
+        "description": "Send a conversation turn to the tutor and receive a grounded reply.\n\nThe running conversation is passed as ``messages`` (newest last); history\nis capped server-side.  Returns ``available=false`` with an empty reply on\nany model failure — never blocks the study flow.",
+        "operationId": "chat_tutor_api_v1_tutor__slug__chat_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Multi-turn grounded chat with the tutor about a word",
         "tags": [
           "tutor"
         ]

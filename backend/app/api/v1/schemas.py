@@ -477,3 +477,32 @@ class MarkLearnedResponse(BaseModel):
     created: bool
     event: ReviewEventOut
     scheduler_state: SchedulerStateOut
+
+
+class ChatMessage(BaseModel):
+    """A single turn in a multi-turn tutor chat conversation."""
+
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    """Request body for POST /tutor/{slug}/chat.
+
+    ``messages`` is the running conversation (newest last).  The service caps
+    history internally so the caller need not trim it.
+    """
+
+    messages: list[ChatMessage] = Field(min_length=1)
+
+
+class ChatResponse(BaseModel):
+    """Response from POST /tutor/{slug}/chat.
+
+    ``available`` is False for any graceful fallback (model down, timeout,
+    error).  ``reply`` is the assistant's plain-text response; it is an empty
+    string when ``available`` is False.
+    """
+
+    available: bool
+    reply: str = ""

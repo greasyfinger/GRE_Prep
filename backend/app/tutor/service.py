@@ -28,7 +28,7 @@ from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass
 from typing import Any
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.output_parsers import JsonOutputParser, PydanticOutputParser
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -64,6 +64,19 @@ class TutorResult:
     response: dict[str, Any] | None = None  # validated model_dump of the schema
     error: str | None = None
     tool_calls_made: int = 0  # how many allowlisted tool calls the graph ran
+
+
+@dataclass
+class ChatResult:
+    """Result of a single multi-turn chat turn.
+
+    ``available`` is False for any graceful fallback (model down, timeout,
+    any exception).  ``reply`` is the assistant's plain-text response; empty
+    string when ``available`` is False.
+    """
+
+    available: bool
+    reply: str = ""
 
 
 @dataclass
@@ -141,6 +154,65 @@ class TutorService:
         return TutorResult(
             action=action, available=True, response=validated, tool_calls_made=tool_calls
         )
+
+    def chat(
+        self,
+        *,
+        word_id: int,
+        messages: list[dict[str, str]],
+    ) -> ChatResult:
+        """Produce a single grounded free-text reply for a multi-turn chat.
+
+        ``messages`` is the running conversation as a list of
+        ``{"role": "user"|"assistant", "content": str}`` dicts, newest last.
+        History is capped to the last :data:`_CHAT_HISTORY_LIMIT` messages before
+        the model call.  Any failure returns ``ChatResult(available=False)`` —
+        the caller always gets HTTP 200.
+        """
+        if self._client is None:
+            return ChatResult(available=False)
+
+        try:
+            context = build_tutor_context(self._session, word_id)
+        except LookupError:
+            return ChatResult(available=False)
+
+        system_prompt = (
+            "You are a concise GRE vocabulary tutor. "
+            "Answer ONLY using the verified facts provided below — "
+            "do NOT invent etymology, example sentences, dates, or quotations "
+            "that are not in the context. "
+            "Be conversational and brief.\n\n"
+            "--- WORD CONTEXT ---\n"
+            f"{context.render_prompt_context()}\n"
+            "--- END CONTEXT ---"
+        )
+
+        # Cap history and convert to LangChain messages.
+        capped = messages[-_CHAT_HISTORY_LIMIT:]
+        lc_messages: list[BaseMessage] = [SystemMessage(content=system_prompt)]
+        for msg in capped:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            if role == "assistant":
+                lc_messages.append(AIMessage(content=content))
+            else:
+                lc_messages.append(HumanMessage(content=content))
+
+        pool = ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(self._client.generate_with_tools, lc_messages, [])
+        try:
+            turn = future.result(timeout=self._timeout)
+        except FuturesTimeout:
+            pool.shutdown(wait=False)
+            return ChatResult(available=False)
+        except Exception:
+            pool.shutdown(wait=False)
+            return ChatResult(available=False)
+        pool.shutdown(wait=True)
+
+        reply = turn.text.strip() if turn.text else ""
+        return ChatResult(available=True, reply=reply)
 
     def _run_with_timeout(
         self, context: Any, action: TutorAction, instruction: str, meta: GenerationMeta
@@ -263,3 +335,7 @@ def _default_instruction(action: TutorAction) -> str:
 
 
 _GLOBAL_CACHE: dict[str, _CacheEntry] = {}
+
+# Maximum number of conversation turns forwarded to the model for chat.
+# Keeps prompts bounded; the caller may send a longer history.
+_CHAT_HISTORY_LIMIT: int = 12

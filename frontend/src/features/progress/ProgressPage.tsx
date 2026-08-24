@@ -1,8 +1,20 @@
 /**
- * Progress & plan page: schedule-drift status, accuracy/retention, confidence
- * distribution, weak words, confusion pairs, group completion, daily activity,
- * and motivation cards. All values come from the analytics API and reconcile
- * with it; charts carry text alternatives; layout is responsive.
+ * Progress & plan page: group completion (headline), schedule-drift status,
+ * accuracy/retention stat tiles, confidence distribution, daily activity,
+ * and (de-emphasized) weak-words / confusion pairs behind disclosures.
+ *
+ * Layout order (priority ↓):
+ *  1. Motivation cards
+ *  2. Group completion grid (headline — most scannable)
+ *  3. Study plan status + drift tiles
+ *  4. Accuracy & retention stat tiles
+ *  5. Confidence distribution + daily activity
+ *  6. Weak words (collapsed <details>)
+ *  7. Confusion pairs (collapsed <details>)
+ *  8. Plan settings form
+ *
+ * All values come from the analytics API and reconcile with it; charts carry
+ * text alternatives; layout is responsive.
  */
 import { useQuery } from '@tanstack/react-query';
 import { Divider, Flex, Heading, StatusLight, Text, View } from '@adobe/react-spectrum';
@@ -17,6 +29,7 @@ import {
 import { ApiError, NetworkError } from '../../api/client';
 import { BackendUnavailable, ErrorState, LoadingState } from '../../components/states';
 import { AccessibleBarChart, type BarDatum } from './AccessibleBarChart';
+import { GroupGrid } from './GroupGrid';
 import { MotivationCards } from './MotivationCards';
 import { PlanSettingsForm } from './PlanSettingsForm';
 
@@ -180,20 +193,38 @@ function ConfusionSection({ metrics }: { metrics: Metrics }) {
   );
 }
 
-function GroupCompletionSection({ metrics }: { metrics: Metrics }) {
-  const data: BarDatum[] = (metrics.group_completion ?? []).map((g) => ({
-    label: `G${g.group_number}`,
-    value: g.introduced,
-    secondary: g.total,
-    secondaryLabel: 'Total',
-  }));
+/** Styled <details> disclosure wrapper for de-emphasized sections. */
+function Disclosure({
+  summary,
+  children,
+  testId,
+}: {
+  summary: string;
+  children: React.ReactNode;
+  testId?: string;
+}) {
   return (
-    <AccessibleBarChart
-      title="Group completion (introduced of total)"
-      data={data}
-      valueLabel="Introduced"
-      testId="group-chart"
-    />
+    <details
+      data-testid={testId}
+      style={{
+        borderRadius: '6px',
+        border: '1px solid var(--spectrum-global-color-gray-300, #d3d3d3)',
+        padding: '8px 12px',
+      }}
+    >
+      <summary
+        style={{
+          cursor: 'pointer',
+          fontWeight: 600,
+          fontSize: '0.95rem',
+          listStyle: 'disclosure-closed',
+          userSelect: 'none',
+        }}
+      >
+        {summary}
+      </summary>
+      <div style={{ marginTop: '8px' }}>{children}</div>
+    </details>
   );
 }
 
@@ -246,15 +277,25 @@ export function ProgressPage() {
     <View data-testid="progress-page">
       <Heading level={2}>Progress &amp; plan</Heading>
 
+      {/* 1. Motivation cards */}
       {motivationQuery.data ? <MotivationCards cards={motivationQuery.data} /> : null}
 
-      <View marginTop="size-300">
+      {/* 2. Group completion — HEADLINE */}
+      <View marginTop="size-300" data-testid="group-grid-section">
+        <GroupGrid groups={metrics.group_completion ?? []} />
+      </View>
+
+      <Divider size="S" marginY="size-300" />
+
+      {/* 3. Study plan status */}
+      <View>
         <Heading level={3}>Study plan</Heading>
         <PlanStatusSection plan={plan} />
       </View>
 
       <Divider size="S" marginY="size-300" />
 
+      {/* 4. Accuracy & retention stat tiles */}
       <Heading level={3}>Accuracy &amp; retention</Heading>
       <Flex gap="size-200" wrap>
         <StatTile
@@ -277,37 +318,43 @@ export function ProgressPage() {
 
       <Divider size="S" marginY="size-300" />
 
+      {/* 5. Confidence + daily activity */}
       <Flex direction={{ base: 'column', M: 'row' }} gap="size-400" wrap>
         <View flex minWidth="size-3000">
           <Heading level={3}>Confidence</Heading>
           <ConfidenceSection metrics={metrics} />
         </View>
         <View flex minWidth="size-3000">
-          <Heading level={3}>Group completion</Heading>
-          <GroupCompletionSection metrics={metrics} />
+          <Heading level={3}>Daily activity</Heading>
+          <ActivitySection metrics={metrics} />
         </View>
       </Flex>
 
       <Divider size="S" marginY="size-300" />
 
-      <Heading level={3}>Daily activity</Heading>
-      <ActivitySection metrics={metrics} />
-
-      <Divider size="S" marginY="size-300" />
-
-      <Flex direction={{ base: 'column', M: 'row' }} gap="size-400" wrap>
+      {/* 6 & 7. Weak words + Confusion pairs — de-emphasized disclosures */}
+      <Flex direction={{ base: 'column', M: 'row' }} gap="size-300" wrap>
         <View flex minWidth="size-3000">
-          <Heading level={3}>Weak words</Heading>
-          <WeakWordsSection metrics={metrics} />
+          <Disclosure
+            summary="Weak words"
+            testId="weak-words-disclosure"
+          >
+            <WeakWordsSection metrics={metrics} />
+          </Disclosure>
         </View>
         <View flex minWidth="size-3000">
-          <Heading level={3}>Confusion pairs</Heading>
-          <ConfusionSection metrics={metrics} />
+          <Disclosure
+            summary="Confusion pairs"
+            testId="confusion-pairs-disclosure"
+          >
+            <ConfusionSection metrics={metrics} />
+          </Disclosure>
         </View>
       </Flex>
 
       <Divider size="S" marginY="size-300" />
 
+      {/* 8. Plan settings */}
       <Heading level={3}>Plan settings</Heading>
       <PlanSettingsForm />
     </View>

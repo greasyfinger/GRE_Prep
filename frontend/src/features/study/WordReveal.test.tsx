@@ -4,6 +4,8 @@ import { renderWithProviders } from '../../test/renderWithProviders';
 import { WordReveal } from './WordReveal';
 import type { WordDetail } from '../../api/catalog';
 
+// ─── Fixtures ────────────────────────────────────────────────────────────────
+
 const ENRICHED: WordDetail = {
   id: 1,
   slug: 'abate',
@@ -64,6 +66,22 @@ const ENRICHED: WordDetail = {
   ],
 };
 
+/** Word with a Greek-containing etymology for sanitisation tests */
+const WITH_GREEK_ETYMOLOGY: WordDetail = {
+  ...ENRICHED,
+  etymologies: [
+    {
+      part_of_speech: 'adjective',
+      lemma: null,
+      text: 'From Ancient Greek αὐστηρός (austēros, "bitter, harsh"), related to αὔω (auō).',
+      source_name: 'English Wiktionary (Kaikki)',
+      license: 'CC-BY-SA-4.0',
+      license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      canonical_url: 'https://en.wiktionary.org/wiki/austere',
+    },
+  ],
+};
+
 const BARE: WordDetail = {
   ...ENRICHED,
   etymologies: [],
@@ -76,44 +94,144 @@ const WITH_PRONUNCIATION_URL: WordDetail = {
   pronunciation_url: 'https://gregmat-polly.s3.amazonaws.com/abate-pronunciation.mp3',
 };
 
-describe('WordReveal enrichment attribution', () => {
-  it('renders etymology with accessible Wiktionary CC BY-SA attribution', () => {
+// ─── No inline provenance ────────────────────────────────────────────────────
+
+describe('WordReveal — no inline provenance badges', () => {
+  it('does not render any "Imported ·" chip in the learning flow', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    expect(screen.queryByText(/Imported\s*·/)).not.toBeInTheDocument();
+  });
+
+  it('does not render any "Imported" badge on examples', () => {
+    const word: WordDetail = {
+      ...ENRICHED,
+      examples: [{ text: 'The storm abated.', source_name: 'Some Source', license: 'CC0-1.0' }],
+    };
+    renderWithProviders(<WordReveal word={word} />);
+    expect(screen.queryByText(/Imported/)).not.toBeInTheDocument();
+  });
+
+  it('does not render inline "Sourced ·" attribution under pronunciation', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const section = screen.getByTestId('pronunciation-section');
+    expect(within(section).queryByText(/Sourced\s*·/)).not.toBeInTheDocument();
+  });
+
+  it('does not render inline "Sourced ·" attribution under etymology', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const section = screen.getByTestId('etymology-section');
+    expect(within(section).queryByText(/Sourced\s*·/)).not.toBeInTheDocument();
+  });
+
+  it('does not render inline "Sourced ·" attribution under relations', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const section = screen.getByTestId('relations-section');
+    expect(within(section).queryByText(/Sourced\s*·/)).not.toBeInTheDocument();
+  });
+});
+
+// ─── Sources & licenses disclosure ──────────────────────────────────────────
+
+describe('WordReveal — Sources & licenses disclosure', () => {
+  it('renders a collapsed disclosure element at the bottom', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const disclosure = screen.getByTestId('sources-disclosure');
+    expect(disclosure).toBeInTheDocument();
+    // The <details> should be present; content is hidden until opened
+    const details = disclosure.querySelector('details');
+    expect(details).toBeInTheDocument();
+    expect(details).not.toHaveAttribute('open');
+  });
+
+  it('disclosure summary text is "Sources & licenses"', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const disclosure = screen.getByTestId('sources-disclosure');
+    const summary = disclosure.querySelector('summary');
+    expect(summary).toBeInTheDocument();
+    expect(summary?.textContent).toContain('Sources');
+    expect(summary?.textContent).toContain('licenses');
+  });
+
+  it('disclosure content contains Wiktionary source name', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const content = screen.getByTestId('sources-disclosure-content');
+    // Pronunciation + etymology both from Wiktionary — deduplicated to one entry
+    const wiktEntries = within(content).getAllByText(/English Wiktionary/);
+    expect(wiktEntries.length).toBe(1);
+  });
+
+  it('disclosure content contains CC-BY-SA-4.0 license link', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const content = screen.getByTestId('sources-disclosure-content');
+    // Pronunciation + etymology both from Wiktionary → one deduplicated entry
+    const licenseLinks = within(content).getAllByRole('link', { name: /License: CC-BY-SA-4.0/ });
+    expect(licenseLinks.length).toBeGreaterThanOrEqual(1);
+    expect(licenseLinks[0]).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+  });
+
+  it('disclosure content contains Open English WordNet (deduplicated)', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const content = screen.getByTestId('sources-disclosure-content');
+    // OEWN appears twice in relations but should be deduplicated in the disclosure
+    const oewnEntries = within(content).getAllByText(/Open English WordNet/);
+    expect(oewnEntries.length).toBe(1);
+  });
+
+  it('does not render the disclosure when word has no sourced data', () => {
+    const noSources: WordDetail = {
+      ...BARE,
+      definitions: [],
+    };
+    renderWithProviders(<WordReveal word={noSources} />);
+    expect(screen.queryByTestId('sources-disclosure')).not.toBeInTheDocument();
+  });
+});
+
+// ─── Etymology sanitisation ──────────────────────────────────────────────────
+
+describe('WordReveal — etymology sanitisation', () => {
+  it('renders etymology text without Greek characters', () => {
+    renderWithProviders(<WordReveal word={WITH_GREEK_ETYMOLOGY} />);
+    const section = screen.getByTestId('etymology-section');
+    const etymText = section.textContent ?? '';
+    // No Greek Unicode block characters (U+0370–U+03FF)
+    expect(etymText).not.toMatch(/[\u0370-\u03FF]/);
+  });
+
+  it('preserves readable English context in etymology after stripping', () => {
+    renderWithProviders(<WordReveal word={WITH_GREEK_ETYMOLOGY} />);
+    const section = screen.getByTestId('etymology-section');
+    expect(within(section).getByText(/From Ancient Greek/)).toBeInTheDocument();
+  });
+
+  it('renders normal Latin etymology unchanged', () => {
     renderWithProviders(<WordReveal word={ENRICHED} />);
     const section = screen.getByTestId('etymology-section');
     expect(within(section).getByText(/From Latin battuere/)).toBeInTheDocument();
-    // Attribution badge names the source (visible + read by AT).
-    expect(within(section).getByText(/Sourced · English Wiktionary/)).toBeInTheDocument();
-    // License is a keyboard-focusable link to the license text.
-    const licenseLink = within(section).getByRole('link', { name: /License: CC-BY-SA-4.0/ });
-    expect(licenseLink).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
   });
+});
 
-  it('renders lexical relations grouped by kind with OEWN attribution', () => {
-    renderWithProviders(<WordReveal word={ENRICHED} />);
-    const section = screen.getByTestId('relations-section');
-    expect(within(section).getByText(/Synonyms:/)).toBeInTheDocument();
-    expect(within(section).getByText(/Broader terms:/)).toBeInTheDocument();
-    expect(within(section).getAllByText(/Sourced · Open English WordNet/).length).toBe(2);
-  });
+// ─── Pronunciation (keep audio players) ─────────────────────────────────────
 
-  it('renders pronunciation IPA with attribution', () => {
+describe('WordReveal — pronunciations with audio', () => {
+  it('renders IPA text', () => {
     renderWithProviders(<WordReveal word={ENRICHED} />);
     const section = screen.getByTestId('pronunciation-section');
     expect(within(section).getByText('/əˈbeɪt/')).toBeInTheDocument();
   });
 
-  it('renders an inline audio player for Wiktionary audio_url in pronunciations list', () => {
+  it('renders audio player for Wiktionary audio_url', () => {
     renderWithProviders(<WordReveal word={ENRICHED} />);
     const section = screen.getByTestId('pronunciation-section');
     const player = within(section).getByTestId('pronunciation-audio-wikt');
     expect(player.tagName.toLowerCase()).toBe('audio');
     expect(player).toHaveAttribute('src', 'https://example.invalid/abate.ogg');
     expect(player).toHaveAttribute('aria-label', 'Pronunciation audio for abate');
-    // Old link is gone; audio element replaced it
+    // No link fallback — audio element is the player
     expect(within(section).queryByRole('link', { name: /audio/i })).not.toBeInTheDocument();
   });
 
-  it('renders a top-level inline audio player when pronunciation_url is present', () => {
+  it('renders top-level audio player when pronunciation_url is present', () => {
     renderWithProviders(<WordReveal word={WITH_PRONUNCIATION_URL} />);
     const player = screen.getByTestId('pronunciation-audio');
     expect(player.tagName.toLowerCase()).toBe('audio');
@@ -129,20 +247,78 @@ describe('WordReveal enrichment attribution', () => {
     expect(screen.queryByTestId('pronunciation-audio')).not.toBeInTheDocument();
   });
 
-  it('Wiktionary attribution is still shown alongside the audio player', () => {
+  it('renders multiple pronunciation entries with individual audio players', () => {
+    const multiPron: WordDetail = {
+      ...ENRICHED,
+      pronunciations: [
+        {
+          ipa: '/əˈbeɪt/',
+          audio_url: 'https://example.invalid/abate-us.ogg',
+          source_name: 'English Wiktionary (Kaikki)',
+          license: 'CC-BY-SA-4.0',
+          license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+        },
+        {
+          ipa: '/əˈbeɪt/',
+          audio_url: 'https://example.invalid/abate-uk.ogg',
+          source_name: 'English Wiktionary (Kaikki)',
+          license: 'CC-BY-SA-4.0',
+          license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+        },
+      ],
+    };
+    renderWithProviders(<WordReveal word={multiPron} />);
+    const players = screen.getAllByTestId('pronunciation-audio-wikt');
+    expect(players.length).toBe(2);
+  });
+});
+
+// ─── Definitions (clean, no chips) ──────────────────────────────────────────
+
+describe('WordReveal — definitions display', () => {
+  it('renders part of speech and definition text', () => {
     renderWithProviders(<WordReveal word={ENRICHED} />);
-    const section = screen.getByTestId('pronunciation-section');
-    expect(within(section).getByText(/Sourced · English Wiktionary/)).toBeInTheDocument();
-    const licenseLink = within(section).getByRole('link', { name: /License: CC-BY-SA-4.0/ });
-    expect(licenseLink).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+    expect(screen.getByText('verb')).toBeInTheDocument();
+    expect(screen.getByText('to lessen')).toBeInTheDocument();
   });
 
+  it('renders synonyms line', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    expect(screen.getByText(/Synonyms: subside/)).toBeInTheDocument();
+  });
+
+  it('no inline "Imported ·" chips on definitions', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    expect(screen.queryByText(/Imported\s*·/)).not.toBeInTheDocument();
+  });
+});
+
+// ─── Empty state ─────────────────────────────────────────────────────────────
+
+describe('WordReveal — empty enrichment sections', () => {
   it('omits enrichment sections entirely when there is no sourced data', () => {
     renderWithProviders(<WordReveal word={BARE} />);
     expect(screen.queryByTestId('etymology-section')).not.toBeInTheDocument();
     expect(screen.queryByTestId('relations-section')).not.toBeInTheDocument();
     expect(screen.queryByTestId('pronunciation-section')).not.toBeInTheDocument();
-    // Imported definition still shows.
+    // Imported definition still shows
     expect(screen.getByText('to lessen')).toBeInTheDocument();
+  });
+});
+
+// ─── Relations (clean list) ──────────────────────────────────────────────────
+
+describe('WordReveal — lexical relations', () => {
+  it('renders relations grouped by kind', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const section = screen.getByTestId('relations-section');
+    expect(within(section).getByText(/Synonyms:/)).toBeInTheDocument();
+    expect(within(section).getByText(/Broader terms:/)).toBeInTheDocument();
+  });
+
+  it('does not show inline attribution under relation groups', () => {
+    renderWithProviders(<WordReveal word={ENRICHED} />);
+    const section = screen.getByTestId('relations-section');
+    expect(within(section).queryByText(/Sourced\s*·/)).not.toBeInTheDocument();
   });
 });

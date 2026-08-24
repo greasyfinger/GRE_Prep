@@ -424,6 +424,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutor/{slug}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Multi-turn grounded chat with the tutor about a word
+         * @description Send a conversation turn to the tutor and receive a grounded reply.
+         *
+         *     The running conversation is passed as ``messages`` (newest last); history
+         *     is capped server-side.  Returns ``available=false`` with an empty reply on
+         *     any model failure — never blocks the study flow.
+         */
+        post: operations["chat_tutor_api_v1_tutor__slug__chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/version": {
         parameters: {
             query?: never;
@@ -497,6 +521,44 @@ export interface components {
             scheduler_state: components["schemas"]["SchedulerStateOut"];
             /** Section */
             section: string;
+        };
+        /**
+         * ChatMessage
+         * @description A single turn in a multi-turn tutor chat conversation.
+         */
+        ChatMessage: {
+            /** Content */
+            content: string;
+            /** Role */
+            role: string;
+        };
+        /**
+         * ChatRequest
+         * @description Request body for POST /tutor/{slug}/chat.
+         *
+         *     ``messages`` is the running conversation (newest last).  The service caps
+         *     history internally so the caller need not trim it.
+         */
+        ChatRequest: {
+            /** Messages */
+            messages: components["schemas"]["ChatMessage"][];
+        };
+        /**
+         * ChatResponse
+         * @description Response from POST /tutor/{slug}/chat.
+         *
+         *     ``available`` is False for any graceful fallback (model down, timeout,
+         *     error).  ``reply`` is the assistant's plain-text response; it is an empty
+         *     string when ``available`` is False.
+         */
+        ChatResponse: {
+            /** Available */
+            available: boolean;
+            /**
+             * Reply
+             * @default
+             */
+            reply: string;
         };
         /** ConfusionPairOut */
         ConfusionPairOut: {
@@ -1843,6 +1905,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TutorResponseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_tutor_api_v1_tutor__slug__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatResponse"];
                 };
             };
             /** @description Validation Error */

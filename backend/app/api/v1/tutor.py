@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_tutor_service
 from app.api.errors import ProblemException
-from app.api.v1.schemas import TutorRequest, TutorResponseOut
+from app.api.v1.schemas import ChatRequest, ChatResponse, TutorRequest, TutorResponseOut
 from app.catalog.models import Word
 from app.db.session import get_session
 from app.tutor.schemas import TutorAction
@@ -46,3 +46,29 @@ def ask_tutor(
         response=result.response,
         error=result.error,
     )
+
+
+@router.post(
+    "/{slug}/chat",
+    response_model=ChatResponse,
+    summary="Multi-turn grounded chat with the tutor about a word",
+)
+def chat_tutor(
+    slug: str,
+    body: ChatRequest,
+    session: Session = Depends(get_session),
+    tutor: TutorService = Depends(get_tutor_service),
+) -> ChatResponse:
+    """Send a conversation turn to the tutor and receive a grounded reply.
+
+    The running conversation is passed as ``messages`` (newest last); history
+    is capped server-side.  Returns ``available=false`` with an empty reply on
+    any model failure — never blocks the study flow.
+    """
+    word = session.scalars(select(Word).where(Word.slug == slug)).one_or_none()
+    if word is None:
+        raise ProblemException(status_code=404, title="Not found", detail=f"No word {slug!r}")
+
+    messages = [{"role": m.role, "content": m.content} for m in body.messages]
+    result = tutor.chat(word_id=word.id, messages=messages)
+    return ChatResponse(available=result.available, reply=result.reply)
