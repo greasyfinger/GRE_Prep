@@ -14,11 +14,13 @@ import {
   Button,
   Flex,
   Heading,
+  ProgressBar,
   ProgressCircle,
   Text,
   View,
 } from '@adobe/react-spectrum';
 import { fetchQuiz, type GameType } from '../../api/games';
+import { SectionCard, PageLayout } from '../../components/Card';
 
 interface Props {
   type: GameType;
@@ -110,20 +112,44 @@ export function QuizGame({ type, groups, onPlayAgain }: Props) {
   const questions = data.questions;
 
   if (done) {
+    const pct = Math.round((score / questions.length) * 100);
     return (
-      <View paddingTop="size-300">
-        <Heading level={2}>Quiz complete!</Heading>
-        <Text data-testid="quiz-score">
-          Score: {score} / {questions.length}
-        </Text>
-        <Flex gap="size-150" marginTop="size-300">
-          <Button variant="cta" onPress={handlePlayAgain}>
-            Play again
-          </Button>
-          <Button variant="secondary" onPress={onPlayAgain}>
-            Back to setup
-          </Button>
-        </Flex>
+      <View paddingTop="size-300" paddingX="size-200">
+        <PageLayout>
+          <Heading level={2} UNSAFE_style={{ margin: 0 }}>
+            Quiz Complete! 🎉
+          </Heading>
+          <SectionCard elevated>
+            <Flex direction="column" gap="size-200" alignItems="center">
+              <Text
+                data-testid="quiz-score"
+                UNSAFE_style={{ fontSize: '2rem', fontWeight: 700 }}
+              >
+                {score} / {questions.length}
+              </Text>
+              <ProgressBar
+                aria-label="Final score"
+                value={pct}
+                UNSAFE_style={{ width: '100%', maxWidth: '320px' }}
+              />
+              <Text UNSAFE_style={{ color: 'var(--spectrum-global-color-gray-600)' }}>
+                {pct >= 80
+                  ? 'Excellent work!'
+                  : pct >= 50
+                  ? 'Good effort — keep practicing!'
+                  : 'Keep learning and try again!'}
+              </Text>
+            </Flex>
+          </SectionCard>
+          <Flex gap="size-150">
+            <Button variant="cta" onPress={handlePlayAgain}>
+              Play again
+            </Button>
+            <Button variant="secondary" onPress={onPlayAgain}>
+              Back to setup
+            </Button>
+          </Flex>
+        </PageLayout>
       </View>
     );
   }
@@ -135,70 +161,131 @@ export function QuizGame({ type, groups, onPlayAgain }: Props) {
   const isCorrect = isAnswered && chosenIndex === question.answer_index;
 
   return (
-    <View paddingTop="size-300" maxWidth="size-6000">
-      <Flex justifyContent="space-between" alignItems="center" marginBottom="size-100">
-        <Text data-testid="quiz-score">
-          Score: {score} / {questions.length}
-        </Text>
-        <Text>
-          {currentIndex + 1} / {questions.length}
-        </Text>
-      </Flex>
-
-      <Heading level={3} data-testid="quiz-question" marginTop="size-200">
-        {question.kind === 'synonym'
-          ? `Which is a synonym of "${question.word}"?`
-          : `What does "${question.word}" mean?`}
-      </Heading>
-
-      {/* Recycled practice label — not sourced from a curated reference */}
-      <Text
-        data-testid="generated-label"
-        UNSAFE_style={{ fontSize: '0.8em', opacity: 0.65 }}
-      >
-        Practice · recycled from your learned words
-      </Text>
-
-      <Flex direction="column" gap="size-150" marginTop="size-200">
-        {question.options.map((option, i) => {
-          let variant: 'primary' | 'secondary' | 'cta' = 'secondary';
-          if (isAnswered) {
-            if (i === question.answer_index) variant = 'cta';
-          }
-          return (
-            <Button
-              key={i}
-              data-testid="quiz-option"
-              variant={variant}
-              onPress={() => handleChoice(i)}
-              isDisabled={isAnswered}
+    <View paddingTop="size-300" paddingX="size-200">
+      <PageLayout>
+        {/* ── Progress row ─────────────────────────────────────────────── */}
+        <Flex direction="column" gap="size-100">
+          <Flex justifyContent="space-between" alignItems="center">
+            <Text
+              data-testid="quiz-score"
               UNSAFE_style={{
-                textAlign: 'left',
-                justifyContent: 'flex-start',
-                ...(isAnswered && i === question.answer_index
-                  ? { outline: '2px solid var(--spectrum-global-color-green-500)' }
-                  : {}),
-                ...(isAnswered && i === chosenIndex && i !== question.answer_index
-                  ? { outline: '2px solid var(--spectrum-global-color-red-500)' }
-                  : {}),
+                fontSize: '0.85rem',
+                color: 'var(--spectrum-global-color-gray-700)',
               }}
             >
-              {option}
-            </Button>
-          );
-        })}
-      </Flex>
+              Score: {score} / {questions.length}
+            </Text>
+            <Text
+              UNSAFE_style={{
+                fontSize: '0.85rem',
+                color: 'var(--spectrum-global-color-gray-600)',
+              }}
+            >
+              {currentIndex + 1} / {questions.length}
+            </Text>
+          </Flex>
+          <ProgressBar
+            aria-label={`Question ${currentIndex + 1} of ${questions.length}`}
+            value={((currentIndex) / questions.length) * 100}
+            UNSAFE_style={{ width: '100%' }}
+          />
+        </Flex>
 
-      {isAnswered && (
-        <View marginTop="size-200">
-          <Text data-testid="quiz-result">
-            {isCorrect ? '✓ Correct!' : `✗ Incorrect — the answer was: ${question.options[question.answer_index]}`}
-          </Text>
-          <Button variant="primary" onPress={handleNext} marginTop="size-150">
-            {currentIndex < questions.length - 1 ? 'Next' : 'See results'}
-          </Button>
-        </View>
-      )}
+        {/* ── Question card ─────────────────────────────────────────────── */}
+        <SectionCard>
+          <Flex direction="column" gap="size-200">
+            <Heading level={3} data-testid="quiz-question" UNSAFE_style={{ margin: 0 }}>
+              {question.kind === 'synonym'
+                ? `Which is a synonym of "${question.word}"?`
+                : `What does "${question.word}" mean?`}
+            </Heading>
+
+            {/* Recycled practice label — not sourced from a curated reference */}
+            <Text
+              data-testid="generated-label"
+              UNSAFE_style={{ fontSize: '0.78rem', opacity: 0.6 }}
+            >
+              Practice · recycled from your learned words
+            </Text>
+
+            {/* ── Options ─────────────────────────────────────────────────── */}
+            <Flex direction="column" gap="size-100">
+              {question.options.map((option, i) => {
+                const isThisCorrect = i === question.answer_index;
+                const isThisChosen = i === chosenIndex;
+
+                // After answering: correct answer → green; chosen wrong → red
+                let borderColor = 'var(--spectrum-global-color-gray-300)';
+                let bgColor = 'transparent';
+                let textColor = 'var(--spectrum-global-color-gray-900)';
+
+                if (isAnswered) {
+                  if (isThisCorrect) {
+                    borderColor = 'var(--spectrum-global-color-green-500)';
+                    bgColor = 'var(--spectrum-global-color-green-100)';
+                    textColor = 'var(--spectrum-global-color-green-900)';
+                  } else if (isThisChosen) {
+                    borderColor = 'var(--spectrum-global-color-red-500)';
+                    bgColor = 'var(--spectrum-global-color-red-100)';
+                    textColor = 'var(--spectrum-global-color-red-900)';
+                  }
+                }
+
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    data-testid="quiz-option"
+                    onClick={() => handleChoice(i)}
+                    disabled={isAnswered}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '12px 16px',
+                      borderRadius: '6px',
+                      border: `2px solid ${borderColor}`,
+                      background: bgColor,
+                      color: textColor,
+                      fontWeight: isAnswered && isThisCorrect ? 600 : 400,
+                      fontSize: '0.95rem',
+                      cursor: isAnswered ? 'default' : 'pointer',
+                      transition: 'background 0.15s, border-color 0.15s',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </Flex>
+
+            {/* ── Result + Next ────────────────────────────────────────────── */}
+            {isAnswered && (
+              <Flex direction="column" gap="size-100">
+                <Text
+                  data-testid="quiz-result"
+                  UNSAFE_style={{
+                    fontWeight: 600,
+                    color: isCorrect
+                      ? 'var(--spectrum-global-color-green-700)'
+                      : 'var(--spectrum-global-color-red-700)',
+                  }}
+                >
+                  {isCorrect
+                    ? '✓ Correct!'
+                    : `✗ Incorrect — the answer was: ${question.options[question.answer_index]}`}
+                </Text>
+                <View>
+                  <Button variant="primary" onPress={handleNext}>
+                    {currentIndex < questions.length - 1 ? 'Next' : 'See results'}
+                  </Button>
+                </View>
+              </Flex>
+            )}
+          </Flex>
+        </SectionCard>
+
+      </PageLayout>
     </View>
   );
 }

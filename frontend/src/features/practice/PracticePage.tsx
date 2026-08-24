@@ -9,8 +9,6 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
-  Checkbox,
-  CheckboxGroup,
   Flex,
   Heading,
   ProgressCircle,
@@ -21,6 +19,7 @@ import {
 import { fetchGameOptions, type GameType } from '../../api/games';
 import { QuizGame } from './QuizGame';
 import { MatchingGame } from './MatchingGame';
+import { SectionCard } from '../../components/Card';
 
 type GameKind = 'quiz' | 'matching';
 
@@ -33,13 +32,30 @@ interface GameState {
 // Minimum eligible words required to start each game type.
 const MIN_ELIGIBLE: Record<GameKind, number> = { quiz: 4, matching: 2 };
 
+/** Small uppercase field label, muted — used for section headings in the form. */
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <Text
+      UNSAFE_style={{
+        fontSize: '0.7rem',
+        fontWeight: 600,
+        letterSpacing: '0.08em',
+        textTransform: 'uppercase',
+        color: 'var(--spectrum-global-color-gray-700)',
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
 export function PracticePage() {
   const [gameKind, setGameKind] = useState<GameKind>('quiz');
   const [gameType, setGameType] = useState<GameType>('definition');
   const [selectedGroups, setSelectedGroups] = useState<number[]>([]);
   const [activeGame, setActiveGame] = useState<GameState | null>(null);
 
-  const { data: options, isFetching } = useQuery({
+  const { data: options, isPending } = useQuery({
     queryKey: ['game-options', gameType],
     queryFn: ({ signal }) => fetchGameOptions(gameType, signal),
   });
@@ -57,6 +73,12 @@ export function PracticePage() {
 
   function handlePlayAgain() {
     setActiveGame(null);
+  }
+
+  function toggleGroup(groupNum: number) {
+    setSelectedGroups((prev) =>
+      prev.includes(groupNum) ? prev.filter((g) => g !== groupNum) : [...prev, groupNum],
+    );
   }
 
   if (activeGame) {
@@ -83,115 +105,184 @@ export function PracticePage() {
   const notEnough = totalEligible < minNeeded;
 
   return (
-    <View data-testid="practice-page" paddingTop="size-300">
-      <Heading level={2}>Practice</Heading>
-
-      {/* ── Game selector ───────────────────────────────────────────── */}
-      <Flex direction="column" gap="size-200" marginTop="size-300">
-        <Heading level={3} UNSAFE_style={{ fontSize: '1rem', margin: 0 }}>
-          Game
-        </Heading>
-        <Flex gap="size-150" wrap>
-          <ToggleButton
-            data-testid="game-quiz"
-            isSelected={gameKind === 'quiz'}
-            onPress={() => setGameKind('quiz')}
-          >
-            Quiz
-          </ToggleButton>
-          <ToggleButton
-            data-testid="game-matching"
-            isSelected={gameKind === 'matching'}
-            onPress={() => setGameKind('matching')}
-          >
-            Matching
-          </ToggleButton>
-        </Flex>
-
-        {/* ── Type selector ─────────────────────────────────────────── */}
-        <Heading level={3} UNSAFE_style={{ fontSize: '1rem', margin: 0 }}>
-          Type
-        </Heading>
-        <Flex gap="size-150" wrap>
-          <ToggleButton
-            data-testid="type-definition"
-            isSelected={gameType === 'definition'}
-            onPress={() => handleTypeChange('definition')}
-          >
-            Definition
-          </ToggleButton>
-          <ToggleButton
-            data-testid="type-synonym"
-            isSelected={gameType === 'synonym'}
-            onPress={() => handleTypeChange('synonym')}
-          >
-            Synonym
-          </ToggleButton>
-          <ToggleButton
-            data-testid="type-both"
-            isSelected={gameType === 'both'}
-            onPress={() => handleTypeChange('both')}
-          >
-            Both
-          </ToggleButton>
-        </Flex>
-
-        {/* ── Group selector ────────────────────────────────────────── */}
-        <Heading level={3} UNSAFE_style={{ fontSize: '1rem', margin: 0 }}>
-          Groups{' '}
-          <Text UNSAFE_style={{ fontWeight: 400, fontSize: '0.875rem', color: 'inherit' }}>
-            (empty = all)
-          </Text>
+    <View data-testid="practice-page" paddingTop="size-400" paddingX="size-200">
+      <Flex direction="column" gap="size-300" maxWidth="size-6000" marginX="auto">
+        {/* Page title */}
+        <Heading level={2} UNSAFE_style={{ margin: 0 }}>
+          Practice
         </Heading>
 
-        {isFetching ? (
-          <ProgressCircle aria-label="Loading groups…" isIndeterminate size="S" />
-        ) : options && options.groups.length > 0 ? (
-          <CheckboxGroup
-            aria-label="Select groups"
-            value={selectedGroups.map(String)}
-            onChange={(vals) => setSelectedGroups(vals.map(Number))}
-          >
-            <Flex gap="size-100" wrap>
-              {options.groups.map((g) => (
-                <Checkbox
-                  key={g.group_number}
-                  data-testid={`group-option-${g.group_number}`}
-                  value={String(g.group_number)}
+        <SectionCard>
+          <Flex direction="column" gap="size-300">
+
+            {/* ── Game selector ─────────────────────────────────────────── */}
+            <Flex direction="column" gap="size-100">
+              <FieldLabel>Game</FieldLabel>
+              <Flex gap="size-100" wrap>
+                <ToggleButton
+                  data-testid="game-quiz"
+                  isSelected={gameKind === 'quiz'}
+                  onPress={() => setGameKind('quiz')}
+                  UNSAFE_style={
+                    gameKind === 'quiz'
+                      ? {
+                          backgroundColor: 'var(--spectrum-global-color-blue-400)',
+                          color: 'var(--spectrum-global-color-gray-50)',
+                          borderColor: 'var(--spectrum-global-color-blue-500)',
+                          fontWeight: 600,
+                        }
+                      : {}
+                  }
                 >
-                  Group {g.group_number} ({g.eligible_count})
-                </Checkbox>
-              ))}
+                  Quiz
+                </ToggleButton>
+                <ToggleButton
+                  data-testid="game-matching"
+                  isSelected={gameKind === 'matching'}
+                  onPress={() => setGameKind('matching')}
+                  UNSAFE_style={
+                    gameKind === 'matching'
+                      ? {
+                          backgroundColor: 'var(--spectrum-global-color-blue-400)',
+                          color: 'var(--spectrum-global-color-gray-50)',
+                          borderColor: 'var(--spectrum-global-color-blue-500)',
+                          fontWeight: 600,
+                        }
+                      : {}
+                  }
+                >
+                  Matching
+                </ToggleButton>
+              </Flex>
             </Flex>
-          </CheckboxGroup>
-        ) : null}
 
-        {/* ── Empty / not-enough state ──────────────────────────────── */}
-        {!isFetching && notEnough && (
-          <View
-            data-testid="practice-empty"
-            backgroundColor="gray-100"
-            borderRadius="regular"
-            padding="size-200"
-          >
-            <Text>
-              {totalEligible === 0
-                ? 'Learn more words first to play.'
-                : `Not enough learned words for this game (need ${minNeeded}, have ${totalEligible}). Learn more words first to play.`}
-            </Text>
-          </View>
-        )}
+            {/* ── Type selector ───────────────────────────────────────────── */}
+            <Flex direction="column" gap="size-100">
+              <FieldLabel>Type</FieldLabel>
+              <Flex gap="size-100" wrap>
+                {(
+                  [
+                    { val: 'definition', label: 'Definition' },
+                    { val: 'synonym', label: 'Synonym' },
+                    { val: 'both', label: 'Both' },
+                  ] as const
+                ).map(({ val, label }) => (
+                  <ToggleButton
+                    key={val}
+                    data-testid={`type-${val}`}
+                    isSelected={gameType === val}
+                    onPress={() => handleTypeChange(val)}
+                    UNSAFE_style={
+                      gameType === val
+                        ? {
+                            backgroundColor: 'var(--spectrum-global-color-blue-400)',
+                            color: 'var(--spectrum-global-color-gray-50)',
+                            borderColor: 'var(--spectrum-global-color-blue-500)',
+                            fontWeight: 600,
+                          }
+                        : {}
+                    }
+                  >
+                    {label}
+                  </ToggleButton>
+                ))}
+              </Flex>
+            </Flex>
 
-        {/* ── Start button ──────────────────────────────────────────── */}
-        <Button
-          data-testid="start-game"
-          variant="cta"
-          onPress={handleStart}
-          isDisabled={notEnough || isFetching}
-          UNSAFE_style={{ alignSelf: 'flex-start' }}
-        >
-          Start
-        </Button>
+            {/* ── Group selector — chip style ─────────────────────────────── */}
+            <Flex direction="column" gap="size-100">
+              <FieldLabel>
+                Groups{' '}
+                <Text
+                  UNSAFE_style={{
+                    textTransform: 'none',
+                    letterSpacing: 0,
+                    fontWeight: 400,
+                    fontSize: '0.75rem',
+                    color: 'var(--spectrum-global-color-gray-600)',
+                  }}
+                >
+                  (empty = all)
+                </Text>
+              </FieldLabel>
+
+              {isPending ? (
+                <ProgressCircle aria-label="Loading groups…" isIndeterminate size="S" />
+              ) : options && options.groups.length > 0 ? (
+                <Flex gap="size-100" wrap>
+                  {options.groups.map((g) => {
+                    const isSelected = selectedGroups.includes(g.group_number);
+                    return (
+                      <ToggleButton
+                        key={g.group_number}
+                        data-testid={`group-option-${g.group_number}`}
+                        isSelected={isSelected}
+                        onPress={() => toggleGroup(g.group_number)}
+                        UNSAFE_style={
+                          isSelected
+                            ? {
+                                backgroundColor: 'var(--spectrum-global-color-blue-400)',
+                                color: 'var(--spectrum-global-color-gray-50)',
+                                borderColor: 'var(--spectrum-global-color-blue-500)',
+                                fontWeight: 600,
+                              }
+                            : {}
+                        }
+                      >
+                        Group {g.group_number} · {g.eligible_count}
+                      </ToggleButton>
+                    );
+                  })}
+                </Flex>
+              ) : null}
+            </Flex>
+
+            {/* ── Empty / not-enough state ────────────────────────────────── */}
+            {!isPending && notEnough && (
+              <View
+                data-testid="practice-empty"
+                backgroundColor="gray-100"
+                borderWidth="thin"
+                borderColor="red-400"
+                borderRadius="regular"
+                padding="size-200"
+              >
+                <Text
+                  UNSAFE_style={{ color: 'var(--spectrum-global-color-red-700)' }}
+                >
+                  {totalEligible === 0
+                    ? 'Learn more words first to play.'
+                    : `Not enough learned words for this game (need ${minNeeded}, have ${totalEligible}). Learn more words first.`}
+                </Text>
+              </View>
+            )}
+
+            {/* ── Start button ─────────────────────────────────────────────── */}
+            <View>
+              <Button
+                data-testid="start-game"
+                variant="accent"
+                onPress={handleStart}
+                isDisabled={notEnough || isPending}
+              >
+                Start
+              </Button>
+              {notEnough && !isPending && (
+                <Text
+                  UNSAFE_style={{
+                    display: 'block',
+                    marginTop: '6px',
+                    fontSize: '0.8rem',
+                    color: 'var(--spectrum-global-color-gray-600)',
+                  }}
+                >
+                  Learn more words to play
+                </Text>
+              )}
+            </View>
+
+          </Flex>
+        </SectionCard>
       </Flex>
     </View>
   );

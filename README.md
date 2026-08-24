@@ -2,6 +2,35 @@
 
 A local-first adaptive GRE vocabulary tutor with a FastAPI backend, Adobe React Spectrum frontend, SQLite persistence, curated lexical sources, and an optional local MLX tutor.
 
+## Getting started
+
+The app and its data are loaded in **two separate steps** — starting the app
+does NOT load any words, so a fresh install shows an empty catalog until you
+load the data.
+
+Run inside a **tmux session** so the app (and the local model server) keep
+running after you disconnect:
+
+```bash
+tmux new -s gre        # start a persistent session (reattach later: tmux attach -t gre)
+
+# 1) Start the app (builds images, runs migrations, waits until healthy).
+make up
+# On the first run this creates a .env from .env.example. Edit it only if you
+# want the optional shared leaderboard, then run `make up` again.
+
+# 2) Load the full catalog (~1,020 words) + etymology + relations.
+make setup
+# Loads the real datasets from ./data and enriches them (takes a few minutes).
+# `make setup` also starts the app, so you can run it instead of `make up`.
+```
+
+Then open http://localhost:8080.
+
+- Empty screen after `make up`? That's expected — run `make setup` to load the words.
+- First `make setup` downloads the datasets into `./data/` automatically (vocab, etymology, relations) — just needs internet; the per-word etymology fetch makes the first run take a few minutes. Runs after that are cached.
+- Data lives on the `gre_data` volume and survives `make down`. Use `make down-v` to wipe it (fresh start).
+
 ## Run locally with Docker
 
 Production-like local composition (backend + nginx-served frontend, SQLite on a

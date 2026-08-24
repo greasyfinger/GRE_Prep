@@ -286,6 +286,9 @@ function GroupTable({ groups }: { groups: GroupCompletion[] }) {
     <div
       style={{ overflowX: 'auto', maxWidth: '100%' }}
       data-testid="group-table-wrapper"
+      // Scrollable region must be keyboard-focusable (axe scrollable-region-focusable);
+      // the a11y e2e gate requires this even though the element isn't a control.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       role="region"
       aria-label="Group-wise progress (scrollable)"
@@ -507,6 +510,7 @@ export function DashboardPage() {
               <Disclosure summary="Weak words" testId="weak-words-disclosure">
                 <div
                   style={{ overflowX: 'auto', maxWidth: '100%' }}
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                   tabIndex={0}
                   role="region"
                   aria-label="Weak words (scrollable)"

@@ -10,6 +10,7 @@ venv/
 .coverage
 coverage.xml
 htmlcov/
+.hermes/
 
 # Node
 node_modules/

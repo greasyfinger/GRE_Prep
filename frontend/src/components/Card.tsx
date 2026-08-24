@@ -45,7 +45,7 @@ export function SectionCard({ children, elevated = false, ...rest }: SectionCard
  */
 export function PageLayout({ children }: { children: ReactNode }) {
   return (
-    <Flex direction="column" gap="size-300" maxWidth="size-6000">
+    <Flex direction="column" gap="size-300" maxWidth="size-6000" marginX="auto">
       {children}
     </Flex>
   );

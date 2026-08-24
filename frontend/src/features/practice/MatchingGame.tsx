@@ -21,6 +21,7 @@ import {
   View,
 } from '@adobe/react-spectrum';
 import { fetchMatching, type GameType } from '../../api/games';
+import { SectionCard, PageLayout } from '../../components/Card';
 
 interface Props {
   type: GameType;
@@ -49,6 +50,59 @@ function shuffleIndices(len: number, seed: number): number[] {
     out[j] = tmp;
   }
   return out;
+}
+
+/** Returns inline styles for a matching tile based on its state. */
+function tileStyle({
+  isMatched,
+  isSelected,
+  isWrong,
+}: {
+  isMatched: boolean;
+  isSelected: boolean;
+  isWrong: boolean;
+}): React.CSSProperties {
+  let bg = 'var(--spectrum-global-color-gray-75)';
+  let border = 'var(--spectrum-global-color-gray-300)';
+  let color = 'var(--spectrum-global-color-gray-900)';
+  let fontWeight: React.CSSProperties['fontWeight'] = 400;
+
+  if (isMatched) {
+    bg = 'var(--spectrum-global-color-green-100)';
+    border = 'var(--spectrum-global-color-green-500)';
+    color = 'var(--spectrum-global-color-green-900)';
+    fontWeight = 600;
+  } else if (isWrong) {
+    bg = 'var(--spectrum-global-color-red-100)';
+    border = 'var(--spectrum-global-color-red-500)';
+    color = 'var(--spectrum-global-color-red-900)';
+  } else if (isSelected) {
+    bg = 'var(--spectrum-global-color-blue-100)';
+    border = 'var(--spectrum-global-color-blue-500)';
+    color = 'var(--spectrum-global-color-blue-900)';
+    fontWeight = 600;
+  }
+
+  return {
+    width: '100%',
+    textAlign: 'left',
+    padding: '10px 14px',
+    borderRadius: '8px',
+    border: `2px solid ${border}`,
+    background: bg,
+    color,
+    fontWeight,
+    fontSize: '0.9rem',
+    lineHeight: 1.4,
+    minHeight: '2.75rem',
+    display: 'flex',
+    alignItems: 'center',
+    cursor: isMatched ? 'default' : 'pointer',
+    transition: 'background 0.18s, border-color 0.18s',
+    boxShadow: isSelected
+      ? '0 0 0 3px var(--spectrum-global-color-blue-300)'
+      : undefined,
+  };
 }
 
 export function MatchingGame({ type, groups, onPlayAgain }: Props) {
@@ -164,115 +218,173 @@ export function MatchingGame({ type, groups, onPlayAgain }: Props) {
 
   if (allMatched) {
     return (
-      <View paddingTop="size-300">
-        <Heading level={2}>All matched! 🎉</Heading>
-        <Text data-testid="match-result">
-          You matched all {pairs.length} pairs correctly!
-        </Text>
-        <Flex gap="size-150" marginTop="size-300">
-          <Button variant="cta" onPress={handlePlayAgain}>
-            Play again
-          </Button>
-          <Button variant="secondary" onPress={onPlayAgain}>
-            Back to setup
-          </Button>
-        </Flex>
+      <View paddingTop="size-300" paddingX="size-200">
+        <PageLayout>
+          <Heading level={2} UNSAFE_style={{ margin: 0 }}>
+            All Matched! 🎉
+          </Heading>
+          <SectionCard elevated>
+            <Flex direction="column" gap="size-200" alignItems="center">
+              <Text
+                data-testid="match-result"
+                UNSAFE_style={{
+                  fontSize: '1.5rem',
+                  fontWeight: 700,
+                  color: 'var(--spectrum-global-color-green-700)',
+                }}
+              >
+                You matched all {pairs.length} pairs correctly!
+              </Text>
+              <Text UNSAFE_style={{ color: 'var(--spectrum-global-color-gray-600)' }}>
+                Great memory!
+              </Text>
+            </Flex>
+          </SectionCard>
+          <Flex gap="size-150">
+            <Button variant="cta" onPress={handlePlayAgain}>
+              Play again
+            </Button>
+            <Button variant="secondary" onPress={onPlayAgain}>
+              Back to setup
+            </Button>
+          </Flex>
+        </PageLayout>
       </View>
     );
   }
 
-  function wordBg(i: number): string {
-    if (matched.has(i)) return 'var(--spectrum-global-color-green-400)';
-    if (wrongPair?.word === i) return 'var(--spectrum-global-color-red-200)';
-    if (selectedWord === i) return 'var(--spectrum-global-color-blue-200)';
-    return 'var(--spectrum-global-color-gray-100)';
-  }
-
-  function meaningBg(shuffledPos: number): string {
-    const pairIndex = meaningOrder[shuffledPos];
-    if (pairIndex !== undefined && matched.has(pairIndex)) return 'var(--spectrum-global-color-green-400)';
-    if (wrongPair?.meaning === shuffledPos) return 'var(--spectrum-global-color-red-200)';
-    if (selectedMeaning === shuffledPos) return 'var(--spectrum-global-color-blue-200)';
-    return 'var(--spectrum-global-color-gray-100)';
-  }
-
   return (
-    <View paddingTop="size-300">
-      <Heading level={2}>Matching</Heading>
-
-      {/* Recycled practice label */}
-      <Text
-        data-testid="generated-label"
-        UNSAFE_style={{ fontSize: '0.8em', opacity: 0.65 }}
-      >
-        Practice · recycled from your learned words
-      </Text>
-
-      {lastResult && (
-        <Text data-testid="match-result" marginTop="size-100">
-          {lastResult === 'correct' ? '✓ Correct match!' : '✗ Not a match — try again'}
-        </Text>
-      )}
-
-      <Flex gap="size-200" marginTop="size-200" wrap>
-        {/* Left column — words */}
-        <Flex direction="column" gap="size-100" flex="1">
-          {pairs.map((pair, i) => (
-            <button
-              key={i}
-              type="button"
-              data-testid={`match-word-${i}`}
-              onClick={() => handleWordClick(i)}
-              disabled={matched.has(i)}
-              style={{
-                background: wordBg(i),
-                cursor: matched.has(i) ? 'default' : 'pointer',
-                fontWeight: selectedWord === i ? 700 : 400,
-                minHeight: '2.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                padding: '8px 12px',
-                borderRadius: '4px',
-                border: '1px solid var(--spectrum-global-color-gray-300)',
-                transition: 'background 0.2s',
-                width: '100%',
-                textAlign: 'left',
-              }}
-            >
-              {pair.word}
-            </button>
-          ))}
+    <View paddingTop="size-300" paddingX="size-200">
+      <PageLayout>
+        {/* ── Header row ──────────────────────────────────────────────── */}
+        <Flex justifyContent="space-between" alignItems="center">
+          <Heading level={2} UNSAFE_style={{ margin: 0 }}>
+            Matching
+          </Heading>
+          <Text
+            UNSAFE_style={{
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              color: 'var(--spectrum-global-color-gray-600)',
+            }}
+          >
+            {matched.size} / {pairs.length} matched
+          </Text>
         </Flex>
 
-        {/* Right column — meanings (shuffled) */}
-        <Flex direction="column" gap="size-100" flex="1">
-          {meaningOrder.map((pairIndex, shuffledPos) => (
-            <button
-              key={shuffledPos}
-              type="button"
-              data-testid={`match-meaning-${shuffledPos}`}
-              onClick={() => handleMeaningClick(shuffledPos)}
-              disabled={matched.has(pairIndex)}
-              style={{
-                background: meaningBg(shuffledPos),
-                cursor: matched.has(pairIndex) ? 'default' : 'pointer',
-                fontWeight: selectedMeaning === shuffledPos ? 700 : 400,
-                minHeight: '2.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                padding: '8px 12px',
-                borderRadius: '4px',
-                border: '1px solid var(--spectrum-global-color-gray-300)',
-                transition: 'background 0.2s',
-                width: '100%',
-                textAlign: 'left',
-              }}
-            >
-              {pairs[pairIndex]?.match_text}
-            </button>
-          ))}
+        {/* ── Instruction + status ─────────────────────────────────────── */}
+        <Flex direction="column" gap="size-75">
+          <Text
+            UNSAFE_style={{
+              fontSize: '0.85rem',
+              color: selectedWord !== null || selectedMeaning !== null
+                ? 'var(--spectrum-global-color-blue-700)'
+                : 'var(--spectrum-global-color-gray-600)',
+              fontStyle: 'italic',
+            }}
+          >
+            {selectedWord !== null
+              ? `"${pairs[selectedWord]?.word}" selected — now tap its meaning`
+              : selectedMeaning !== null
+              ? 'Meaning selected — now tap the matching word'
+              : 'Tap a word, then tap its meaning'}
+          </Text>
+
+          {/* Recycled practice label */}
+          <Text
+            data-testid="generated-label"
+            UNSAFE_style={{ fontSize: '0.78rem', opacity: 0.6 }}
+          >
+            Practice · recycled from your learned words
+          </Text>
         </Flex>
-      </Flex>
+
+        {/* ── Result feedback ──────────────────────────────────────────── */}
+        {lastResult && (
+          <Text
+            data-testid="match-result"
+            UNSAFE_style={{
+              fontWeight: 600,
+              color:
+                lastResult === 'correct'
+                  ? 'var(--spectrum-global-color-green-700)'
+                  : 'var(--spectrum-global-color-red-700)',
+            }}
+          >
+            {lastResult === 'correct' ? '✓ Correct match!' : '✗ Not a match — try again'}
+          </Text>
+        )}
+
+        {/* ── Two-column matching grid ─────────────────────────────────── */}
+        <SectionCard>
+          <Flex gap="size-200" alignItems="start">
+            {/* Left column — words */}
+            <Flex direction="column" gap="size-100" flex="1 1 0" minWidth="0">
+              <Text
+                UNSAFE_style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'var(--spectrum-global-color-gray-600)',
+                  marginBottom: '4px',
+                }}
+              >
+                Words
+              </Text>
+              {pairs.map((pair, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  data-testid={`match-word-${i}`}
+                  onClick={() => handleWordClick(i)}
+                  disabled={matched.has(i)}
+                  style={tileStyle({
+                    isMatched: matched.has(i),
+                    isSelected: selectedWord === i,
+                    isWrong: wrongPair?.word === i,
+                  })}
+                >
+                  {pair.word}
+                </button>
+              ))}
+            </Flex>
+
+            {/* Right column — meanings (shuffled) */}
+            <Flex direction="column" gap="size-100" flex="1 1 0" minWidth="0">
+              <Text
+                UNSAFE_style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'var(--spectrum-global-color-gray-600)',
+                  marginBottom: '4px',
+                }}
+              >
+                Meanings
+              </Text>
+              {meaningOrder.map((pairIndex, shuffledPos) => (
+                <button
+                  key={shuffledPos}
+                  type="button"
+                  data-testid={`match-meaning-${shuffledPos}`}
+                  onClick={() => handleMeaningClick(shuffledPos)}
+                  disabled={matched.has(pairIndex)}
+                  style={tileStyle({
+                    isMatched: matched.has(pairIndex),
+                    isSelected: selectedMeaning === shuffledPos,
+                    isWrong: wrongPair?.meaning === shuffledPos,
+                  })}
+                >
+                  {pairs[pairIndex]?.match_text}
+                </button>
+              ))}
+            </Flex>
+          </Flex>
+        </SectionCard>
+
+      </PageLayout>
     </View>
   );
 }
