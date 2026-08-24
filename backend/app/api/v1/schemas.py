@@ -8,6 +8,7 @@ by explicit fields rather than mixed free text.
 from __future__ import annotations
 
 import datetime as dt
+import enum
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -524,3 +525,76 @@ class ChatResponse(BaseModel):
 
     available: bool
     reply: str = ""
+
+
+# ---------------------------------------------------------------------------
+# Practice Games schemas
+# ---------------------------------------------------------------------------
+
+
+class GameType(enum.StrEnum):
+    """Which content type to use for a practice game."""
+
+    definition = "definition"
+    synonym = "synonym"
+    both = "both"
+
+
+class GameGroupOption(BaseModel):
+    """Eligible learned-word counts for one catalog group."""
+
+    group_number: int
+    definition_count: int
+    synonym_count: int
+    eligible_count: int
+
+
+class GameOptionsOut(BaseModel):
+    """Response for GET /study/games/options."""
+
+    groups: list[GameGroupOption]
+    total_eligible: int
+
+
+class QuizQuestionOut(BaseModel):
+    """One multiple-choice question in a quiz round.
+
+    ``answer_index`` is the index (0-3) into ``options`` of the correct
+    answer. The client grades locally by comparing the chosen index.
+    """
+
+    word: str
+    slug: str
+    kind: str  # "definition" | "synonym"
+    prompt: str
+    options: list[str]
+    answer_index: int
+    group_number: int
+
+
+class QuizRoundOut(BaseModel):
+    """Response for GET /study/games/quiz."""
+
+    questions: list[QuizQuestionOut]
+    not_enough: bool
+    needed: int
+    available: int
+
+
+class MatchingPairOut(BaseModel):
+    """One word-meaning pair in a matching round."""
+
+    word: str
+    slug: str
+    kind: str  # "definition" | "synonym"
+    match_text: str
+    group_number: int
+
+
+class MatchingRoundOut(BaseModel):
+    """Response for GET /study/games/matching."""
+
+    pairs: list[MatchingPairOut]
+    not_enough: bool
+    needed: int
+    available: int

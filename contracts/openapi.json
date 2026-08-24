@@ -349,6 +349,57 @@
         "title": "ExampleOut",
         "type": "object"
       },
+      "GameGroupOption": {
+        "description": "Eligible learned-word counts for one catalog group.",
+        "properties": {
+          "definition_count": {
+            "title": "Definition Count",
+            "type": "integer"
+          },
+          "eligible_count": {
+            "title": "Eligible Count",
+            "type": "integer"
+          },
+          "group_number": {
+            "title": "Group Number",
+            "type": "integer"
+          },
+          "synonym_count": {
+            "title": "Synonym Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_number",
+          "definition_count",
+          "synonym_count",
+          "eligible_count"
+        ],
+        "title": "GameGroupOption",
+        "type": "object"
+      },
+      "GameOptionsOut": {
+        "description": "Response for GET /study/games/options.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GameGroupOption"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "total_eligible": {
+            "title": "Total Eligible",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "groups",
+          "total_eligible"
+        ],
+        "title": "GameOptionsOut",
+        "type": "object"
+      },
       "GroupCompletionOut": {
         "properties": {
           "backlog": {
@@ -594,6 +645,72 @@
           "scheduler_state"
         ],
         "title": "MarkLearnedResponse",
+        "type": "object"
+      },
+      "MatchingPairOut": {
+        "description": "One word-meaning pair in a matching round.",
+        "properties": {
+          "group_number": {
+            "title": "Group Number",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "match_text": {
+            "title": "Match Text",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word",
+          "slug",
+          "kind",
+          "match_text",
+          "group_number"
+        ],
+        "title": "MatchingPairOut",
+        "type": "object"
+      },
+      "MatchingRoundOut": {
+        "description": "Response for GET /study/games/matching.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "not_enough": {
+            "title": "Not Enough",
+            "type": "boolean"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/MatchingPairOut"
+            },
+            "title": "Pairs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pairs",
+          "not_enough",
+          "needed",
+          "available"
+        ],
+        "title": "MatchingRoundOut",
         "type": "object"
       },
       "MetricsOut": {
@@ -1079,6 +1196,85 @@
         ],
         "title": "QueueReason",
         "type": "string"
+      },
+      "QuizQuestionOut": {
+        "description": "One multiple-choice question in a quiz round.\n\n``answer_index`` is the index (0-3) into ``options`` of the correct\nanswer. The client grades locally by comparing the chosen index.",
+        "properties": {
+          "answer_index": {
+            "title": "Answer Index",
+            "type": "integer"
+          },
+          "group_number": {
+            "title": "Group Number",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word",
+          "slug",
+          "kind",
+          "prompt",
+          "options",
+          "answer_index",
+          "group_number"
+        ],
+        "title": "QuizQuestionOut",
+        "type": "object"
+      },
+      "QuizRoundOut": {
+        "description": "Response for GET /study/games/quiz.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "not_enough": {
+            "title": "Not Enough",
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuizQuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "questions",
+          "not_enough",
+          "needed",
+          "available"
+        ],
+        "title": "QuizRoundOut",
+        "type": "object"
       },
       "Rating": {
         "description": "FSRS grade (1..4). Produced by the judge or a human override — never learner self-rating.",
@@ -2422,6 +2618,241 @@
         "summary": "Move a word to/from the Backlog section",
         "tags": [
           "sections"
+        ]
+      }
+    },
+    "/api/v1/study/games/matching": {
+      "get": {
+        "description": "Build a deterministic matching game round.",
+        "operationId": "game_matching_api_v1_study_games_matching_get",
+        "parameters": [
+          {
+            "description": "Game type: definition | synonym | both",
+            "in": "query",
+            "name": "type",
+            "required": true,
+            "schema": {
+              "description": "Game type: definition | synonym | both",
+              "title": "Type",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated group numbers",
+            "in": "query",
+            "name": "groups",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated group numbers",
+              "title": "Groups"
+            }
+          },
+          {
+            "description": "Number of pairs",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "description": "Number of pairs",
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "RNG seed for reproducibility",
+            "in": "query",
+            "name": "seed",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "RNG seed for reproducibility",
+              "title": "Seed"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingRoundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Build a matching round",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/study/games/options": {
+      "get": {
+        "description": "Return per-group eligible learned-word counts for the given type.",
+        "operationId": "game_options_api_v1_study_games_options_get",
+        "parameters": [
+          {
+            "description": "Game type: definition | synonym | both",
+            "in": "query",
+            "name": "type",
+            "required": true,
+            "schema": {
+              "description": "Game type: definition | synonym | both",
+              "title": "Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Eligible groups for a game type",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/study/games/quiz": {
+      "get": {
+        "description": "Build a deterministic multiple-choice quiz round.",
+        "operationId": "game_quiz_api_v1_study_games_quiz_get",
+        "parameters": [
+          {
+            "description": "Game type: definition | synonym | both",
+            "in": "query",
+            "name": "type",
+            "required": true,
+            "schema": {
+              "description": "Game type: definition | synonym | both",
+              "title": "Type",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated group numbers",
+            "in": "query",
+            "name": "groups",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated group numbers",
+              "title": "Groups"
+            }
+          },
+          {
+            "description": "Maximum number of questions",
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Maximum number of questions",
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Count",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "RNG seed for reproducibility",
+            "in": "query",
+            "name": "seed",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "RNG seed for reproducibility",
+              "title": "Seed"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizRoundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Build a quiz round",
+        "tags": [
+          "games"
         ]
       }
     },

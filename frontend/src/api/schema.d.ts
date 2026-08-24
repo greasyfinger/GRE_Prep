@@ -226,6 +226,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/study/games/matching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Build a matching round
+         * @description Build a deterministic matching game round.
+         */
+        get: operations["game_matching_api_v1_study_games_matching_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/games/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eligible groups for a game type
+         * @description Return per-group eligible learned-word counts for the given type.
+         */
+        get: operations["game_options_api_v1_study_games_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study/games/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Build a quiz round
+         * @description Build a deterministic multiple-choice quiz round.
+         */
+        get: operations["game_quiz_api_v1_study_games_quiz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/study/intuition": {
         parameters: {
             query?: never;
@@ -646,6 +706,30 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * GameGroupOption
+         * @description Eligible learned-word counts for one catalog group.
+         */
+        GameGroupOption: {
+            /** Definition Count */
+            definition_count: number;
+            /** Eligible Count */
+            eligible_count: number;
+            /** Group Number */
+            group_number: number;
+            /** Synonym Count */
+            synonym_count: number;
+        };
+        /**
+         * GameOptionsOut
+         * @description Response for GET /study/games/options.
+         */
+        GameOptionsOut: {
+            /** Groups */
+            groups: components["schemas"]["GameGroupOption"][];
+            /** Total Eligible */
+            total_eligible: number;
+        };
         /** GroupCompletionOut */
         GroupCompletionOut: {
             /**
@@ -789,6 +873,36 @@ export interface components {
             created: boolean;
             event: components["schemas"]["ReviewEventOut"];
             scheduler_state: components["schemas"]["SchedulerStateOut"];
+        };
+        /**
+         * MatchingPairOut
+         * @description One word-meaning pair in a matching round.
+         */
+        MatchingPairOut: {
+            /** Group Number */
+            group_number: number;
+            /** Kind */
+            kind: string;
+            /** Match Text */
+            match_text: string;
+            /** Slug */
+            slug: string;
+            /** Word */
+            word: string;
+        };
+        /**
+         * MatchingRoundOut
+         * @description Response for GET /study/games/matching.
+         */
+        MatchingRoundOut: {
+            /** Available */
+            available: number;
+            /** Needed */
+            needed: number;
+            /** Not Enough */
+            not_enough: boolean;
+            /** Pairs */
+            pairs: components["schemas"]["MatchingPairOut"][];
         };
         /**
          * MetricsOut
@@ -966,6 +1080,43 @@ export interface components {
          * @enum {string}
          */
         QueueReason: "learning" | "overdue" | "due_today" | "new";
+        /**
+         * QuizQuestionOut
+         * @description One multiple-choice question in a quiz round.
+         *
+         *     ``answer_index`` is the index (0-3) into ``options`` of the correct
+         *     answer. The client grades locally by comparing the chosen index.
+         */
+        QuizQuestionOut: {
+            /** Answer Index */
+            answer_index: number;
+            /** Group Number */
+            group_number: number;
+            /** Kind */
+            kind: string;
+            /** Options */
+            options: string[];
+            /** Prompt */
+            prompt: string;
+            /** Slug */
+            slug: string;
+            /** Word */
+            word: string;
+        };
+        /**
+         * QuizRoundOut
+         * @description Response for GET /study/games/quiz.
+         */
+        QuizRoundOut: {
+            /** Available */
+            available: number;
+            /** Needed */
+            needed: number;
+            /** Not Enough */
+            not_enough: boolean;
+            /** Questions */
+            questions: components["schemas"]["QuizQuestionOut"][];
+        };
         /**
          * Rating
          * @description FSRS grade (1..4). Produced by the judge or a human override — never learner self-rating.
@@ -1633,6 +1784,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BacklogMoveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    game_matching_api_v1_study_games_matching_get: {
+        parameters: {
+            query: {
+                /** @description Game type: definition | synonym | both */
+                type: string;
+                /** @description Comma-separated group numbers */
+                groups?: string | null;
+                /** @description Number of pairs */
+                size?: number;
+                /** @description RNG seed for reproducibility */
+                seed?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchingRoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    game_options_api_v1_study_games_options_get: {
+        parameters: {
+            query: {
+                /** @description Game type: definition | synonym | both */
+                type: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    game_quiz_api_v1_study_games_quiz_get: {
+        parameters: {
+            query: {
+                /** @description Game type: definition | synonym | both */
+                type: string;
+                /** @description Comma-separated group numbers */
+                groups?: string | null;
+                /** @description Maximum number of questions */
+                count?: number;
+                /** @description RNG seed for reproducibility */
+                seed?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizRoundOut"];
                 };
             };
             /** @description Validation Error */
