@@ -37,7 +37,7 @@ FRONTEND_URL := http://localhost:8080
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build up up-seed demo seed catalog-import enrich acquire setup down down-v restart logs logs-backend \
+.PHONY: help build env-check up up-seed demo seed catalog-import enrich acquire setup down down-v restart logs logs-backend \
         logs-frontend ps health open smoke clean model model-stop model-status
 
 help: ## Show this help
@@ -48,6 +48,26 @@ help: ## Show this help
 build: ## Build backend and frontend images
 	$(COMPOSE) build
 
+env-check: ## Create .env from .env.example (first run) and validate leaderboard config
+	@if [ ! -f .env ]; then \
+		cp .env.example .env; \
+		echo ">> created .env from .env.example."; \
+		echo ">> If you want the shared leaderboard, edit .env: set GRE_LEADERBOARD_URL,"; \
+		echo "   VITE_LEADERBOARD_URL, and GRE_USERNAME, then re-run 'make up'."; \
+		echo "   (Leave GRE_LEADERBOARD_URL empty to run without the leaderboard.)"; \
+		exit 1; \
+	fi
+	@LB_URL=$$(grep -E '^GRE_LEADERBOARD_URL=' .env | cut -d= -f2- | tr -d '[:space:]'); \
+	USERNAME=$$(grep -E '^GRE_USERNAME=' .env | cut -d= -f2- | tr -d '[:space:]'); \
+	if [ -n "$$LB_URL" ]; then \
+		if [ -z "$$USERNAME" ] || [ "$$USERNAME" = "CHANGE_ME" ]; then \
+			echo "error: the leaderboard is enabled (GRE_LEADERBOARD_URL is set) but GRE_USERNAME"; \
+			echo "       is not set. Edit .env and set GRE_USERNAME to your name, then re-run."; \
+			exit 1; \
+		fi; \
+		echo ">> leaderboard enabled for user '$$USERNAME' ($$LB_URL)"; \
+	fi
+
 model: ## Start the local MLX judge model server on the host (idempotent)
 	@./scripts/model-server.sh start
 
@@ -57,7 +77,7 @@ model-stop: ## Stop the local MLX judge model server
 model-status: ## Check whether the judge model server is reachable
 	@./scripts/model-server.sh status
 
-up: ## Start the model (host) + build & start services, wait until healthy
+up: env-check ## Start the model (host) + build & start services, wait until healthy
 	@if [ "$(OFFLINE)" = "1" ]; then \
 		echo ">> OFFLINE=1: skipping the model server (reviews will be ungraded)"; \
 	else \
