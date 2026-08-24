@@ -79,6 +79,14 @@ All model interaction goes through one shared LangChain seam, `app/tutor/llm.py`
 
 Start model evaluation with an available Qwen-family 7B–9B instruct MLX model at 4-bit and a 16K operational context. The exact model and quantization are pinned only after the benchmark task passes quality and latency thresholds.
 
+## Leaderboard (opt-in)
+
+An optional shared scoreboard, deliberately decoupled from the study core:
+
+- **Separate service, own DB.** The ranked leaderboard page and its data live in a standalone app (its own repo, deployed independently). This app never renders the table; it only pushes a snapshot and links out. Configured by `GRE_LEADERBOARD_URL` (backend) / `VITE_LEADERBOARD_URL` (frontend build). Empty URL disables the feature everywhere.
+- **Derived snapshot, never a writer.** `app/leaderboard/service.py` builds the payload purely from `MetricsService.report()` (`learned_words` = sum of per-group Done). The sync path reads only; it never touches scheduler state, reviews, or attempts. `POST /api/v1/leaderboard/sync` is fire-and-safe: it swallows network/timeout/HTTP errors and returns `{ok, name_taken, detail}`, so a down leaderboard cannot break studying.
+- **Identity = username + secret token.** The display name (`leaderboard_username`) is editable learner data on `LearnerSettings`, surfaced through the plan-settings GET/PUT. The owner token (`leaderboard_token`) is a `secrets.token_urlsafe(32)` generated once and stored beside it; it proves name ownership to the remote service (which rejects a taken name with 409 → surfaced as `name_taken`). The token is a secret: never returned by any API, never shown in the UI, never logged.
+
 ## Local deployment
 
 Initial local composition:

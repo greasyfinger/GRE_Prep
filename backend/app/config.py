@@ -52,9 +52,10 @@ class Settings(BaseSettings):
     tutor_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
 
     # Optional shared leaderboard. Empty URL disables the feature entirely
-    # (sync becomes a no-op); the core study flow never depends on it.
+    # (sync becomes a no-op); the core study flow never depends on it. The
+    # display name is chosen in the app (LearnerSettings.leaderboard_username),
+    # not via env — there is deliberately no username env var.
     leaderboard_url: str = Field(default="")
-    username: str = Field(default="")
     leaderboard_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
 
     # Enables a test-only clock control endpoint for deterministic browser

@@ -73,6 +73,16 @@ class LearnerSettings(Base, TimestampMixin):
     # Optional explicit total words goal; defaults to the active catalog size.
     target_total_words: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
+    # --- Leaderboard identity (opt-in shared scoreboard) ----------------------
+    # Display name the learner claims on the shared leaderboard. User data,
+    # editable via plan settings. Empty/NULL means the learner hasn't chosen one
+    # yet (sync is a no-op until set).
+    leaderboard_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Per-learner secret that proves ownership of the display name to the remote
+    # leaderboard. Generated once, stored locally, and sent with every sync. It
+    # is a SECRET: never returned by any API, never shown in the UI, never logged.
+    leaderboard_token: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
     __table_args__ = (
         CheckConstraint("daily_new_limit >= 0", name="ck_daily_new_limit_nonneg"),
         CheckConstraint(

@@ -9,6 +9,7 @@ means analytics/API callers never have to worry about a missing row.
 from __future__ import annotations
 
 import datetime as dt
+import secrets
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,10 +25,27 @@ def get_or_create_settings(session: Session) -> LearnerSettings:
     if row is not None:
         return row
     defaults = get_settings()
-    row = LearnerSettings(daily_new_limit=defaults.daily_new_limit, timezone="UTC")
+    row = LearnerSettings(
+        daily_new_limit=defaults.daily_new_limit,
+        timezone="UTC",
+    )
     session.add(row)
     session.flush()
     return row
+
+
+def get_or_create_leaderboard_token(session: Session) -> str:
+    """Return the learner's leaderboard token, generating it once on first use.
+
+    The token proves ownership of the display name to the remote leaderboard.
+    It is a secret: this is the only place it is created, and it is never
+    returned by any API, shown in the UI, or logged.
+    """
+    row = get_or_create_settings(session)
+    if not row.leaderboard_token:
+        row.leaderboard_token = secrets.token_urlsafe(32)
+        session.flush()
+    return row.leaderboard_token
 
 
 def update_plan(
@@ -40,6 +58,7 @@ def update_plan(
     plan_start_date: dt.date | None = None,
     target_date: dt.date | None = None,
     target_total_words: int | None = None,
+    leaderboard_username: str | None = None,
     clear_target_date: bool = False,
 ) -> LearnerSettings:
     """Update study-plan configuration on the singleton settings row.
@@ -65,5 +84,9 @@ def update_plan(
         row.target_date = target_date.isoformat()
     if target_total_words is not None:
         row.target_total_words = target_total_words
+    if leaderboard_username is not None:
+        # Normalize: blank string clears the name (opts out); otherwise trim.
+        cleaned = leaderboard_username.strip()
+        row.leaderboard_username = cleaned or None
     session.flush()
     return row

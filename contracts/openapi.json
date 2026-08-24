@@ -503,11 +503,16 @@
         "type": "object"
       },
       "LeaderboardSyncResponse": {
-        "description": "Result of pushing the score snapshot to the remote leaderboard.\n\n``ok=false`` covers both a disabled leaderboard (no-op) and a failed push;\n``detail`` is a human-readable status the frontend can surface.",
+        "description": "Result of pushing the score snapshot to the remote leaderboard.\n\n``ok=false`` covers a disabled leaderboard (no-op), a missing username, a\nfailed push, or a name collision; ``detail`` is a human-readable status.\n``name_taken`` is true when the chosen display name is owned by someone\nelse — the UI prompts for a different name. The token is never included.",
         "properties": {
           "detail": {
             "title": "Detail",
             "type": "string"
+          },
+          "name_taken": {
+            "default": false,
+            "title": "Name Taken",
+            "type": "boolean"
           },
           "ok": {
             "title": "Ok",
@@ -1524,6 +1529,17 @@
             "title": "Daily Target",
             "type": "integer"
           },
+          "leaderboard_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaderboard Username"
+          },
           "start_date": {
             "anyOf": [
               {
@@ -1607,6 +1623,18 @@
               }
             ],
             "title": "Daily Target"
+          },
+          "leaderboard_username": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaderboard Username"
           },
           "plan_start_date": {
             "anyOf": [

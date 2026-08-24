@@ -146,6 +146,7 @@ def get_plan_settings(
         total_words=plan.total_words,
         start_date=plan.start_date,
         target_date=plan.target_date,
+        leaderboard_username=settings.leaderboard_username,
     )
 
 
@@ -177,6 +178,7 @@ def put_plan_settings(
             plan_start_date=body.plan_start_date,
             target_date=body.target_date,
             target_total_words=body.target_total_words,
+            leaderboard_username=body.leaderboard_username,
             clear_target_date=body.clear_target_date,
         )
         session.flush()
@@ -204,6 +206,7 @@ def put_plan_settings(
         total_words=plan.total_words,
         start_date=plan.start_date,
         target_date=plan.target_date,
+        leaderboard_username=settings.leaderboard_username,
     )
 
 

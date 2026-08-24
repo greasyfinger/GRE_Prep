@@ -730,12 +730,19 @@ export interface components {
          * LeaderboardSyncResponse
          * @description Result of pushing the score snapshot to the remote leaderboard.
          *
-         *     ``ok=false`` covers both a disabled leaderboard (no-op) and a failed push;
-         *     ``detail`` is a human-readable status the frontend can surface.
+         *     ``ok=false`` covers a disabled leaderboard (no-op), a missing username, a
+         *     failed push, or a name collision; ``detail`` is a human-readable status.
+         *     ``name_taken`` is true when the chosen display name is owned by someone
+         *     else — the UI prompts for a different name. The token is never included.
          */
         LeaderboardSyncResponse: {
             /** Detail */
             detail: string;
+            /**
+             * Name Taken
+             * @default false
+             */
+            name_taken: boolean;
             /** Ok */
             ok: boolean;
         };
@@ -1146,6 +1153,8 @@ export interface components {
             daily_new_limit: number;
             /** Daily Target */
             daily_target: number;
+            /** Leaderboard Username */
+            leaderboard_username?: string | null;
             /** Start Date */
             start_date?: string | null;
             /** Study Days */
@@ -1171,6 +1180,8 @@ export interface components {
             daily_new_limit?: number | null;
             /** Daily Target */
             daily_target?: number | null;
+            /** Leaderboard Username */
+            leaderboard_username?: string | null;
             /** Plan Start Date */
             plan_start_date?: string | null;
             /** Study Days */

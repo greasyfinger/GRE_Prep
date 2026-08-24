@@ -54,11 +54,30 @@ Show counts, recent accuracy, retention estimate, confidence distribution, group
 - Optional bounded local tutor.
 - In-app study plan/motivation.
 - Backup/export and restore.
+- Optional, opt-in shared leaderboard (see below).
+
+## Shared leaderboard (opt-in)
+
+A deliberately small, friends-only feature that layers on top of the
+single-user MVP without compromising it:
+
+- **Opt-in and decoupled.** Disabled unless a leaderboard URL is configured;
+  when off, the UI hides the section and the sync endpoint is a no-op. The core
+  study flow never depends on it and keeps working with the network down.
+- **Derived, read-only projection.** The synced snapshot (learned/introduced
+  words, reviews, accuracy, retention, streak) is derived from existing metrics;
+  the leaderboard never writes learner state. Rank is by *mastered* (Done) words.
+- **No login — a per-learner token instead.** The learner picks a display name
+  and the local app generates a secret token once, proving name ownership so a
+  stranger can't overwrite their score. Non-goals: no accounts/passwords; names
+  are claimable and collision-guarded (a taken name is rejected, pick another).
+- **The table lives elsewhere.** A separate, standalone service owns and renders
+  the ranked page; this app only pushes scores and links out to it.
 
 ## Deferred
 
 - Native mobile clients.
-- Multiple users/social features.
+- Multiple users / broader social features (beyond the opt-in leaderboard above).
 - Remote/public hosting and authentication.
 - External push/email/SMS reminders.
 - Full GRE quantitative/verbal preparation.

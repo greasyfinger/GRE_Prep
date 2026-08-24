@@ -266,6 +266,8 @@ class StudyPlanOut(BaseModel):
     total_words: int
     start_date: dt.date | None = None
     target_date: dt.date | None = None
+    # Leaderboard display name (editable). The owner token is NEVER exposed here.
+    leaderboard_username: str | None = None
 
 
 class StudyPlanUpdate(BaseModel):
@@ -279,6 +281,7 @@ class StudyPlanUpdate(BaseModel):
     target_date: dt.date | None = None
     clear_target_date: bool = False
     target_total_words: int | None = Field(default=None, ge=0)
+    leaderboard_username: str | None = Field(default=None, max_length=64)
 
 
 class AccuracyOut(BaseModel):
@@ -325,12 +328,15 @@ class GroupCompletionOut(BaseModel):
 class LeaderboardSyncResponse(BaseModel):
     """Result of pushing the score snapshot to the remote leaderboard.
 
-    ``ok=false`` covers both a disabled leaderboard (no-op) and a failed push;
-    ``detail`` is a human-readable status the frontend can surface.
+    ``ok=false`` covers a disabled leaderboard (no-op), a missing username, a
+    failed push, or a name collision; ``detail`` is a human-readable status.
+    ``name_taken`` is true when the chosen display name is owned by someone
+    else — the UI prompts for a different name. The token is never included.
     """
 
     ok: bool
     detail: str
+    name_taken: bool = False
 
 
 class MetricsOut(BaseModel):

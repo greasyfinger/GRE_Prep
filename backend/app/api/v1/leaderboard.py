@@ -17,6 +17,7 @@ from app.config import get_settings
 from app.db.session import get_session
 from app.leaderboard.service import LeaderboardService
 from app.learning.clock import Clock
+from app.learning.settings_service import get_or_create_leaderboard_token, get_or_create_settings
 
 router = APIRouter(prefix="/leaderboard", tags=["leaderboard"])
 
@@ -30,10 +31,20 @@ def sync_score(
     if not settings.leaderboard_enabled:
         return LeaderboardSyncResponse(ok=False, detail="Leaderboard is not configured.")
 
+    learner = get_or_create_settings(session)
+    username = (learner.leaderboard_username or "").strip()
+    if not username:
+        return LeaderboardSyncResponse(ok=False, detail="No username set; choose a name to sync.")
+
+    # Mint the owner token once, then reuse it. It is a secret: never returned.
+    token = get_or_create_leaderboard_token(session)
+
     report = MetricsService(session, clock=clock).report()
     service = LeaderboardService(
         base_url=settings.leaderboard_url,
         timeout=settings.leaderboard_timeout_seconds,
     )
-    result = service.sync(report=report, username=settings.username)
-    return LeaderboardSyncResponse(ok=result.ok, detail=result.detail)
+    result = service.sync(report=report, username=username, token=token)
+    return LeaderboardSyncResponse(
+        ok=result.ok, detail=result.detail, name_taken=result.name_taken
+    )
