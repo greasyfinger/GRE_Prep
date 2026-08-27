@@ -32,7 +32,7 @@ data/downloads/
 *.db
 *.db-shm
 *.db-wal
-models/
+/models/
 *.safetensors
 *.gguf
 
